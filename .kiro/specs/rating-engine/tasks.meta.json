@@ -24,6 +24,28 @@
         "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
         "timestamp": 1795549168994
       }
+    ],
+    "3. Add the rating types and constants": [
+      {
+        "executionId": "6a2a0bb8-15bf-4148-acb0-326c7637658c",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549271898
+      },
+      {
+        "executionId": "6a2a0bb8-15bf-4148-acb0-326c7637658c",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549344404
+      },
+      {
+        "executionId": "894fc71b-601d-4500-bdff-73738067c2fd",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549393708
+      },
+      {
+        "executionId": "894fc71b-601d-4500-bdff-73738067c2fd",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549449831
+      }
     ]
   }
 }

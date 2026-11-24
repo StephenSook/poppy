@@ -17,7 +17,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Update the `ENGINE_ERROR_CODES` tests to expect the nine codes and to check that the two new codes build errors with only `field` and `reason`.
   - _Requirements: 1.20, 2.2_
 
-- [ ] 3. Add the rating types and constants
+- [x] 3. Add the rating types and constants
   - Add `src/rating/types.ts` with `RatingResult`, `RatingRecord`, `AttemptEntry`, `RatingHashFn`, `BoundaryFlag`, `WinShare`, `RatingWorkflowEntry`, `RatingVerdict` and `RatingInput`, as in design.md. Import only from `../plan.js`, `../types.js` and `../errors.js`.
   - Add `src/rating/constants.ts` with `DEFAULT_RESAMPLE_COUNT` 1000, `MAX_RESAMPLE_COUNT` 100000, `GATE_PERCENTILES_BP` and `PERCENTILE_METHOD`.
   - Add unit tests for the constant values, the percentile basis points (250 and 9750, 125 and 9875) and the frozen shape.
