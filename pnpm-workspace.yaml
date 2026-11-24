@@ -1,0 +1,8 @@
+packages:
+  - core/packages/*
+  - core/services/*
+  - core/infra
+  - apps/*
+
+allowBuilds:
+  esbuild: true

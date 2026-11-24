@@ -2,7 +2,7 @@
 
 Every task is required and is one commit. Every task ends with its own tests passing before the commit, and every property-test task uses fast-check with `numRuns` of at least 100 and the tag `Feature: arena-core, Property <N>`. All code lives in `core/packages/engine` unless a task says otherwise. The engine does no I/O.
 
-- [ ] 1. Set up the workspace and the engine package
+- [x] 1. Set up the workspace and the engine package
   - Add the pnpm workspace file, the root `package.json` and `turbo.json` with `typecheck` and `test` tasks.
   - Create `core/packages/engine` with `package.json` (Node 24 engines field), a strict TypeScript config, Vitest and fast-check.
   - Add one smoke test that passes, so `pnpm test` and `pnpm typecheck` run clean from the repo root with no pipe on the exit path.
