@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ENGINE_ERROR_CODES, engineError, validatePlan, type EngineErrorCode } from '@poppy/engine/browser';
+import { ENGINE_ERROR_CODES, engineError, parseRatingVerdict, validatePlan, type EngineErrorCode } from '@poppy/engine/browser';
 import { PROBLEMS, ProblemBaseSchema, problemSchema } from '../src/index.js';
 import {
   ENGINE_ERROR_ROWS,
+  SELECTOR_ABSENT,
+  SELECTOR_ANY,
+  SELECTOR_UNLISTED,
   VERDICT_ROUTE_IDS,
   toProblem,
   type ToProblemContext,
@@ -123,7 +126,20 @@ describe('toProblem with real engine failures', () => {
     expect(p.name).toBe('internal-error');
     expect(p.status).toBe(500);
     expect(p.body['errors']).toBeUndefined();
-    expect(p.log).toEqual({ code: 'ValidationError', selector: 'seatDeadline/invalid' });
+    // seatDeadline/invalid is not a listed row, so its field and reason are not logged.
+    expect(p.log).toEqual({ code: 'ValidationError', selector: SELECTOR_UNLISTED });
+  });
+
+  it('logs SELECTOR_UNLISTED, not the JSON key, for a real parseRatingVerdict failure on malformed bytes', () => {
+    const r = parseRatingVerdict(new TextEncoder().encode('{"INVITE-EXAMPLE-123":0}'));
+    if (r.ok) throw new Error('expected a ValidationError');
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toMatchObject({ field: 'INVITE-EXAMPLE-123' });
+    const p = toProblem(r.error, ctx);
+    expect(p.name).toBe('internal-error');
+    expect(p.status).toBe(500);
+    expect(p.log).toEqual({ code: 'ValidationError', selector: SELECTOR_UNLISTED });
+    expect(JSON.stringify(p)).not.toContain('INVITE-EXAMPLE-123');
   });
 
   it('maps a real requestSeat failure with a missing seat deadline and a bad identity to internal-error', async () => {
@@ -201,6 +217,38 @@ describe('toProblem safety', () => {
     expect(toProblem(err('SeatError', {}), ctx).log).toEqual({ code: 'SeatError', selector: 'absent' });
     expect(toProblem(err('SeatError', { reason: 'has spaces and data' }), ctx).log.selector).toBe('unlisted');
     expect(toProblem({ code: 'Zzz' }, ctx).log).toEqual({ code: 'unknown', selector: 'absent' });
+  });
+
+  it('logs SELECTOR_UNLISTED for an unlisted reason on any code, even a code-like one', () => {
+    // Code-like reasons used to be logged as given. Now only a row's own selector is logged.
+    for (const [code, details] of [
+      ['SeatError', { reason: 'INVITE-EXAMPLE-123' }],
+      ['ConflictError', { reason: 'not-a-listed-reason' }],
+      ['ExclusionError', { reason: 'other' }],
+      ['HeldOutError', { reason: 'unlisted-reason' }],
+      ['VerdictGateError', { status: 'complete' }],
+      ['ValidationError', { field: 'choice', reason: 'INVITE-EXAMPLE-123' }],
+      ['ValidationError', { field: 'seatId', reason: 'missing' }],
+    ] as const) {
+      const p = toProblem(err(code, details), ctx);
+      expect(p.name, code).toBe('internal-error');
+      expect(p.log, `${code} ${JSON.stringify(details)}`).toEqual({ code, selector: SELECTOR_UNLISTED });
+    }
+    expect(toProblem(err('ValidationError', { field: 'choice' }), ctx).log.selector).toBe(SELECTOR_ABSENT);
+  });
+
+  it('logs each listed row with its own selector', () => {
+    for (const row of ENGINE_ERROR_ROWS) {
+      if (row.selector === SELECTOR_ANY) continue;
+      const details =
+        row.code === 'VerdictGateError'
+          ? { status: row.selector }
+          : row.code === 'ValidationError'
+            ? { field: row.selector.split('/')[0], reason: row.selector.split('/')[1] }
+            : { reason: row.selector };
+      const p = toProblem(err(row.code, details), { ...ctx, routeId: 'get /v1/verdicts' });
+      expect(p.log, `${row.code} ${row.selector}`).toEqual({ code: row.code, selector: row.selector });
+    }
   });
 
   it('returns equal results on repeat calls', () => {

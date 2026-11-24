@@ -580,7 +580,7 @@ One function, `toProblem(error: EngineError, ctx)`, maps every engine error. It 
 | PlanError | any, from stored or configured plan | internal-error 500 | server fault |
 | ValidationError | `state/state-not-frozen` | internal-error 500 | a state the engine did not build: server bug |
 | ValidationError | exactly one of these (field, reason) pairs a client request can cause: `choice` with `missing` or `unknown`, `ballotToken` with `missing` or `invalid`, `pairId` with `missing` or `invalid` | validation-error 422 | pointer is the field name only, no value. Read from `recordBallot` and `translate` in the engine |
-| ValidationError | any server-owned field (`seatDeadline`, `roundDeadline`, `studyIdentity`, `now`, `seatId`, `taskId`, `workflowId`, `evidenceClass`, `mapping`, `state`, the pair view, the id source), or any (field, reason) pair not listed above, or a missing field or reason | internal-error 500 | log the field and reason. An unlisted pair is a server bug or a new engine reason, never a 422 |
+| ValidationError | any server-owned field (`seatDeadline`, `roundDeadline`, `studyIdentity`, `now`, `seatId`, `taskId`, `workflowId`, `evidenceClass`, `mapping`, `state`, the pair view, the id source), or any (field, reason) pair not listed above, or a missing field or reason | internal-error 500 | log selector `unlisted` (or `absent` when the field or reason is missing), never the field or reason as given, because they can come from malformed data. An unlisted pair is a server bug or a new engine reason, never a 422 |
 | SeatError | `seat-not-found` | not-found 404 | |
 | SeatError | `no-seat-available`, `seat-not-assigned`, `seat-not-open`, `seat-not-closed`, `workflow-cap-reached`, `task-already-shown`, `not-in-seat-schedule`, `round-complete`, `round-closed`, `identity-already-seated` | conflict-round-state 409 | `engineCode: 'SeatError'`, `reason` as is. `round-complete` and `round-closed` carry details field `round`, which is not copied |
 | SeatError | `seat-not-released`, `already-replaced`, `seat-id-taken` | internal-error 500 | replacement runs server-side, so a voter request cannot cause these |
@@ -601,6 +601,8 @@ One function, `toProblem(error: EngineError, ctx)`, maps every engine error. It 
 | SeedCommitmentError | any (details `{ field, reason }`) | internal-error 500 | added by the post-merge task, same reason |
 
 The mapping is total over `ENGINE_ERROR_CODES`. An unknown future code, and a known code with a selector not in the table, map to `internal-error`. A test fails when a code is added without a row. The two rating rows are added by the same post-merge task that adds the rating type tests, because the codes do not exist in the engine until `engine/rating-engine` merges.
+
+The logged selector is always a fixed value: the matched row's own selector, `unlisted` for a selector or (field, reason) pair no row lists, `absent` when there is none, or `*` for a code whose rows match any selector. A selector the table does not list is never logged as given, on any code.
 
 Problem bodies never carry a task body, a pair or workflow id, a ballot token, a seat id, a choice, a prompt or any other blinded data. `detail` is a fixed template per type and reason. The `errors[].pointer` field names a location, never a value.
 
@@ -807,8 +809,13 @@ BEGIN
   END IF
 
   row ← lookup(MAPPING_TABLE, error.code, selector, ctx.routeId)
-  IF row IS NULL THEN row ← lookup(MAPPING_TABLE, 'unknown')      // internal-error
-  log(ctx.requestId, error.code, selector)                          // codes only
+  IF row IS NULL THEN
+    row ← lookup(MAPPING_TABLE, 'unknown')                          // internal-error
+    logged ← IF selector IS NULL THEN 'absent' ELSE 'unlisted'      // never the raw selector
+  ELSE
+    logged ← row.selector                                           // a fixed table value
+  END IF
+  log(ctx.requestId, error.code, logged)                            // codes only
   RETURN buildProblem(row.problem, extensionsFrom(row, selector))   // fixed title and detail, no copied values
 END
 ```

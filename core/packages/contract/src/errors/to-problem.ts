@@ -21,7 +21,10 @@ export interface ToProblemContext {
   readonly planSource?: PlanSource;
 }
 
-/** The log fields the caller writes. `code` and `selector` are 'absent' or 'unlisted' when not a known value. */
+/**
+ * The log fields the caller writes. `selector` is always a fixed value: a listed row's own
+ * selector, `absent`, `unlisted`, or `*`. It is never text taken from the error as given.
+ */
 export interface ToProblemLog {
   readonly code: EngineErrorCode | 'unknown';
   readonly selector: string;
@@ -207,9 +210,6 @@ function resolve(outcome: Outcome, ctx: ToProblemContext): ProblemBody {
   }
 }
 
-/** A short code-like selector is safe to log. Anything else is logged as `unlisted`. */
-const SAFE_SELECTOR = /^[A-Za-z0-9-]{1,64}$/;
-
 /**
  * Maps one engine error to one registered problem. Pure and total: an unknown code, or an absent,
  * non-string or unlisted selector, gives the internal-error problem and never throws.
@@ -245,22 +245,21 @@ export function toProblem(error: unknown, ctx: ToProblemContext): ToProblemResul
 
   if (code === 'ValidationError') {
     // Selected by the exact (field, reason) pair. A missing, non-string or unlisted pair is internal-error.
+    // Only fixed selectors are logged: a listed row's own selector, or SELECTOR_UNLISTED. The raw field
+    // and reason can come from malformed data (a JSON key, for example), so they are never logged.
     const fieldValue = ownValue(details, 'field');
     const field = typeof fieldValue === 'string' ? fieldValue : undefined;
     if (field === undefined || reason === undefined) return finish(build('internal-error', ctx.requestId), SELECTOR_ABSENT);
-    const selector = validationSelector(field, reason);
-    const row = ROW_INDEX.get(rowKey(code, selector));
-    if (row !== undefined) return finish(resolve(row.outcome, ctx), selector);
-    const safe = SAFE_SELECTOR.test(field) && SAFE_SELECTOR.test(reason);
-    return finish(build('internal-error', ctx.requestId), safe ? selector : SELECTOR_UNLISTED);
+    const row = ROW_INDEX.get(rowKey(code, validationSelector(field, reason)));
+    if (row !== undefined) return finish(resolve(row.outcome, ctx), row.selector);
+    return finish(build('internal-error', ctx.requestId), SELECTOR_UNLISTED);
   }
 
   const row = reason === undefined ? undefined : ROW_INDEX.get(rowKey(code, reason));
-  if (row !== undefined && reason !== undefined) return finish(resolve(row.outcome, ctx), reason);
+  if (row !== undefined) return finish(resolve(row.outcome, ctx), row.selector);
 
-  const logged =
-    reason === undefined ? SELECTOR_ABSENT : SAFE_SELECTOR.test(reason) ? reason : SELECTOR_UNLISTED;
-  return finish(build('internal-error', ctx.requestId), logged);
+  // An unlisted reason is never logged as given: it is not a value the table names.
+  return finish(build('internal-error', ctx.requestId), reason === undefined ? SELECTOR_ABSENT : SELECTOR_UNLISTED);
 }
 
 function nameOf(body: ProblemBody): ProblemName {

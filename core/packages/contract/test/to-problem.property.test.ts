@@ -6,6 +6,7 @@ import {
   CLIENT_VALIDATION_PAIRS,
   ENGINE_ERROR_ROWS,
   SELECTOR_ANY,
+  SELECTOR_UNLISTED,
   VERDICT_ROUTE_IDS,
   toProblem,
   type EngineErrorRow,
@@ -94,6 +95,9 @@ describe('toProblem properties', () => {
           expect(r.name).toBe('internal-error');
           expectRegistered(r);
           expect(JSON.stringify(r.body)).not.toContain('SENTINEL');
+          // The log holds only fixed selectors, never the unlisted text as given.
+          expect(r.log).toEqual({ code, selector: SELECTOR_UNLISTED });
+          expect(JSON.stringify(r.log)).not.toContain('SENTINEL');
         },
       ),
       { numRuns: NUM_RUNS },
@@ -116,6 +120,9 @@ describe('toProblem properties', () => {
           expect(r.name).toBe(isListed ? 'validation-error' : 'internal-error');
           if (isListed) expect(r.body.errors).toEqual([{ detail: 'The value is not valid.', pointer: `/${field}` }]);
           expect(JSON.stringify(r.body)).not.toContain('SENTINEL');
+          const pair = `${field}/${reason}`;
+          const hasRow = ENGINE_ERROR_ROWS.some((row) => row.code === 'ValidationError' && row.selector === pair);
+          expect(r.log.selector).toBe(hasRow ? pair : SELECTOR_UNLISTED);
         },
       ),
       { numRuns: NUM_RUNS },
