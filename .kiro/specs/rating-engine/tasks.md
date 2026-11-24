@@ -125,7 +125,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 6: Serialization round-trips and the parser refuses every malformed variant it names**
   - **Validates: Requirements 6.1, 6.2, 6.5, 6.6, 6.7, 6.8**
 
-- [ ] 18. Add recomputeRatingVerdict and the rating barrel
+- [x] 18. Add recomputeRatingVerdict and the rating barrel
   - Add `recomputeRatingVerdict` in `compute.ts` or `serialize.ts`: `computeRatingVerdict` then `serializeRatingVerdict`, returning the same error on failure.
   - Add `src/rating/index.ts` exporting by name the four functions, the four constants and the nine public types. Export none of `computeWith`, `drawTaskIndex`, `drawMultiplicities`, `rankFor`. Use no `export *`.
   - Add unit tests: a valid input returns the bytes of the design.md example, an invalid input returns the validation error, and the barrel's export list matches the design.md list exactly.
