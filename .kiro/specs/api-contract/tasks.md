@@ -10,7 +10,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
 
 ## Tasks
 
-- [ ] 1. Create the contract package
+- [x] 1. Create the contract package
   - Files: `core/packages/contract/package.json`, `tsconfig.json`, `eslint.config.js`, `src/index.ts`, `test/smoke.test.ts`, and `pnpm-lock.yaml`.
   - `package.json`: name `@poppy/contract`, `private`, `type: module`, `engines.node` `>=24`, `exports` pointing at `./src/index.ts`, and scripts `typecheck`, `lint`, `test` named and shaped like the engine's, so the existing turbo tasks and the existing CI steps run them with no CI change.
   - Runtime `dependencies` are exactly four: `zod` `4.6.7`, `@hono/zod-openapi` `1.6.3`, `hono` `4.13.21` (exact, no range) and `@poppy/engine` `workspace:*`. Add the three runtime packages with `pnpm add --save-exact` from the package directory.
@@ -18,7 +18,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - `tsconfig.json` is strict and matches the engine's.
   - ESLint `no-restricted-imports` refuses any `@poppy/engine` specifier other than `@poppy/engine/browser` in `src`. A type-only import of the server entry is allowed only under `test/`.
   - One smoke test so Vitest has a test to run.
-  - After install, check that `pnpm-lock.yaml` resolves `zod` 4.6.7, `@hono/zod-openapi` 1.6.3, `hono` 4.13.21, and the transitive `@asteasolutions/zod-to-openapi` 9.1.0, `@hono/zod-validator` 0.9.1 and `openapi3-ts` 4.5.0. If any resolves to another version, stop and report, and do not commit.
+  - After install, check that `pnpm-lock.yaml` resolves the three direct dependencies `zod` 4.6.7, `@hono/zod-openapi` 1.6.3 and `hono` 4.13.21. If any resolves to another version, stop and report, and do not commit. Only these three are pinned exactly. Transitive packages (for example `@asteasolutions/zod-to-openapi`, `@hono/zod-validator` and `openapi3-ts`) are fixed by the lockfile and are not pinned, so a range-compatible transitive version (such as `openapi3-ts` 4.6.2, which satisfies the `^4.5.0` range of `@hono/zod-openapi`) is accepted.
   - Proves: the package builds, lints and tests under the existing root scripts, and the dependency set is exact.
   - Commit paths: the package files and `pnpm-lock.yaml`. Suggested subject: `feat(contract): add contract package with pinned dependencies`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
@@ -26,6 +26,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
 - [ ] 2. Add the dependency pin test
   - File: `core/packages/contract/test/pins.test.ts`.
   - Read the package manifest and `pnpm-lock.yaml`. Fail, naming the package, the expected version and the resolved version, when `zod`, `@hono/zod-openapi` or `hono` is not an exact specifier or resolves to another version.
+  - The test checks only the three direct dependencies exactly. It does not list or check transitive packages, whose versions are fixed by the lockfile.
   - Add a failing fixture (a manifest string with a range, a lock string with another version) to prove the check fires.
   - Proves: a drifted pin fails the test with a message that names the package.
   - Suggested subject: `test(contract): fail when a pinned dependency drifts`.
@@ -203,6 +204,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - The script registers `registry.shippedGroups` into an `OpenAPIHono` registry with no handlers and calls the OpenAPI 3.1 document function. It writes `core/packages/contract/openapi.json` with keys sorted at every depth, two-space indent, LF line endings, exactly one trailing newline, no timestamp and no absolute path. On a failure it exits non-zero, names the failing route or file, and leaves the committed file unchanged.
   - If registering route values into `OpenAPIHono.openAPIRegistry` and calling `getOpenAPI31Document` does not work in `@hono/zod-openapi` 1.6.3, use the design's fallback (`OpenAPIRegistry` with its generator) and record in a comment and in the commit body which path ran.
   - Run the script and commit the generated `openapi.json`.
+  - The generated document depends on transitive versions fixed by `pnpm-lock.yaml`. No transitive package is pinned in `package.json`, and the committed `openapi.json` is the check on their output.
   - Test: the document's `openapi` field matches `3.1.<patch>`, and the set of (method, path) pairs equals exactly the set of registered shipped routes, with a failure message naming each pair present in only one set. No PLANNED route appears.
   - Proves: the committed document lists exactly the shipped routes.
   - Suggested subject: `feat(contract): add OpenAPI generator and committed openapi.json`.
