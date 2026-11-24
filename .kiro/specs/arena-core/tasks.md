@@ -227,12 +227,12 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 12: Release and replacement**
   - **Validates: Requirements 12.3, 12.4, 12.5, 12.8, 12.9, 12.11, 12.12, 12.13**
 
-- [ ] 36. Protect held-out tasks
+- [x] 36. Protect held-out tasks
   - Implement `redactForCreator` so a creator-facing output holds a task body only when its Task_Set is retired, and treats a set with an invalid retirement marker as not retired.
   - Implement `buildPracticePair` for tasks in retired sets only, and reject any other with a `HeldOutError`.
   - Hold only hash commitments for sealed tasks, with the hash function passed in so the engine imports no crypto module.
   - Example tests for each rule.
-  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7_
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
 
 - [ ] 37. Write the property test for Property 6: held-out isolation
   - No creator-facing output contains a task body from a Task_Set that is not retired, including a set whose retirement marker cannot be validated.

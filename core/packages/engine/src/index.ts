@@ -40,5 +40,16 @@ export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';
 export type { ArmResult } from './translate.js';
+export { buildPracticePair, isRetired, redactForCreator, REDACTED_TEXT } from './heldout.js';
+export type {
+  CreatorFacingOutput,
+  HashFn,
+  PracticePair,
+  PracticeRequest,
+  RetirementMarker,
+  RevealedTask,
+  TaskCommitment,
+  TaskSet,
+} from './heldout.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
 export type { CountedRoundSeed, PracticeSeed } from './seeds.js';
