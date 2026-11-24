@@ -24,40 +24,74 @@ const TWENTY_FIVE_SEAT_PLAN: RoundPlan = {
   countedBallotsPerTaskPerWorkflow: 5,
 };
 
+const W_MAX = 4;
+const K_MAX = 4;
+const T_MAX = 30;
+const M_MAX = 2;
+
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b);
+}
+
 /**
- * Valid plans built constructively. W workflows, k tasks per workflow per seat (k <= 4),
- * T tasks with T >= W*k, B counted ballots per task per workflow, S seats, with S*k = T*B and
- * ballotsPerSeat = W*k. Two shapes: T = k*q (then S = q*B), or any T with B = k*c (then S = T*c).
+ * General valid-plan generator. W workflows, k tasks per workflow per seat, T tasks, B counted
+ * ballots per task per workflow, S seats.
+ *
+ * Reachability. The valid plans are exactly those with S*k = T*B, W*k <= T and
+ * ballotsPerSeat = W*k (k <= 4). For fixed W, k, T and B, S is forced to be T*B/k, so a plan
+ * exists iff k divides T*B. Let g = gcd(k, T) and step = k/g. Then k | T*B iff (k/g) | (T/g)*B,
+ * and gcd(k/g, T/g) = 1, so this holds iff step | B. Hence B ranges over exactly the positive
+ * multiples of step, B = step*m. Picking W in 1..W_MAX, k in 1..K_MAX, T in W*k..T_MAX and
+ * m in 1..M_MAX reaches every valid plan with those bounds and B <= step*M_MAX. Since
+ * S = (T/g)*m <= T_MAX*M_MAX = 60, every plan is far inside PLAN_SIZE_LIMITS.
  */
-const validPlan: fc.Arbitrary<RoundPlan> = fc
-  .tuple(fc.integer({ min: 1, max: 4 }), fc.integer({ min: 1, max: 4 }))
-  .chain(([w, k]) => {
-    const viaMultiple = fc
-      .tuple(fc.integer({ min: w, max: 10 }), fc.integer({ min: 1, max: 8 }))
-      .map(
-        ([q, b]): RoundPlan => ({
-          workflowsPerArena: w,
-          tasksPerWorkflow: k * q,
-          countedBallotsPerTaskPerWorkflow: b,
-          seats: q * b,
-          ballotsPerSeat: w * k,
-          tasksPerWorkflowPerSeat: k,
-        }),
-      );
-    const viaBallots = fc
-      .tuple(fc.integer({ min: w * k, max: 40 }), fc.integer({ min: 1, max: 2 }))
-      .map(
-        ([t, c]): RoundPlan => ({
+const generalPlan: fc.Arbitrary<RoundPlan> = fc
+  .tuple(fc.integer({ min: 1, max: W_MAX }), fc.integer({ min: 1, max: K_MAX }))
+  .chain(([w, k]) =>
+    fc.integer({ min: w * k, max: T_MAX }).chain((t) => {
+      const step = k / gcd(k, t);
+      return fc.integer({ min: 1, max: M_MAX }).map((m): RoundPlan => {
+        const b = step * m;
+        return {
           workflowsPerArena: w,
           tasksPerWorkflow: t,
-          countedBallotsPerTaskPerWorkflow: k * c,
-          seats: t * c,
+          countedBallotsPerTaskPerWorkflow: b,
+          seats: (t * b) / k,
           ballotsPerSeat: w * k,
           tasksPerWorkflowPerSeat: k,
-        }),
-      );
-    return fc.oneof(viaMultiple, viaBallots);
-  });
+        };
+      });
+    }),
+  );
+
+/**
+ * Every valid single-seat plan. S = 1 forces T*B = k <= 4, and W*k <= T <= T*B = k forces
+ * T = k, so B = 1 and W = 1. (B = 2 would need T*2 = k with T >= k, which is impossible.)
+ * The plans are T = k in 1..4. Each is checked against validatePlan below.
+ */
+const SINGLE_SEAT_PLANS: readonly RoundPlan[] = [1, 2, 3, 4].map((k) => ({
+  workflowsPerArena: 1,
+  tasksPerWorkflow: k,
+  countedBallotsPerTaskPerWorkflow: 1,
+  seats: 1,
+  ballotsPerSeat: k,
+  tasksPerWorkflowPerSeat: k,
+}));
+
+/** The reviewer's example: S*k = 20 = T*B, but 4 divides neither T = 10 nor B = 2. */
+const REVIEWER_PLAN: RoundPlan = {
+  workflowsPerArena: 2,
+  tasksPerWorkflow: 10,
+  countedBallotsPerTaskPerWorkflow: 2,
+  seats: 5,
+  ballotsPerSeat: 8,
+  tasksPerWorkflowPerSeat: 4,
+};
+
+const validPlan: fc.Arbitrary<RoundPlan> = fc.oneof(
+  { arbitrary: generalPlan, weight: 3 },
+  { arbitrary: fc.constantFrom(...SINGLE_SEAT_PLANS), weight: 1 },
+);
 
 const seedArb = fc.string({ minLength: 1, maxLength: 20 });
 
@@ -80,6 +114,12 @@ function assertScheduleMeetsPlan(plan: RoundPlan, s: SeatSchedule): void {
       );
     }
     for (const b of seat.ballots) {
+      expect(Number.isInteger(b.workflowIndex)).toBe(true);
+      expect(b.workflowIndex).toBeGreaterThanOrEqual(0);
+      expect(b.workflowIndex).toBeLessThan(plan.workflowsPerArena);
+      expect(Number.isInteger(b.taskIndex)).toBe(true);
+      expect(b.taskIndex).toBeGreaterThanOrEqual(0);
+      expect(b.taskIndex).toBeLessThan(plan.tasksPerWorkflow);
       tasks.add(b.taskIndex);
       const key = `${b.workflowIndex}:${b.taskIndex}`;
       counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -92,6 +132,12 @@ function assertScheduleMeetsPlan(plan: RoundPlan, s: SeatSchedule): void {
   expect(total).toBe(
     plan.workflowsPerArena * plan.tasksPerWorkflow * plan.countedBallotsPerTaskPerWorkflow,
   );
+  const expectedKeys = new Set<string>();
+  for (let w = 0; w < plan.workflowsPerArena; w++) {
+    for (let t = 0; t < plan.tasksPerWorkflow; t++) expectedKeys.add(`${w}:${t}`);
+  }
+  for (const key of expectedKeys) expect(counts.has(key), `missing key ${key}`).toBe(true);
+  for (const key of counts.keys()) expect(expectedKeys.has(key), `unexpected key ${key}`).toBe(true);
   expect(counts.size).toBe(plan.workflowsPerArena * plan.tasksPerWorkflow);
   for (const n of counts.values()) expect(n).toBe(plan.countedBallotsPerTaskPerWorkflow);
 }
@@ -128,6 +174,20 @@ describe('plan arithmetic and schedule', () => {
         assertScheduleMeetsPlan(plan, a.value);
         const b = schedule(plan, seed);
         expect(b).toEqual(a);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  // Feature: arena-core, Property 8
+  it('Feature: arena-core, Property 8: the reviewer plan and every single-seat plan schedule exactly', () => {
+    const plans = [REVIEWER_PLAN, ...SINGLE_SEAT_PLANS];
+    fc.assert(
+      fc.property(fc.constantFrom(...plans), seedArb, (plan, seed) => {
+        expect(validatePlan(plan).ok).toBe(true);
+        const r = schedule(plan, seed);
+        expect(r.ok).toBe(true);
+        if (r.ok) assertScheduleMeetsPlan(plan, r.value);
       }),
       { numRuns: NUM_RUNS },
     );
