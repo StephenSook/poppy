@@ -87,7 +87,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 1: Ordered validation and side-effect-free failure**
   - **Validates: Requirements 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23**
 
-- [ ] 13. Write the property test for Property 2: Seed commitment checked before any record is read
+- [x] 13. Write the property test for Property 2: Seed commitment checked before any record is read
   - For any input that passes Requirement 1 through criterion 13 and any seed whose hash differs from the commitment, assert `SeedCommitmentError` with field `seed` and reason `commitment-mismatch`, and zero trap invocations on `records` wrapped in a counting `Proxy` before calling `computeWith`. For a matching seed, assert the check passes and computation proceeds.
   - Use the toy synthetic hash function, not real SHA-256.
   - Tag: `Feature: rating-engine, Property 2`, `numRuns` of at least 100.
