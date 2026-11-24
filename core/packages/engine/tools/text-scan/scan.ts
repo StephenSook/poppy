@@ -25,15 +25,44 @@ const PRODUCT_NAME = 'poppy';
 /** Generated output and dependencies only. Nothing hand-written is skipped. */
 const SKIPPED_DIRS = new Set(['node_modules', '.turbo', 'dist', 'build', 'out', 'coverage', '.vite', 'cdk.out']);
 const SKIPPED_FILE_SUFFIXES = ['.tsbuildinfo'];
-const SCANNED_EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.md', '.yml', '.yaml'];
 /** Sealed text shorter than this (after trimming) is ignored, so a stray short input cannot match everywhere. */
 export const MIN_SEALED_LENGTH = 8;
 /** A walk that finds fewer files than this is treated as a wrong root, not a clean tree. */
 export const MIN_FILE_COUNT = 10;
 
-/** Sealed texts that the scan will actually compare against. */
-export function usableSealedTexts(texts: readonly string[]): string[] {
-  return texts.filter((text) => normalize(text).length >= MIN_SEALED_LENGTH);
+export type UnusableReason = 'not-a-string' | 'empty' | 'too-short';
+
+export interface UnusableEntry {
+  readonly index: number;
+  readonly reason: UnusableReason;
+  /** Length after normalisation (0 for a non-string). Never the text itself. */
+  readonly length: number;
+}
+
+export interface SealedEntryCheck {
+  readonly usable: string[];
+  readonly unusable: UnusableEntry[];
+}
+
+/**
+ * Splits sealed entries into those the scan can compare and those it cannot.
+ * Nothing is dropped silently: every unusable entry is reported by index, reason and length.
+ * The entry text is never returned in `unusable`.
+ */
+export function checkSealedEntries(entries: readonly unknown[]): SealedEntryCheck {
+  const usable: string[] = [];
+  const unusable: UnusableEntry[] = [];
+  entries.forEach((entry, index) => {
+    if (typeof entry !== 'string') {
+      unusable.push({ index, reason: 'not-a-string', length: 0 });
+      return;
+    }
+    const length = normalize(entry).length;
+    if (length === 0) unusable.push({ index, reason: 'empty', length });
+    else if (length < MIN_SEALED_LENGTH) unusable.push({ index, reason: 'too-short', length });
+    else usable.push(entry);
+  });
+  return { usable, unusable };
 }
 
 function normalize(text: string): string {
@@ -74,11 +103,10 @@ export function collectFiles(root: string): ScanFile[] {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRS.has(entry.name)) walk(full);
-      } else if (
-        SCANNED_EXTENSIONS.some((ext) => entry.name.endsWith(ext)) &&
-        !SKIPPED_FILE_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))
-      ) {
-        out.push({ path: full, text: readFileSync(full, 'utf8') });
+      } else if (entry.isFile() && !SKIPPED_FILE_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))) {
+        const bytes = readFileSync(full);
+        if (bytes.includes(0)) continue; // binary file
+        out.push({ path: full, text: bytes.toString('utf8') });
       }
     }
   };
@@ -100,11 +128,11 @@ export function scanFiles(files: readonly ScanFile[], input: ScanInput): Finding
  * JSON array of strings. When it is unset the list is empty and the sealed-text
  * check has nothing to compare against.
  */
-export function loadSealedTexts(path: string | undefined): string[] {
+export function loadSealedEntries(path: string | undefined): unknown[] {
   if (path === undefined || path === '') return [];
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
-  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
-    throw new Error('sealed tasks file must be a JSON array of strings');
+  if (!Array.isArray(parsed)) {
+    throw new Error('sealed tasks file must be a JSON array');
   }
   return parsed;
 }

@@ -12,12 +12,13 @@
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  checkSealedEntries,
   collectFiles,
   loadAppWords,
-  loadSealedTexts,
+  loadSealedEntries,
   MIN_FILE_COUNT,
+  MIN_SEALED_LENGTH,
   scanFiles,
-  usableSealedTexts,
 } from './scan.ts';
 
 function fail(message: string): never {
@@ -34,17 +35,24 @@ if (sealedPath === undefined || sealedPath.trim() === '') {
   fail('SEALED_TASKS_FILE is unset or empty. Point it at a local JSON array of sealed task strings.');
 }
 
-let sealedTexts: string[];
+let sealedEntries: unknown[];
 try {
-  sealedTexts = loadSealedTexts(sealedPath);
+  sealedEntries = loadSealedEntries(sealedPath);
 } catch (error) {
   const reason = error instanceof Error ? error.message : String(error);
   fail(`cannot use SEALED_TASKS_FILE: ${reason}`);
 }
 
-const usable = usableSealedTexts(sealedTexts);
+const { usable, unusable } = checkSealedEntries(sealedEntries);
+if (unusable.length > 0) {
+  const lines = unusable.map((u) => `  entry at index ${u.index}: ${u.reason}, length ${u.length}`).join('\n');
+  fail(
+    `${unusable.length} sealed entr${unusable.length === 1 ? 'y' : 'ies'} cannot be checked (minimum length ${MIN_SEALED_LENGTH} after trimming). ` +
+      `Fix or remove them.\n${lines}`,
+  );
+}
 if (usable.length === 0) {
-  fail('SEALED_TASKS_FILE holds no usable sealed text (none long enough after trimming). Nothing would be checked.');
+  fail('SEALED_TASKS_FILE holds no sealed text. Nothing would be checked.');
 }
 
 const files = collectFiles(coreRoot);

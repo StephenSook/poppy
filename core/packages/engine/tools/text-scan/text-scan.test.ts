@@ -1,7 +1,19 @@
+import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { collectFiles, loadAppWords, MIN_FILE_COUNT, scanFiles, scanText, type ScanInput } from './scan.js';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  checkSealedEntries,
+  collectFiles,
+  loadAppWords,
+  MIN_FILE_COUNT,
+  scanFiles,
+  scanText,
+  type ScanInput,
+} from './scan.js';
 
 const engineRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const coreRoot = resolve(engineRoot, '..', '..');
@@ -63,4 +75,158 @@ describe('static text scan', () => {
     expect(walked.has(resolve(engineRoot, 'src', 'index.ts').toLowerCase())).toBe(true);
     expect(scanFiles(files, { appWords, sealedTexts: [] })).toEqual([]);
   });
+});
+
+describe('walk covers every text file', () => {
+  const temps: string[] = [];
+  afterEach(() => {
+    for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('scans .txt and no-extension files and skips files holding a NUL byte', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'text-scan-'));
+    temps.push(dir);
+    const mixed = `${product.charAt(0).toUpperCase()}${product.slice(1)}`;
+    mkdirSync(join(dir, 'fixtures'));
+    mkdirSync(join(dir, 'node_modules'));
+    writeFileSync(join(dir, 'fixtures', 'task.txt'), `plain note about ${first}\n`);
+    writeFileSync(join(dir, 'NOTES'), `the ${mixed} engine\n`);
+    writeFileSync(join(dir, 'blob.bin'), Buffer.concat([Buffer.from([0]), Buffer.from(` ${first} `)]));
+    writeFileSync(join(dir, 'node_modules', 'dep.txt'), `${first}\n`);
+
+    const files = collectFiles(dir);
+    const names = files.map((file) => file.path.slice(dir.length + 1).replaceAll('\\', '/')).sort();
+    expect(names).toEqual(['NOTES', 'fixtures/task.txt']);
+
+    const findings = scanFiles(files, input);
+    expect(findings.some((f) => f.kind === 'app-name' && f.file.endsWith('task.txt'))).toBe(true);
+    expect(findings.some((f) => f.kind === 'product-name-case' && f.file.endsWith('NOTES'))).toBe(true);
+    expect(findings.some((f) => f.file.endsWith('blob.bin'))).toBe(false);
+  });
+});
+
+describe('sealed entry check', () => {
+  const longEntry = ['an', 'unused', 'sealed', 'task'].join(' ');
+  const shortEntry = ['2', '+', '2?'].join(' ');
+
+  it('reports a too-short entry by index and does not pass the list', () => {
+    const result = checkSealedEntries([longEntry, shortEntry]);
+    expect(result.unusable).toEqual([{ index: 1, reason: 'too-short', length: shortEntry.length }]);
+    expect(result.usable).toEqual([longEntry]);
+    expect(result.unusable.length === 0).toBe(false);
+  });
+
+  it('reports non-string and empty entries', () => {
+    const result = checkSealedEntries([longEntry, 42, '   ', '']);
+    expect(result.unusable.map((u) => [u.index, u.reason])).toEqual([
+      [1, 'not-a-string'],
+      [2, 'empty'],
+      [3, 'empty'],
+    ]);
+  });
+
+  it('gives no unusable entries when all are long enough', () => {
+    const result = checkSealedEntries([longEntry, `${longEntry} again`]);
+    expect(result.unusable).toEqual([]);
+    expect(result.usable).toHaveLength(2);
+  });
+
+  describe('scan:sealed CLI', () => {
+    const temps: string[] = [];
+    afterEach(() => {
+      for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+    });
+
+    it('exits non-zero, names the index and length, and never echoes the entry', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'sealed-cli-'));
+      temps.push(dir);
+      const file = join(dir, 'list.json');
+      writeFileSync(file, JSON.stringify([longEntry, shortEntry]));
+      const cli = join(engineRoot, 'tools', 'text-scan', 'sealed-cli.ts');
+      const result = spawnSync(process.execPath, [cli], {
+        env: { ...process.env, SEALED_TASKS_FILE: file },
+        encoding: 'utf8',
+      });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('index 1');
+      expect(result.stderr).toContain(`length ${shortEntry.length}`);
+      expect(result.stderr).not.toContain(shortEntry);
+      expect(result.stderr).not.toContain(longEntry);
+    });
+  });
+});
+
+describe('app word matching ignores case', () => {
+  it('reports an app-name finding for an upper-cased listed word', () => {
+    const upper = first.toUpperCase();
+    expect(upper).not.toBe(first);
+    const findings = scanText({ path: 'fixture.ts', text: `// notes about ${upper} here\n` }, input);
+    expect(findings.some((f) => f.kind === 'app-name')).toBe(true);
+  });
+});
+
+describe('scan:sealed CLI cases', () => {
+  const cliPath = join(engineRoot, 'tools', 'text-scan', 'sealed-cli.ts');
+  const TIMEOUT = 60_000;
+  const temps: string[] = [];
+  afterEach(() => {
+    for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  function tempDir(): string {
+    const dir = mkdtempSync(join(tmpdir(), 'sealed-cli-case-'));
+    temps.push(dir);
+    return dir;
+  }
+
+  /** Runs the CLI with a copy of the parent env. `sealedFile` undefined means the variable is deleted. */
+  function runCli(sealedFile: string | undefined) {
+    const env: NodeJS.ProcessEnv = { ...process.env };
+    delete env.SEALED_TASKS_FILE;
+    if (sealedFile !== undefined) env.SEALED_TASKS_FILE = sealedFile;
+    return spawnSync(process.execPath, [cliPath], { env, encoding: 'utf8', timeout: 50_000 });
+  }
+
+  function uniqueText(label: string): string {
+    return [label, randomUUID(), 'filler', 'words', 'for', 'length'].join(' ');
+  }
+
+  it('exits non-zero with the unset-or-empty message when SEALED_TASKS_FILE is unset', () => {
+    const result = runCli(undefined);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('SEALED_TASKS_FILE is unset or empty');
+  }, TIMEOUT);
+
+  it('exits non-zero when SEALED_TASKS_FILE points to a missing file', () => {
+    const missing = join(tempDir(), 'does-not-exist.json');
+    const result = runCli(missing);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('cannot use SEALED_TASKS_FILE');
+    expect(result.stderr).toContain('ENOENT');
+  }, TIMEOUT);
+
+  it('exits non-zero for a too-short entry, names index and too-short, and never echoes text', () => {
+    const file = join(tempDir(), 'list.json');
+    const good = uniqueText('good');
+    const short = 'ab cd';
+    writeFileSync(file, JSON.stringify([good, short]));
+    const result = runCli(file);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('index 1');
+    expect(result.stderr).toContain('too-short');
+    expect(result.stderr).not.toContain(good);
+    expect(result.stderr).not.toContain(short);
+  }, TIMEOUT);
+
+  it('exits 0 for valid entries absent from core/ and reports the counts', () => {
+    const file = join(tempDir(), 'list.json');
+    const entries = [uniqueText('alpha'), uniqueText('beta')];
+    writeFileSync(file, JSON.stringify(entries));
+    const result = runCli(file);
+    expect(result.status, result.stderr).toBe(0);
+    const match = /checked (\d+) sealed text\(s\) against (\d+) files/.exec(result.stdout);
+    expect(match).not.toBeNull();
+    expect(Number(match?.[1])).toBe(entries.length);
+    expect(Number(match?.[2])).toBeGreaterThanOrEqual(MIN_FILE_COUNT);
+  }, TIMEOUT);
 });
