@@ -83,11 +83,13 @@ interface PairView {
 // Which side of a pair is the workflow and which is the plain model. Server-only.
 type Arm = 'workflow' | 'baseline';
 
-// Server-only. A separate type from PairView.
+// Server-only. A separate type from PairView. (Requirement 13.6)
 interface PrivateMapping {
   pairId: string;
   left: Arm;
   right: Arm;
+  workflowId: string; // server-only; the caller uses it to build the Ballot for this pairId (Requirement 13.6)
+  taskId: string; // server-only; the caller uses it to build the Ballot for this pairId (Requirement 13.6)
 }
 
 // What the client sends (Requirements 13.5 to 13.8). Nothing else is read from the client.
@@ -125,7 +127,7 @@ Key operations:
 
 - `validatePlan(partial) -> Result<RoundPlan, PlanError>`: applies the defaults, checks Requirements 3.3 to 3.5, 3.9, 3.10 and 3.13, and names the failing check and values. Checks run in this order: `positive-integer` field checks; the cap of 4 tasks per workflow per seat (`per-seat-cap`), which runs before the arithmetic; `distinct-tasks-per-seat` (workflows per arena x tasks per workflow per seat must be at most tasks per workflow, because all workflows of a Round share one Task_Set and a Seat cannot hold pairwise different tasks otherwise; Requirement 3.13); then the arithmetic checks `total-ballots`, `ballots-per-seat` and `per-workflow-ballots`, with every failing check reported.
 - `buildSchedule(plan, generator) -> Result<SeatSchedule, PlanError>`: assigns tasks to seats so every task of every workflow gets the planned ballot count, and no seat repeats a task.
-- `buildPairView(output pair, idSource) -> { view: PairView; mapping: PrivateMapping }`: draws `pairId`, `leftOutputId` and `rightOutputId` from the IdSource, never from the Seeded_Generator and never from workflow, creator or Arm. It takes no seed and no generator, so neither can reach the view or the mapping (Requirements 1.3 and 13.1). Side placement is a separate step, `assignSides`, whose only product that reaches a voter is the final left and right placement of the outputs.
+- `buildPairView(outputs, idSource, issuedIds?) -> Result<{ view: PairView; mapping: PrivateMapping; issuedIds: ReadonlySet<string> }, ValidationError>`: `outputs` carries the left and right Arm, the two output texts, and the server-side `workflowId` and `taskId`. The `workflowId` and `taskId` are written only into the mapping and never into the view (Requirement 13.6). `issuedIds` is the round's already-issued ids. A repeated, already-issued or empty id is rejected without retrying the IdSource. The returned `issuedIds` is a new set that adds the three ids. It draws `pairId`, `leftOutputId` and `rightOutputId` from the IdSource, never from the Seeded_Generator and never from workflow, creator or Arm. It takes no seed and no generator, so neither can reach the view or the mapping (Requirements 1.3 and 13.1). Side placement is a separate step, `assignSides`, whose only product that reaches a voter is the final left and right placement of the outputs.
 - `assignSides(seat pairs, generator) -> Result<SideAssignment, ValidationError>`: balances the workflow Arm across left and right overall and within each workflow.
 - `requestSeat(state, studyIdentity, now) -> Result<SeatState, SeatError>`
 - `recordBallot(state, ballot, now) -> Result<RoundState, BallotError>`: takes the server-side Ballot, never a VoterBallotSubmission.
