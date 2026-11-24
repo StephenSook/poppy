@@ -114,6 +114,70 @@ describe('createRoundState', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe('PlanError');
   });
+
+  it('rejects a schedule that misses a (workflow, task) quota even when every total matches', () => {
+    const plan: RoundPlan = {
+      workflowsPerArena: 1,
+      tasksPerWorkflow: 2,
+      countedBallotsPerTaskPerWorkflow: 1,
+      seats: 2,
+      ballotsPerSeat: 1,
+      tasksPerWorkflowPerSeat: 1,
+    };
+    const bad = {
+      seats: [
+        { seatIndex: 0, ballots: [{ workflowIndex: 0, taskIndex: 0 }] },
+        { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 0 }] },
+      ],
+    };
+    const r = createRoundState(plan, bad, ['wf-0'], ['task-0', 'task-1']);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field: 'schedule', reason: 'task-quota-mismatch' });
+
+    const good = {
+      seats: [
+        { seatIndex: 0, ballots: [{ workflowIndex: 0, taskIndex: 0 }] },
+        { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }] },
+      ],
+    };
+    expect(createRoundState(plan, good, ['wf-0'], ['task-0', 'task-1']).ok).toBe(true);
+  });
+
+  it('rejects a seat that holds the same task for two workflows', () => {
+    const plan: RoundPlan = {
+      workflowsPerArena: 2,
+      tasksPerWorkflow: 2,
+      countedBallotsPerTaskPerWorkflow: 1,
+      seats: 2,
+      ballotsPerSeat: 2,
+      tasksPerWorkflowPerSeat: 1,
+    };
+    const bad = {
+      seats: [
+        { seatIndex: 0, ballots: [{ workflowIndex: 0, taskIndex: 0 }, { workflowIndex: 1, taskIndex: 0 }] },
+        { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }, { workflowIndex: 1, taskIndex: 1 }] },
+      ],
+    };
+    const r = createRoundState(plan, bad, ['wf-0', 'wf-1'], ['task-0', 'task-1']);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field: 'schedule', reason: 'duplicate-task-in-seat' });
+
+    const good = {
+      seats: [
+        { seatIndex: 0, ballots: [{ workflowIndex: 0, taskIndex: 0 }, { workflowIndex: 1, taskIndex: 1 }] },
+        { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }, { workflowIndex: 1, taskIndex: 0 }] },
+      ],
+    };
+    expect(createRoundState(plan, good, ['wf-0', 'wf-1'], ['task-0', 'task-1']).ok).toBe(true);
+  });
+
+  it('accepts the schedule that buildSchedule makes for the default plan', () => {
+    expect(createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS).ok).toBe(true);
+  });
 });
 
 describe('requestSeat', () => {

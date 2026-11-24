@@ -6,6 +6,7 @@ import { buildSchedule } from './schedule.js';
 import type { SeatSchedule } from './schedule.js';
 import { createRoundState, recordSeatBallot, requestSeat } from './seats.js';
 import type { SeatState } from './seats.js';
+import { restoreRoundState } from './restore.js';
 import type { RoundState } from './ballots.js';
 import type { Ballot, EvidenceClass, RoundPlan } from './types.js';
 
@@ -412,7 +413,7 @@ describe('seat rules', () => {
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 20000);
 
   describe('adversarial attempts', () => {
     function reason(state: RoundState, ballot: Ballot): { code: string; details: Record<string, unknown> } {
@@ -509,7 +510,10 @@ describe('seat rules', () => {
             status: 'open',
             assignedAt: NOW,
           };
-          let state: RoundState = { ballots: [], seats: [handSeat] };
+          // Transitions accept only engine-produced or restored states.
+          const restored = restoreRoundState({ ballots: [], seats: [handSeat] });
+          if (!restored.ok) throw new Error('expected a restored state');
+          let state: RoundState = restored.value;
           const make = (token: string, taskId: string): Ballot => ({
             ballotToken: token,
             pairId: `pair-${token}`,

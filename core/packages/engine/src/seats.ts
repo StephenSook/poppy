@@ -3,6 +3,7 @@ import type { EngineError } from './errors.js';
 import { recordBallot } from './ballots.js';
 import type { RoundState } from './ballots.js';
 import { MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
+import { checkFrozenState, markVerified } from './restore.js';
 import type { ScheduledBallot, SeatSchedule } from './schedule.js';
 import type { Ballot, Result, RoundPlan } from './types.js';
 
@@ -66,9 +67,12 @@ function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
     seen.add(plan.seatIndex);
   }
   let total = 0;
+  const perPair = new Array<number>(p.workflowsPerArena * p.tasksPerWorkflow).fill(0);
   for (const plan of schedule.seats) {
     if (!Array.isArray(plan.ballots)) return 'not-a-schedule';
     const perWorkflow = new Array<number>(p.workflowsPerArena).fill(0);
+    const tasksInSeat = new Set<number>();
+    let repeated = false;
     for (const b of plan.ballots) {
       if (
         !isIndex(b.workflowIndex) ||
@@ -79,13 +83,19 @@ function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
         return 'index-out-of-range';
       }
       perWorkflow[b.workflowIndex] = (perWorkflow[b.workflowIndex] as number) + 1;
+      const pair = b.workflowIndex * p.tasksPerWorkflow + b.taskIndex;
+      perPair[pair] = (perPair[pair] as number) + 1;
+      if (tasksInSeat.has(b.taskIndex)) repeated = true;
+      tasksInSeat.add(b.taskIndex);
     }
     if (plan.ballots.length !== p.ballotsPerSeat) return 'ballots-per-seat-mismatch';
     if (perWorkflow.some((n) => n !== p.tasksPerWorkflowPerSeat)) return 'tasks-per-workflow-per-seat-mismatch';
+    if (repeated) return 'duplicate-task-in-seat';
     total += plan.ballots.length;
   }
   const planned = p.workflowsPerArena * p.tasksPerWorkflow * p.countedBallotsPerTaskPerWorkflow;
   if (total !== planned) return 'total-ballots-mismatch';
+  if (perPair.some((n) => n !== p.countedBallotsPerTaskPerWorkflow)) return 'task-quota-mismatch';
   return null;
 }
 
@@ -109,7 +119,10 @@ function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
  * - `ballots-per-seat-mismatch`: a seat does not hold ballotsPerSeat entries;
  * - `tasks-per-workflow-per-seat-mismatch`: a seat does not hold tasksPerWorkflowPerSeat entries
  *   for each of the W workflows;
- * - `total-ballots-mismatch`: the schedule's total is not W x T x countedBallotsPerTaskPerWorkflow.
+ * - `duplicate-task-in-seat`: a seat holds the same taskIndex twice, across any workflows;
+ * - `total-ballots-mismatch`: the schedule's total is not W x T x countedBallotsPerTaskPerWorkflow;
+ * - `task-quota-mismatch`: some (workflowIndex, taskIndex) pair, including a pair with no entry,
+ *   does not appear exactly countedBallotsPerTaskPerWorkflow times across all seats.
  *
  * The schedule is linked to real ids here (Requirement 4.12). `workflowIds` must have length W
  * and `taskIds` length T, each id a non-empty string, unique within its list. Each seat keeps
@@ -156,7 +169,7 @@ export function createRoundState(
       }),
     ),
   );
-  return { ok: true, value: Object.freeze({ ballots: Object.freeze([]), seats }) };
+  return { ok: true, value: markVerified(Object.freeze({ ballots: Object.freeze([]), seats })) };
 }
 
 /**
@@ -172,13 +185,17 @@ export function createRoundState(
  *   names the field and never the value.
  *
  * The input state is never changed. The new seat, the seats array and the new state are frozen.
- * No clock is read, and no seat deadline is set here.
+ * No clock is read, and no seat deadline is set here. The state must come from the engine or from
+ * `restoreRoundState`; a state with any record or array not frozen is a ValidationError with
+ * details `{ field: 'state', reason: 'state-not-frozen' }`, checked first.
  */
 export function requestSeat(
   state: RoundState,
   studyIdentity: string,
   now: number,
 ): Result<SeatRequestResult, EngineError> {
+  const notFrozen = checkFrozenState(state);
+  if (notFrozen !== null) return notFrozen;
   if (typeof studyIdentity !== 'string' || studyIdentity.length === 0) {
     return invalid('studyIdentity must be a non-empty string.', 'studyIdentity', 'invalid');
   }
@@ -202,7 +219,7 @@ export function requestSeat(
   const free = state.seats[index] as SeatState;
   const seat: SeatState = Object.freeze({ ...free, studyIdentity, assignedAt: now });
   const seats = Object.freeze(state.seats.map((s, i) => (i === index ? seat : s)));
-  return { ok: true, value: { state: Object.freeze({ ...state, seats }), seat } };
+  return { ok: true, value: { state: markVerified(Object.freeze({ ...state, seats })), seat } };
 }
 
 function seatError(message: string, field: string, reason: string): { ok: false; error: EngineError } {
@@ -236,12 +253,39 @@ function seatError(message: string, field: string, reason: string): { ok: false;
  * A valid schedule never has a fifth entry on one workflow, so the cap check is a second guard
  * behind the schedule; its tests use a hand-made schedule. Identity is the Ballot's own
  * workflowId and taskId strings. The input state is never changed.
+ *
+ * The ballot is read once: each of its seven fields is copied into a plain snapshot at entry,
+ * and only that snapshot is validated, compared for retries, checked against the seat rules
+ * and stored. A ballot object whose getters return different values on later reads cannot pass
+ * the checks as one ballot and be stored as another.
+ *
+ * The state must come from the engine or from `restoreRoundState`. A state with any record or
+ * array not frozen is a ValidationError with details `{ field: 'state', reason:
+ * 'state-not-frozen' }`, checked before the ballot is read.
  */
 export function recordSeatBallot(
   state: RoundState,
   ballot: Ballot,
   now: number,
 ): Result<RoundState, EngineError> {
+  const notFrozen = checkFrozenState(state);
+  if (notFrozen !== null) return notFrozen;
+  if (typeof ballot !== 'object' || ballot === null) return recordBallot(state, ballot, now);
+  const snapshot: Ballot = {
+    ballotToken: ballot.ballotToken,
+    pairId: ballot.pairId,
+    choice: ballot.choice,
+    seatId: ballot.seatId,
+    evidenceClass: ballot.evidenceClass,
+    taskId: ballot.taskId,
+    workflowId: ballot.workflowId,
+  };
+  const result = recordSnapshot(state, snapshot, now);
+  if (result.ok) markVerified(result.value);
+  return result;
+}
+
+function recordSnapshot(state: RoundState, ballot: Ballot, now: number): Result<RoundState, EngineError> {
   const recorded = recordBallot(state, ballot, now);
   if (!recorded.ok) return recorded;
   if (recorded.value === state) return recorded;

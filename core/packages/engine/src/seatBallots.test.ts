@@ -1,5 +1,7 @@
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, recordSeatBallot, requestSeat } from './index.js';
+import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, recordSeatBallot, requestSeat, restoreRoundState } from './index.js';
 import type { Ballot, EngineError, RoundPlan, RoundState, SeatScheduleEntry, SeatState } from './index.js';
 
 function deepFreeze<T>(value: T): T {
@@ -23,7 +25,8 @@ function seat(id: string, over: Partial<SeatState> = {}): SeatState {
 }
 
 function stateWith(...seats: SeatState[]): RoundState {
-  return { ballots: [], seats };
+  // Transitions accept only frozen states, like those the engine returns.
+  return deepFreeze({ ballots: [], seats: seats.map((s) => ({ ...s, ballots: s.ballots.map((e) => ({ ...e })) })) });
 }
 
 function ballot(token: string, over: Partial<Ballot> = {}): Ballot {
@@ -295,6 +298,26 @@ describe('the package entry point', () => {
     expect(entry['recordSeatBallot']).toBe(recordSeatBallot);
   });
 
+  it('exports restoreRoundState', async () => {
+    const entry: Record<string, unknown> = await import('./index.js');
+    expect(entry['restoreRoundState']).toBe(restoreRoundState);
+  });
+
+  it('has an exports map with the root entry only', () => {
+    const require = createRequire(import.meta.url);
+    const pkg = require('../package.json') as { exports?: Record<string, unknown> };
+    expect(Object.keys(pkg.exports ?? {})).toEqual(['.']);
+  });
+
+  it('lets Node resolve the package root and refuses a subpath such as src/ballots.ts', () => {
+    // Self-reference by package name goes through the same exports map a workspace consumer uses.
+    const require = createRequire(import.meta.url);
+    expect(require.resolve('@poppy/engine')).toBe(fileURLToPath(new URL('./index.ts', import.meta.url)));
+    for (const subpath of ['@poppy/engine/src/ballots.ts', '@poppy/engine/src/seats.ts', '@poppy/engine/package.json']) {
+      expect(() => require.resolve(subpath)).toThrow(expect.objectContaining({ code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }));
+    }
+  });
+
   it('rejects an off-schedule counted ballot and rejects its identical retry', () => {
     const s = scheduled();
     const snapshot = structuredClone(s);
@@ -337,5 +360,117 @@ describe('earlier states', () => {
       (w.seats[0] as { status: string }).status = 'released';
     }).toThrow(TypeError);
     expect(s1).toEqual(before);
+  });
+});
+
+describe('a ballot read through getters', () => {
+  it('is read once per field, and the stored ballot is the snapshot that was checked', () => {
+    const s = scheduled();
+    const e = entriesOf(s, 'seat-0')[0] as SeatScheduleEntry;
+    const first: Ballot = ballot('tok-g', { seatId: 'seat-0', workflowId: e.workflowId, taskId: e.taskId });
+    const later: Record<string, string> = {
+      ballotToken: 'tok-other',
+      pairId: 'pair-other',
+      choice: 'right',
+      seatId: 'seat-9',
+      evidenceClass: 'judge',
+      taskId: 'task-unknown',
+      workflowId: 'wf-unknown',
+    };
+    const reads: Record<string, number> = {};
+    const tricky = {} as Ballot;
+    for (const key of Object.keys(first) as (keyof Ballot)[]) {
+      reads[key] = 0;
+      Object.defineProperty(tricky, key, {
+        enumerable: true,
+        get: () => {
+          reads[key] = (reads[key] as number) + 1;
+          return reads[key] === 1 ? first[key] : later[key];
+        },
+      });
+    }
+    const r = recordSeatBallot(s, tricky, 5);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(Object.values(reads).every((n) => n === 1)).toBe(true);
+    expect(r.value.ballots).toHaveLength(1);
+    expect(r.value.ballots[0]?.ballot).toEqual(first);
+  });
+});
+
+describe('restoreRoundState', () => {
+  it('refuses a state parsed from JSON until it is restored', () => {
+    const parsed = JSON.parse(JSON.stringify(scheduled())) as RoundState;
+    const seated = requestSeat(parsed, 'p9', 2);
+    expect(seated.ok).toBe(false);
+    if (!seated.ok) expect(seated.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
+    const written = recordSeatBallot(parsed, ballot('tok-x', { seatId: 'seat-0' }), 2);
+    expect(written.ok).toBe(false);
+    if (!written.ok) {
+      expect(written.error.code).toBe('ValidationError');
+      expect(written.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
+    }
+  });
+
+  it('refuses a state with a single record that is not frozen', () => {
+    const s = scheduled();
+    const loose = Object.freeze({ ...s, seats: Object.freeze(s.seats.map((x, i) => (i === 1 ? { ...x } : x))) });
+    const r = requestSeat(loose, 'p9', 2);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
+  });
+
+  it('restores a JSON round trip into a frozen copy that later transitions cannot reach', () => {
+    const s0 = scheduled();
+    const e = entriesOf(s0, 'seat-0')[0] as SeatScheduleEntry;
+    const s1 = ok(s0, ballot('tok-1', { seatId: 'seat-0', workflowId: e.workflowId, taskId: e.taskId }));
+
+    const parsed: unknown = JSON.parse(JSON.stringify(s1));
+    const restored = restoreRoundState(parsed);
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+    const r0 = restored.value;
+    expect(r0).toEqual(s1);
+    expect(r0).not.toBe(parsed);
+    const snapshot = structuredClone(r0);
+
+    const seated = requestSeat(r0, 'p2', 3);
+    if (!seated.ok) throw new Error('seat request failed');
+    const next = entriesOf(seated.value.state, 'seat-1')[0] as SeatScheduleEntry;
+    const written = recordSeatBallot(
+      seated.value.state,
+      ballot('tok-2', { seatId: 'seat-1', workflowId: next.workflowId, taskId: next.taskId }),
+      4,
+    );
+    if (!written.ok) throw new Error('ballot write failed');
+    expect(written.value.ballots).toHaveLength(2);
+
+    expect(r0).toEqual(snapshot);
+    const w = written.value as unknown as { ballots: { ballot: { choice: string } }[]; seats: { status: string }[] };
+    expect(() => {
+      (w.ballots[0] as { ballot: { choice: string } }).ballot.choice = 'right';
+    }).toThrow(TypeError);
+    expect(() => {
+      (w.seats[0] as { status: string }).status = 'released';
+    }).toThrow(TypeError);
+    expect(r0).toEqual(snapshot);
+    // Changing the parsed input after the restore does not reach the restored state.
+    (parsed as { seats: { status: string }[] }).seats[0]!.status = 'released';
+    expect(r0).toEqual(snapshot);
+  });
+
+  it.each([
+    ['a non-object', 5, 'state', 'not-an-object'],
+    ['missing ballots', { seats: [] }, 'ballots', 'not-an-array'],
+    ['an unknown choice', { seats: [], ballots: [{ recordedAt: 1, ballot: { ...ballot('t'), choice: 'up' } }] }, 'ballots.ballot.choice', 'unknown'],
+    ['a bad recordedAt', { seats: [], ballots: [{ recordedAt: 'x', ballot: ballot('t') }] }, 'ballots.recordedAt', 'not-a-finite-number'],
+    ['an unknown seat status', { ballots: [], seats: [{ ...seat('seat-0'), status: 'gone' }] }, 'seats.status', 'unknown'],
+    ['an empty scheduled id', { ballots: [], seats: [{ ...seat('seat-0'), ballots: [{ workflowIndex: 0, taskIndex: 0, workflowId: '', taskId: 't' }] }] }, 'seats.ballots.workflowId', 'not-a-non-empty-string'],
+  ])('rejects %s and names the field, never the value', (_name, value, field, reason) => {
+    const r = restoreRoundState(value);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field, reason });
   });
 });
