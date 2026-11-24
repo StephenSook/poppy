@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { ChoiceSchema, VoterBallotSubmissionSchema } from '../src/index.js';
+import { submitBallot } from '../src/routes/voter.js';
 
 const NUM_RUNS = 100;
 
@@ -112,6 +113,13 @@ describe(title, () => {
       }),
       { numRuns: NUM_RUNS },
     );
+  });
+
+  it(`${title} (the V4 route declares no Idempotency-Key header and uses this schema as its body)`, () => {
+    const declared = (submitBallot.request ?? {}) as { headers?: { shape?: Record<string, unknown> } };
+    expect(declared.headers).toBeUndefined();
+    expect(Object.keys(declared.headers?.shape ?? {}).map((k) => k.toLowerCase())).not.toContain('idempotency-key');
+    expect(submitBallot.request?.body?.content?.['application/json']?.schema).toBe(VoterBallotSubmissionSchema);
   });
 
   it(`${title} (an empty pairId or ballotToken is rejected)`, () => {
