@@ -2,7 +2,7 @@ import { engineError } from '../errors.js';
 import type { EngineError } from '../errors.js';
 import { validatePlan } from '../plan.js';
 import type { Result, RoundPlan } from '../types.js';
-import { DEFAULT_RESAMPLE_COUNT, MAX_RESAMPLE_COUNT } from './constants.js';
+import { DEFAULT_RESAMPLE_COUNT, MAX_RESAMPLE_COUNT, MAX_RESAMPLE_DRAWS } from './constants.js';
 import type { RatingHashFn, RatingRecord, RatingResult } from './types.js';
 
 /** The six plan fields, read as own data properties before validatePlan is called. */
@@ -128,6 +128,9 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
     }
     if (rawCount < 1 || rawCount > MAX_RESAMPLE_COUNT) return fail('resampleCount', 'out-of-range');
     resampleCount = rawCount;
+  }
+  if (resampleCount * tasks.value.length > MAX_RESAMPLE_DRAWS) {
+    return fail('resampleCount', 'work-limit');
   }
 
   const seed = own(input, 'seed');

@@ -286,18 +286,20 @@ Exactly one error is returned, the first in this order:
 5. `taskIds` checks (1.7)
 6. `attempts` checks (1.8)
 7. `resampleCount` checks (1.10)
-8. `seed` checks (1.11)
-9. `seedCommitment` checks (1.12)
-10. `hash` checks (1.13)
-11. Seed commitment check: `hash(seed) === seedCommitment` (Requirement 2)
-12. `records` is an array → field `record` reason `not-a-list` (1.14)
-13. Per-record shape (not-an-object, extra-field), in input order over all records (1.15)
-14. Per-record `workflowId` membership, in input order over all records (1.16)
-15. Per-record `taskId` membership, in input order over all records (1.17)
-16. Per-record `result` enum, in input order over all records (1.18)
-17. Count-per-(workflow, task) pair check (1.19)
+8. Work limit: `resampleCount` × number of task ids above 10,000,000 → field `resampleCount` reason
+   `work-limit` (1.24)
+9. `seed` checks (1.11)
+10. `seedCommitment` checks (1.12)
+11. `hash` checks (1.13)
+12. Seed commitment check: `hash(seed) === seedCommitment` (Requirement 2)
+13. `records` is an array → field `record` reason `not-a-list` (1.14)
+14. Per-record shape (not-an-object, extra-field), in input order over all records (1.15)
+15. Per-record `workflowId` membership, in input order over all records (1.16)
+16. Per-record `taskId` membership, in input order over all records (1.17)
+17. Per-record `result` enum, in input order over all records (1.18)
+18. Count-per-(workflow, task) pair check (1.19)
 
-Records are never read before step 11 passes (Requirement 2.2, 1.22): steps 1–11 only touch `input`,
+Records are never read before step 12 passes (Requirement 2.2, 1.22): steps 1–12 only touch `input`,
 `plan`, `workflowIds`, `taskIds`, `attempts`, `resampleCount`, `seed`, `seedCommitment` and `hash`.
 
 ### Reason codes
@@ -309,7 +311,7 @@ Records are never read before step 11 passes (Requirement 2.2, 1.22): steps 1–
 | `workflowIds` | `not-an-array`, `not-a-non-empty-string`, `duplicate`, `count-mismatch` |
 | `taskIds` | `not-an-array`, `not-a-non-empty-string`, `duplicate`, `count-mismatch` |
 | `attemptNumber` | `not-an-array`, `unknown-workflow`, `duplicate`, `missing`, `not-1-or-2` |
-| `resampleCount` | `not-an-integer`, `out-of-range` |
+| `resampleCount` | `not-an-integer`, `out-of-range`, `work-limit` |
 | `seed` | `not-a-non-empty-string` |
 | `seedCommitment` | `not-a-non-empty-string` |
 | `hash` | `not-a-function`, `threw`, `not-a-string` |
@@ -627,7 +629,7 @@ bridge between human-readable specifications and machine-verifiable correctness 
 
 For all Rating_Inputs, and for all ways of breaking the input at exactly one position in the
 Requirement 1.21 check order (input not-an-object, plan not-an-object or missing-field,
-`validatePlan`, then criteria 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, then Requirement 2, then
+`validatePlan`, then criteria 1.6, 1.7, 1.8, 1.10, 1.24, 1.11, 1.12, 1.13, then Requirement 2, then
 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, records checked in input order within 1.15–1.18): the
 Rating_Engine returns exactly the
 error of that one check (no later check's error, even if the input also violates a later check),
@@ -639,7 +641,7 @@ and a `records` value that is not a list. For all
 Rating_Inputs that satisfy every check, the Rating_Engine returns `ok: true` with a number of
 Rating_Records equal to `workflowsPerArena × tasksPerWorkflow × countedBallotsPerTaskPerWorkflow`.
 
-**Validates: Requirements 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23**
+**Validates: Requirements 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23, 1.24**
 
 ### Property 2: Seed commitment checked before any record is read
 
@@ -901,8 +903,10 @@ multiply-adds (one per workflow per resample per task slot in the numerator sum)
 `1000 · 3 · 20 = 60,000`. For the six-workflow plan, multiply-adds = `1000 · 6 · 20 = 120,000`.
 The plan's size limits allow `resampleCount` up to
 100,000 and `workflowsPerArena · tasksPerWorkflow` up to roughly 1,000,000 by the engine's existing
-plan caps — a worst case far larger than either measured plan. No new cap is added by this design
-beyond the limits `plan.ts` already enforces.
+plan caps. `drawMultiplicities` holds one Int32 per draw, so `resampleCount` × `tasksPerWorkflow`
+could reach 1,000,000,000 entries. Requirement 1.24 therefore caps `resampleCount` × the number of
+task ids at `MAX_RESAMPLE_DRAWS` = 10,000,000, refused as `resampleCount` / `work-limit` right
+after the range check. Both measured plans are far below it (20,000 draws).
 
 ## Decisions from design review
 

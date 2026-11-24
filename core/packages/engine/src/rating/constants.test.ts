@@ -3,6 +3,7 @@ import {
   DEFAULT_RESAMPLE_COUNT,
   GATE_PERCENTILES_BP,
   MAX_RESAMPLE_COUNT,
+  MAX_RESAMPLE_DRAWS,
   PERCENTILE_METHOD,
 } from './constants.js';
 
@@ -10,6 +11,7 @@ describe('rating constants', () => {
   it('has the resample count bounds', () => {
     expect(DEFAULT_RESAMPLE_COUNT).toBe(1000);
     expect(MAX_RESAMPLE_COUNT).toBe(100000);
+    expect(MAX_RESAMPLE_DRAWS).toBe(10_000_000);
   });
 
   it('names the percentile method', () => {

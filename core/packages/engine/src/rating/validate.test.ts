@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validatePlan } from '../plan.js';
+import { DEFAULT_ROUND_PLAN, validatePlan } from '../plan.js';
+import { DEFAULT_RESAMPLE_COUNT, MAX_RESAMPLE_DRAWS } from './constants.js';
 import { validateRatingInput } from './validate.js';
 
 // All fixtures here are synthetic. They are not real votes, runs or ids.
@@ -178,6 +179,62 @@ describe('validateRatingInput', () => {
     expectFail(mutated({ resampleCount: v }), 'resampleCount', 'out-of-range'));
   it.each([1, 100000])('resampleCount %j is accepted', (v) => {
     expect(validateRatingInput(mutated({ resampleCount: v })).ok).toBe(true);
+  });
+
+  describe('work limit', () => {
+    /** A valid one-workflow input with taskCount tasks, one counted ballot each. */
+    function withTasks(taskCount: number, resampleCount: number): Record<string, unknown> {
+      const taskIds = Array.from({ length: taskCount }, (_, i) => `t${String(i)}`);
+      return {
+        ...good(),
+        plan: {
+          workflowsPerArena: 1,
+          tasksPerWorkflow: taskCount,
+          countedBallotsPerTaskPerWorkflow: 1,
+          seats: taskCount,
+          ballotsPerSeat: 1,
+          tasksPerWorkflowPerSeat: 1,
+        },
+        workflowIds: ['wf-a'],
+        taskIds,
+        records: taskIds.map((taskId) => ({ taskId, workflowId: 'wf-a', result: 'workflow' })),
+        attempts: [{ workflowId: 'wf-a', attemptNumber: 1 }],
+        resampleCount,
+      };
+    }
+
+    it('names the limit as 10,000,000 draws', () => {
+      expect(MAX_RESAMPLE_DRAWS).toBe(10_000_000);
+    });
+
+    it('accepts exactly resampleCount x task ids = the limit', () => {
+      const r = validateRatingInput(withTasks(100, 100000));
+      expect(r.ok).toBe(true);
+      expect(100 * 100000).toBe(MAX_RESAMPLE_DRAWS);
+    });
+
+    it('accepts the limit reached with the most tasks the plan allows', () => {
+      expect(validateRatingInput(withTasks(10000, 1000)).ok).toBe(true);
+    });
+
+    it('refuses one task more', () => {
+      expectFail(withTasks(101, 100000), 'resampleCount', 'work-limit');
+    });
+
+    it('refuses the largest plan at the largest resample count', () => {
+      expectFail(withTasks(10000, 100000), 'resampleCount', 'work-limit');
+    });
+
+    it('is checked after the range check and before the seed checks', () => {
+      expectFail({ ...withTasks(101, 100000), seed: '', hash: 1 }, 'resampleCount', 'work-limit');
+      expectFail({ ...withTasks(101, 100001), seed: '' }, 'resampleCount', 'out-of-range');
+    });
+
+    it('leaves the default plan and the default resample count far below the limit', () => {
+      expect(DEFAULT_ROUND_PLAN.tasksPerWorkflow * DEFAULT_RESAMPLE_COUNT).toBeLessThan(
+        MAX_RESAMPLE_DRAWS / 100,
+      );
+    });
   });
 
   it.each(['', 5, undefined])('seed %j is not-a-non-empty-string', (v) =>

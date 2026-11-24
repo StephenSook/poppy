@@ -69,9 +69,10 @@ Out of scope: the gate calibration simulation and the choice of the percentile v
 18. IF a Rating_Record's result is not `workflow`, `baseline` or `tie`, THEN THE Rating_Engine SHALL return a Rating_Input_Error with field `result` and a reason code.
 19. IF the number of Rating_Records for any pair of a workflow id and a task id differs from the Round_Plan's counted ballots per task per workflow, THEN THE Rating_Engine SHALL return a Rating_Input_Error with field `countPerTaskWorkflow` and a reason code.
 20. THE Rating_Engine SHALL put no id, seed, commitment, hash output, result or count from the Rating_Input into the details or message of a Rating_Input_Error or a Seed_Commitment_Error.
-21. IF a Rating_Input fails more than one check, THEN THE Rating_Engine SHALL return exactly one error: the first failing check in the order of criteria 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, then Requirement 2, then criteria 14, 15, 16, 17, 18, 19, with records checked in input order within each of criteria 15 to 18.
+21. IF a Rating_Input fails more than one check, THEN THE Rating_Engine SHALL return exactly one error: the first failing check in the order of criteria 2, 3, 5, 6, 7, 8, 10, 24, 11, 12, 13, then Requirement 2, then criteria 14, 15, 16, 17, 18, 19, with records checked in input order within each of criteria 15 to 18.
 22. WHEN any check of this Requirement or of Requirement 2 fails, THE Rating_Engine SHALL compute no Win_Share, draw nothing from a Seeded_Generator and return no Rating_Verdict, and SHALL leave the Rating_Input unchanged.
 23. FOR ALL Rating_Inputs that pass every check, the number of Rating_Records SHALL equal workflows per arena x tasks per workflow x counted ballots per task per workflow (invariant).
+24. IF the Resample_Count multiplied by the number of Task_Ids is greater than 10,000,000, THEN THE Rating_Engine SHALL return a Rating_Input_Error with field `resampleCount` and reason `work-limit`, so that the table of draws a verdict needs stays within a size a server and a browser can hold and compute. The default plan with 20 tasks and 1,000 resamples is 20,000 draws, far below the limit.
 
 ### Requirement 2: Seed Commitment
 

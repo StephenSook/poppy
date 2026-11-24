@@ -202,6 +202,32 @@ const BREAKERS: readonly Breaker[] = [
     input['resampleCount'] = pick([0, -1, 100001], sel);
     return { input, expected: rating('resampleCount', 'out-of-range') };
   },
+  // 7b: resampleCount x task count is above the work limit (1.24). The plan, ids and attempts are
+  // replaced by a valid one-workflow plan with enough tasks, so every earlier check still passes.
+  (input, sel) => {
+    const [resampleCount, taskCount] = pick(
+      [
+        [100000, 101],
+        [100000, 150],
+        [50001, 200],
+        [2000, 5001],
+      ] as const,
+      sel,
+    );
+    input['plan'] = {
+      workflowsPerArena: 1,
+      tasksPerWorkflow: taskCount,
+      countedBallotsPerTaskPerWorkflow: 1,
+      seats: taskCount,
+      ballotsPerSeat: 1,
+      tasksPerWorkflowPerSeat: 1,
+    };
+    input['workflowIds'] = ['wf-limit'];
+    input['taskIds'] = Array.from({ length: taskCount }, (_, i) => `task-${String(i)}`);
+    input['attempts'] = [{ workflowId: 'wf-limit', attemptNumber: 1 }];
+    input['resampleCount'] = resampleCount;
+    return { input, expected: rating('resampleCount', 'work-limit') };
+  },
   // 8: seed (1.11)
   (input, sel) => {
     input['seed'] = pick(['', 5, undefined], sel);
@@ -347,7 +373,7 @@ describe('rating validation (Property 1)', () => {
   it(
     'Feature: rating-engine, Property 1: ordered validation and side-effect-free failure. ' +
       '**Validates: Requirements 1.2, 1.3, 1.5, 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, 1.14, ' +
-      '1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23**',
+      '1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23, 1.24**',
     () => {
       fc.assert(
         fc.property(validDataArb, breakArb, (data, brk) => {
