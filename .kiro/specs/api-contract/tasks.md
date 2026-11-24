@@ -40,7 +40,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add common schemas and builders`.
   - _Requirements: 6.1, 9.1, 9.5, 13.2, 17.6_
 
-- [ ] 4. Add the problem registry
+- [x] 4. Add the problem registry
   - Files: `core/packages/contract/problems.ts` (package root, path fixed by the steering), `test/problems.test.ts`.
   - One entry for every problem type in the design table: `validation-error`, `unauthorized`, `forbidden`, `not-found`, `idempotency-key-reused`, `conflict-round-state`, `evaluation-not-ready`, `rate-limited`, `budget-exhausted`, `insufficient-credits`, `model-refused`, `upstream-model-error`, `service-paused`, `dependency-unavailable`, `internal-error`.
   - Each entry has a relative `/v1/problems/<name>` type URI, a fixed title, a fixed detail template per reason, named extensions, headers, a status, and a `reserved` marker for types no shipped route returns yet. `budget-exhausted` and `insufficient-credits` are distinct entries that both use status 402.
