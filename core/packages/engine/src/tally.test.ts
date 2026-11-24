@@ -166,18 +166,18 @@ describe('tally', () => {
     expect(run([...guest, ...a.history], a.state)).toEqual(base);
   });
 
-  it('counts the counted record when the first record for a token is a guest copy', () => {
+  it('never sees a guest copy of a counted token, because restore refuses the duplicate', () => {
     const a = fill(round(), 'voter-1', true);
-    const base = run(a.history, a.state);
     const plain = JSON.parse(JSON.stringify(a.state)) as { ballots: { ballot: Record<string, unknown> }[] };
     const counted = plain.ballots[0] as { ballot: Record<string, unknown> };
     const otherChoice = counted.ballot.choice === 'left' ? 'right' : 'left';
     const copy = { ...counted, ballot: { ...counted.ballot, evidenceClass: 'guest', choice: otherChoice } };
     plain.ballots.unshift(copy);
     const restored = restoreRoundState(plain);
-    if (!restored.ok) throw new Error('setup failed');
-    expect(restored.value.ballots[0]?.ballot.evidenceClass).toBe('guest');
-    expect(run(a.history, restored.value)).toEqual(base);
+    expect(restored.ok).toBe(false);
+    if (!restored.ok) {
+      expect(restored.error.details).toEqual({ field: 'ballots.ballotToken', reason: 'duplicate-ballot-token' });
+    }
   });
 
   it('rejects a state the engine did not build', () => {

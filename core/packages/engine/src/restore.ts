@@ -119,6 +119,76 @@ function copyEntry(value: unknown): SeatScheduleEntry {
   });
 }
 
+function sameEntry(a: SeatScheduleEntry, b: SeatScheduleEntry): boolean {
+  return (
+    a.workflowIndex === b.workflowIndex &&
+    a.taskIndex === b.taskIndex &&
+    a.workflowId === b.workflowId &&
+    a.taskId === b.taskId
+  );
+}
+
+function pairKey(workflowId: string, taskId: string): string {
+  return JSON.stringify([workflowId, taskId]);
+}
+
+/**
+ * Refuses a state that the engine could never produce, though each part has a valid shape. Every
+ * Invalid names a field and a reason, never an id or a value.
+ */
+function checkConsistency(ballots: readonly RecordedBallot[], seats: readonly SeatState[]): void {
+  const tokens = new Set<string>();
+  for (const r of ballots) {
+    if (tokens.has(r.ballot.ballotToken)) throw new Invalid('ballots.ballotToken', 'duplicate-ballot-token');
+    tokens.add(r.ballot.ballotToken);
+  }
+
+  const byId = new Map<string, SeatState>(seats.map((s) => [s.seatId, s]));
+  const scheduleLength = seats.length === 0 ? 0 : (seats[0] as SeatState).ballots.length;
+  for (const s of seats) {
+    if (s.ballots.length === 0) throw new Invalid('seats.ballots', 'empty-schedule');
+    if (s.ballots.length !== scheduleLength) throw new Invalid('seats.ballots', 'schedule-length-mismatch');
+  }
+
+  // Counted ballots per seat and per (workflowId, taskId) entry.
+  const used = new Map<string, Map<string, number>>();
+  const countedPerSeat = new Map<string, number>();
+  for (const r of ballots) {
+    const b = r.ballot;
+    if (b.evidenceClass !== 'counted') continue;
+    const seat = byId.get(b.seatId);
+    if (seat === undefined) throw new Invalid('ballots.seatId', 'seat-not-found');
+    if (seat.studyIdentity === null) throw new Invalid('ballots.seatId', 'seat-not-assigned');
+    const perSeat = used.get(b.seatId) ?? new Map<string, number>();
+    used.set(b.seatId, perSeat);
+    const key = pairKey(b.workflowId, b.taskId);
+    const n = (perSeat.get(key) ?? 0) + 1;
+    perSeat.set(key, n);
+    countedPerSeat.set(b.seatId, (countedPerSeat.get(b.seatId) ?? 0) + 1);
+    const scheduled = seat.ballots.filter((e) => pairKey(e.workflowId, e.taskId) === key).length;
+    if (n > scheduled) throw new Invalid('ballots', 'not-in-seat-schedule');
+  }
+
+  const replaced = new Set<string>();
+  for (const s of seats) {
+    if (s.studyIdentity === null && s.status !== 'open') throw new Invalid('seats.status', 'unassigned-seat-not-open');
+    // Each counted ballot used a distinct scheduled entry, so a full count covers the schedule.
+    if (s.status === 'filled' && (countedPerSeat.get(s.seatId) ?? 0) !== s.ballots.length) {
+      throw new Invalid('seats.status', 'filled-seat-incomplete');
+    }
+    if (s.replacesSeatId !== undefined) {
+      const origin = byId.get(s.replacesSeatId);
+      if (origin === undefined) throw new Invalid('seats.replacesSeatId', 'seat-not-found');
+      if (origin.status !== 'released') throw new Invalid('seats.replacesSeatId', 'seat-not-released');
+      if (replaced.has(s.replacesSeatId)) throw new Invalid('seats.replacesSeatId', 'duplicate-replacement');
+      replaced.add(s.replacesSeatId);
+      if (origin.ballots.length !== s.ballots.length || !s.ballots.every((e, i) => sameEntry(e, origin.ballots[i] as SeatScheduleEntry))) {
+        throw new Invalid('seats.ballots', 'replacement-schedule-mismatch');
+      }
+    }
+  }
+}
+
 function sameRecorded(a: RecordedBallot, b: RecordedBallot | undefined): boolean {
   if (b === undefined || a.recordedAt !== b.recordedAt) return false;
   return (
@@ -177,6 +247,22 @@ function copySeat(value: unknown): SeatState {
  * is refused with reason `missing-array-slot`. Two seats with the same seatId are refused with
  * details `{ field: 'seats.seatId', reason: 'duplicate-seat-id' }`.
  *
+ * Each exclusion rule is copied through the same own-data-property check, so a getter on a rule
+ * field is refused with reason `accessor-property` and is never called.
+ *
+ * A state the engine could never produce is refused, with a field and a reason and never an id:
+ * two ballots with one ballotToken (`ballots.ballotToken`, `duplicate-ballot-token`); a seat with
+ * an empty schedule (`seats.ballots`, `empty-schedule`) or a schedule of another length than the
+ * first seat's (`schedule-length-mismatch`); an unassigned seat that is not open
+ * (`seats.status`, `unassigned-seat-not-open`); a counted ballot whose seat is missing
+ * (`ballots.seatId`, `seat-not-found`) or unassigned (`seat-not-assigned`, so an unassigned seat can
+ * hold no counted ballot), or that has no unused
+ * scheduled entry in its seat (`ballots`, `not-in-seat-schedule`); a filled seat whose counted
+ * ballots do not cover its schedule (`seats.status`, `filled-seat-incomplete`); and a
+ * `replacesSeatId` that names no seat (`seat-not-found`), a seat that is not released
+ * (`seat-not-released`), a seat that has another replacement (`duplicate-replacement`), or a seat
+ * with another schedule (`seats.ballots`, `replacement-schedule-mismatch`).
+ *
  * A stored `verdictRequest` is accepted only for the restored state itself: the round must be
  * complete and not closed, else `{ field: 'verdictRequest', reason: 'round-not-complete' }`, and
  * its `input.ballots` must equal `selectVerdictBallots(state)` (same records, same order), else
@@ -227,7 +313,16 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
       extra.verdictRequest = Object.freeze({ requestedAt, input: Object.freeze({ ballots: inputBallots }) });
     }
     if (rulesRaw !== undefined) {
-      const checked = validateExclusionRules(copyArray(rulesRaw, 'exclusionRules', (r) => r));
+      // Each rule is copied through own data properties, so a getter is refused and never invoked.
+      const plainRules = copyArray(rulesRaw, 'exclusionRules', (item) => {
+        const rec = object(item, 'exclusionRules');
+        return {
+          id: dataValue(rec, 'id', 'exclusionRules.id'),
+          kind: dataValue(rec, 'kind', 'exclusionRules.kind'),
+          minMs: dataValue(rec, 'minMs', 'exclusionRules.minMs'),
+        };
+      });
+      const checked = validateExclusionRules(plainRules);
       if (!checked.ok) {
         throw new Invalid(String(checked.error.details.field), String(checked.error.details.reason));
       }
@@ -242,6 +337,7 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
         });
       });
     }
+    checkConsistency(ballots, seats);
     const restored = markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra }));
     if (extra.verdictRequest !== undefined) {
       // A stored request must belong to this state: the round is complete and not closed, and

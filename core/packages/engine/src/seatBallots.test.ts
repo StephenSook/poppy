@@ -42,6 +42,14 @@ function stateWith(...seats: SeatState[]): RoundState {
   return r.value;
 }
 
+/** One counted ballot per scheduled entry of the hand-made schedule, as a filled seat holds. */
+function coveringBallots(seatId: string): { ballot: Ballot; recordedAt: number }[] {
+  return HAND_SCHEDULE.map((e, i) => ({
+    ballot: ballot(`cover-${seatId}-${i}`, { seatId, workflowId: e.workflowId, taskId: e.taskId }),
+    recordedAt: 2,
+  }));
+}
+
 function ballot(token: string, over: Partial<Ballot> = {}): Ballot {
   return {
     ballotToken: token,
@@ -137,7 +145,11 @@ describe('recordSeatBallot', () => {
   });
 
   it.each(['filled', 'excluded', 'released'] as const)('rejects a %s seat', (status) => {
-    const err = fail(stateWith(seat('seat-0', { status })), ballot('1'));
+    // A filled seat the engine could produce has a counted ballot for every scheduled entry.
+    const full = status === 'filled' ? coveringBallots('seat-0') : [];
+    const r = restoreRoundState({ ballots: full, seats: [seat('seat-0', { status })], roundDeadline: FAR_DEADLINE });
+    if (!r.ok) throw new Error('setup failed');
+    const err = fail(r.value, ballot('1'));
     expect(err.details).toEqual({ field: 'seat', reason: 'seat-not-open' });
   });
 
