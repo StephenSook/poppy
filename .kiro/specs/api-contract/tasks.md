@@ -126,7 +126,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): declare the public route group`.
   - _Requirements: 4.2, 5.1, 5.3, 5.12, 5.13, 9.1, 9.3, 10.9, 14.2, 14.6, 17.1, 17.4, 17.6, 17.7_
 
-- [ ] 13. Declare the voter route group
+- [x] 13. Declare the voter route group
   - Files: `core/packages/contract/src/routes/voter.ts`, `test/routes-voter.test.ts`.
   - `createRoute` values for V1 (`POST /v1/invitations/redeem`), V2 (`POST /v1/rounds/{roundId}/seat`), V3 (`GET /v1/rounds/{roundId}/seat/next-pair`), V4 (`POST /v1/rounds/{roundId}/ballots`) and V5 (`GET /v1/rounds/{roundId}/seat/progress`).
   - Schemas: `RedeemBody` (strict), `RedeemResponse`, `SeatProgress` (status `open`, `finished` or `expired`, `castCount`, `ballotCount`, `deadlineAt`), `SeatResponse`, `SeatProgressResponse`, `NextPairResponse` (discriminated union on `status`: `pair` with `PairView` and `ballotToken`, or `seat-done`), `BallotRecordedResponse` (`requestId` and `recorded: true` only, no reveal member).

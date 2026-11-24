@@ -167,6 +167,18 @@
         "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
         "timestamp": 1795553651077
       }
+    ],
+    "13. Declare the voter route group": [
+      {
+        "executionId": "79dcfb84-5d79-4639-99ba-aea039bbf29a",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553816142
+      },
+      {
+        "executionId": "79dcfb84-5d79-4639-99ba-aea039bbf29a",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553991491
+      }
     ]
   }
 }
