@@ -122,7 +122,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Reject a ballot that repeats a task already shown in the same seat.
   - _Requirements: 4.3, 4.5, 4.6, 4.7_
 
-- [ ] 20. Write the property test for Property 7: seat rules
+- [x] 20. Write the property test for Property 7: seat rules
   - No seat repeats a task, and nobody exceeds 4 counted ballots on one workflow.
   - In a default-plan seat the 12 task identities are pairwise different, 4 per workflow. One identity holds at most one seat per round.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7_

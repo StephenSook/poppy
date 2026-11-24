@@ -19,6 +19,10 @@
     "17. Write the property test for Property 10: Choice translation round trip": {
       "status": "passed",
       "lastRunTimestamp": 1795498543945
+    },
+    "20. Write the property test for Property 7: seat rules": {
+      "status": "passed",
+      "lastRunTimestamp": 1795499574421
     }
   },
   "executionHistory": {
@@ -513,6 +517,18 @@
         "executionId": "81f40908-b44a-4793-afcd-ff84c27921fb",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795499327846
+      }
+    ],
+    "20. Write the property test for Property 7: seat rules": [
+      {
+        "executionId": "4579d6b0-986f-4829-bfe1-01b3fb51c2b5",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499425194
+      },
+      {
+        "executionId": "4579d6b0-986f-4829-bfe1-01b3fb51c2b5",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499605814
       }
     ]
   }
