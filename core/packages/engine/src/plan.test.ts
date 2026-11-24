@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validatePlan } from './plan.js';
+import { PLAN_SIZE_LIMITS, validatePlan } from './plan.js';
+import type { PartialRoundPlan } from './plan.js';
 import type { RoundPlan } from './types.js';
 
 function fail(input: Parameters<typeof validatePlan>[0]) {
@@ -98,6 +99,12 @@ describe('validatePlan', () => {
     expect(e.details).toMatchObject({ check: 'per-seat-cap', value: 5, cap: 4 });
   });
 
+  it('runs positive-integer before per-seat-cap: seats 0 with a per-seat value of 5', () => {
+    const e = fail({ seats: 0, tasksPerWorkflowPerSeat: 5 });
+    expect(e.code).toBe('PlanError');
+    expect(e.details).toMatchObject({ check: 'positive-integer', field: 'seats' });
+  });
+
   it('accepts a plan at the cap of 4', () => {
     expect(validatePlan({ tasksPerWorkflowPerSeat: 4 }).ok).toBe(true);
   });
@@ -152,5 +159,101 @@ describe('validatePlan', () => {
       tasksPerWorkflowPerSeat: 2,
     });
     expect(r.ok).toBe(true);
+  });
+});
+
+describe('validatePlan size limits', () => {
+  it('rejects a huge plan that would break the schedule (example 1)', () => {
+    const e = fail({
+      workflowsPerArena: 1,
+      tasksPerWorkflow: 4294967296,
+      countedBallotsPerTaskPerWorkflow: 1,
+      seats: 1073741824,
+      ballotsPerSeat: 4,
+      tasksPerWorkflowPerSeat: 4,
+    });
+    expect(e.code).toBe('PlanError');
+    expect(e.details['check']).toBe('plan-size');
+  });
+
+  it('rejects a plan whose float products are equal but exact totals differ (example 2)', () => {
+    const e = fail({
+      workflowsPerArena: 1,
+      tasksPerWorkflow: 3,
+      tasksPerWorkflowPerSeat: 2,
+      ballotsPerSeat: 2,
+      seats: 4503599627370496,
+      countedBallotsPerTaskPerWorkflow: 3002399751580331,
+    });
+    expect(e.code).toBe('PlanError');
+    expect(e.details['check']).toBe('plan-size');
+  });
+
+  const fields = [
+    'workflowsPerArena',
+    'tasksPerWorkflow',
+    'countedBallotsPerTaskPerWorkflow',
+    'seats',
+    'ballotsPerSeat',
+  ] as const;
+
+  it.each(fields)('%s above its limit fails plan-size and names field and limit', (field) => {
+    const limit = PLAN_SIZE_LIMITS[field];
+    const e = fail({ [field]: limit + 1 });
+    expect(e.code).toBe('PlanError');
+    expect(e.details).toMatchObject({ check: 'plan-size', field, limit, value: limit + 1 });
+  });
+
+  it.each(fields)('%s at its limit passes the size check', (field) => {
+    // Other fields stay at their defaults, so the arithmetic may fail, but never the size check.
+    // Seats at its limit with the default 12 ballots per seat would exceed 1,000,000 in total, so
+    // that case uses a smaller ballotsPerSeat.
+    const base: PartialRoundPlan = field === 'seats' ? { ballotsPerSeat: 4 } : {};
+    const r = validatePlan({ ...base, [field]: PLAN_SIZE_LIMITS[field] });
+    if (!r.ok) expect(r.error.details['check']).not.toBe('plan-size');
+  });
+
+  it('accepts a plan exactly at the total-ballots limit', () => {
+    const r = validatePlan({
+      workflowsPerArena: 50,
+      tasksPerWorkflow: 10000,
+      countedBallotsPerTaskPerWorkflow: 2,
+      seats: 5000,
+      ballotsPerSeat: 200,
+      tasksPerWorkflowPerSeat: 4,
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it('rejects a total over 1,000,000 when every field is within its bound', () => {
+    const e = fail({
+      workflowsPerArena: 1,
+      tasksPerWorkflow: 10000,
+      countedBallotsPerTaskPerWorkflow: 101,
+      seats: 100000,
+      ballotsPerSeat: 11,
+      tasksPerWorkflowPerSeat: 4,
+    });
+    expect(e.details).toMatchObject({
+      check: 'plan-size',
+      field: 'totalBallots',
+      limit: PLAN_SIZE_LIMITS.totalBallots,
+    });
+  });
+});
+
+describe('validatePlan with a hostile field value', () => {
+  it('describes an object by type without coercing it', () => {
+    const input = { seats: { toString: null, valueOf: null } } as unknown as PartialRoundPlan;
+    const r = validatePlan(input);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('PlanError');
+    expect(r.error.details).toMatchObject({
+      check: 'positive-integer',
+      field: 'seats',
+      type: 'object',
+      value: 'object',
+    });
   });
 });
