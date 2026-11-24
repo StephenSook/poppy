@@ -3,7 +3,7 @@ import type { EngineError } from './errors.js';
 import type { RecordedBallot, RoundState, VerdictRequestRecord } from './ballots.js';
 import { isRoundComplete } from './complete.js';
 import { selectVerdictBallots } from './evidence.js';
-import { validateExclusionRules } from './exclusion.js';
+import { decideSeatExclusion, validateExclusionRules } from './exclusion.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import type { SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 import { checkSchedule } from './seats.js';
@@ -306,6 +306,35 @@ function checkConsistency(
   }
 }
 
+/**
+ * Checks the exclusion records against the seats and the frozen rules. `excludeSeat` writes one
+ * record and sets the seat to `excluded`, and the next `advance` sets it to `released` and keeps
+ * the record. So a seat named by a record is `excluded` or `released`, and a seat is named once.
+ * Every Invalid names a field and a reason, never an id.
+ */
+function checkExclusions(
+  seats: readonly SeatState[],
+  exclusions: readonly ExclusionRecord[],
+  rules: readonly ExclusionRule[],
+): void {
+  const byId = new Map<string, SeatState>(seats.map((s) => [s.seatId, s]));
+  const ruleIds = new Set(rules.map((r) => r.id));
+  const named = new Set<string>();
+  for (const e of exclusions) {
+    const seat = byId.get(e.seatId);
+    if (seat === undefined) throw new Invalid('exclusions.seatId', 'seat-not-found');
+    if (!ruleIds.has(e.ruleId)) throw new Invalid('exclusions.ruleId', 'rule-not-in-frozen-list');
+    if (named.has(e.seatId)) throw new Invalid('exclusions.seatId', 'duplicate-exclusion');
+    named.add(e.seatId);
+    if (seat.status !== 'excluded' && seat.status !== 'released') {
+      throw new Invalid('seats.status', 'excluded-record-seat-status');
+    }
+  }
+  for (const s of seats) {
+    if (s.status === 'excluded' && !named.has(s.seatId)) throw new Invalid('seats.status', 'excluded-seat-without-record');
+  }
+}
+
 function sameRecorded(a: RecordedBallot, b: RecordedBallot | undefined): boolean {
   if (b === undefined || a.recordedAt !== b.recordedAt) return false;
   return (
@@ -405,6 +434,16 @@ function copySeat(value: unknown): SeatState {
  * `seatDeadline` or at or after the `roundDeadline` is refused with `{ field: 'ballots.recordedAt',
  * reason: 'after-deadline' }`.
  *
+ * Exclusion records are checked against the seats and the frozen rules. A record must name an
+ * existing seat (`exclusions.seatId`, `seat-not-found`) and a rule in the frozen list
+ * (`exclusions.ruleId`, `rule-not-in-frozen-list`), and a seat is named once
+ * (`exclusions.seatId`, `duplicate-exclusion`). A named seat is `excluded`, or `released` after
+ * the sweep of `advance`, else `{ field: 'seats.status', reason: 'excluded-record-seat-status' }`.
+ * An `excluded` seat needs a record (`seats.status`, `excluded-seat-without-record`). Each
+ * `filled` seat is run through `decideSeatExclusion` again, on the stored ballots, times and
+ * rules, and one that the live close would have excluded is refused (`seats.status`,
+ * `filled-seat-excluded-by-rule`).
+ *
  * A stored `verdictRequest` is accepted only for the restored state itself: the round must be
  * complete and not closed, else `{ field: 'verdictRequest', reason: 'round-not-complete' }`, and
  * its `input.ballots` must equal `selectVerdictBallots(state)` (same records, same order), else
@@ -484,9 +523,18 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
     }
     checkConsistency(ballots, seats, roundDeadline);
     if (plan !== undefined) checkPlan(seats, plan);
+    checkExclusions(seats, extra.exclusions ?? [], extra.exclusionRules ?? []);
     const restored = markVerified(
       Object.freeze({ ballots, seats, ...(plan === undefined ? {} : { plan }), roundDeadline, ...extra }),
     );
+    // closeSeat marks a seat filled only when decideSeatExclusion finds no rule for it. That
+    // function reads only stored data (the seat, its counted ballots and times, the frozen
+    // rules), so it runs again here and a filled seat that the live close would exclude is refused.
+    for (const s of seats) {
+      if (s.status !== 'filled') continue;
+      const decided = decideSeatExclusion(restored, s.seatId);
+      if (!decided.ok || decided.value !== null) throw new Invalid('seats.status', 'filled-seat-excluded-by-rule');
+    }
     if (extra.verdictRequest !== undefined) {
       // A stored request must belong to this state: the round is complete and not closed, and
       // its input is exactly the Counted_Ballots that the state selects (Requirement 8.8).
