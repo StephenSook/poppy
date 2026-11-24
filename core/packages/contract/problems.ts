@@ -26,6 +26,28 @@ export const PROBLEM_NAMES = [
 
 export type ProblemName = (typeof PROBLEM_NAMES)[number];
 
+/**
+ * The HTTP status of each problem, as literal types. The typed responses of problemResponses are
+ * keyed by these literals. A test proves each value equals PROBLEMS[name].status.
+ */
+export const PROBLEM_STATUS = {
+  'validation-error': 422,
+  unauthorized: 401,
+  forbidden: 403,
+  'not-found': 404,
+  'idempotency-key-reused': 409,
+  'conflict-round-state': 409,
+  'evaluation-not-ready': 409,
+  'rate-limited': 429,
+  'budget-exhausted': 402,
+  'insufficient-credits': 402,
+  'model-refused': 422,
+  'upstream-model-error': 502,
+  'service-paused': 503,
+  'dependency-unavailable': 503,
+  'internal-error': 500,
+} as const satisfies Record<ProblemName, number>;
+
 /** The reasons a conflict-round-state problem can carry. Each has one fixed detail template. */
 export const CONFLICT_ROUND_STATE_REASONS = [
   'no-seat-available',
@@ -268,9 +290,17 @@ export function problemDetail(name: ProblemName, reason?: string): string {
 
 export interface ProblemResponse {
   readonly description: string;
-  readonly headers?: z.ZodType;
+  readonly headers?: z.ZodObject;
   readonly content: { readonly 'application/problem+json': { readonly schema: z.ZodType } };
 }
+
+/**
+ * The `responses` entries for a set of problem names, keyed by each problem's status as a literal.
+ * Names that share a status give one key. A status no listed name has is not a key.
+ */
+export type ProblemResponses<N extends ProblemName> = {
+  [K in N as (typeof PROBLEM_STATUS)[K]]: ProblemResponse;
+};
 
 /**
  * Builds the `responses` entries for the problems a route returns.
@@ -280,14 +310,15 @@ export interface ProblemResponse {
  * registry can record which routes return which problem and an unregistered
  * name fails with a message that names the route and the problem.
  *
- * Names are checked at the type level (ProblemName) and at runtime.
+ * Names are checked at the type level (ProblemName) and at runtime. The result type has one literal
+ * status key per distinct status of the names, so a route's handler type sees every documented error.
  * Names that share a status (409, 402, 503) merge into one response whose
  * schema is a union of the schemas, so none overwrites another.
  */
-export function problemResponses(
+export function problemResponses<const N extends readonly ProblemName[]>(
   routeId: string,
-  names: readonly ProblemName[],
-): Partial<Record<number, ProblemResponse>> {
+  names: N,
+): ProblemResponses<N[number]> {
   const byStatus = new Map<number, ProblemType[]>();
   for (const name of names) {
     if (!Object.hasOwn(PROBLEMS, name)) {
@@ -331,5 +362,5 @@ export function problemResponses(
     };
     out[status] = response;
   }
-  return out;
+  return out as ProblemResponses<N[number]>;
 }

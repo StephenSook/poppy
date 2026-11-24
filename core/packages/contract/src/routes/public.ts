@@ -162,7 +162,8 @@ export const ExportManifestFileSchema = z.looseObject({}).meta({ id: 'ExportMani
 const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } });
 
 /** Declares one public GET route. The route id given to problemResponses matches PUBLIC_VERDICT_ROUTE_IDS. */
-const problems = (path: string, names: readonly ProblemName[]) => problemResponses(routeId('get', path), names);
+const problems = <const N extends readonly ProblemName[]>(path: string, names: N) =>
+  problemResponses(routeId('get', path), names);
 
 /** P1 */
 export const getHealth = createRoute({

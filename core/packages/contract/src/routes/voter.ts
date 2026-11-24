@@ -23,7 +23,7 @@ const voterSecurity = [{ [VOTER_SECURITY_SCHEME]: [] as string[] }];
 
 /** Route id as problemResponses records it: lowercase method, a space, the path template. */
 const routeId = (method: 'get' | 'post', path: string): string => `${method} ${path}`;
-const problems = (method: 'get' | 'post', path: string, names: readonly ProblemName[]) =>
+const problems = <const N extends readonly ProblemName[]>(method: 'get' | 'post', path: string, names: N) =>
   problemResponses(routeId(method, path), names);
 
 const NoQuery = z.strictObject({});
