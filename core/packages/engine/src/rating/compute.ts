@@ -1,10 +1,23 @@
 import type { EngineError } from '../errors.js';
 import { createGenerator } from '../random.js';
+import type { SeededGenerator } from '../random.js';
 import type { Result } from '../types.js';
+import { GATE_PERCENTILES_BP, PERCENTILE_METHOD } from './constants.js';
 import { drawMultiplicities } from './draw.js';
+import { boundFor } from './percentile.js';
+import { validateRatingInput } from './validate.js';
 import type { ValidatedRatingHeader } from './validate.js';
-import type { RatingResult, WinShare } from './types.js';
+import type {
+  RatingInput,
+  RatingResult,
+  RatingVerdict,
+  RatingWorkflowEntry,
+  WinShare,
+} from './types.js';
 import { boundaryFlag, makeWinShare } from './winShare.js';
+
+/** Builds a generator from a seed. computeRatingVerdict passes random.ts's createGenerator. */
+export type GeneratorFactory = (seed: string) => Result<SeededGenerator, EngineError>;
 
 /** Half_Win_Points: a workflow win is 2, a tie is 1, a baseline win is 0. */
 const HALF_WIN_POINTS: Readonly<Record<RatingResult, number>> = Object.freeze({
@@ -74,8 +87,9 @@ export function drawResampleNumerators(
   scored: ScoredRatings,
   seed: string,
   resampleCount: number,
+  makeGenerator: GeneratorFactory = createGenerator,
 ): Result<Int32Array[], EngineError> {
-  const made = createGenerator(seed);
+  const made = makeGenerator(seed);
   if (!made.ok) return made;
   const mult = drawMultiplicities(made.value, scored.taskIds.length, resampleCount);
   return { ok: true, value: resampleNumerators(scored, mult, resampleCount) };
@@ -111,4 +125,67 @@ export function scoreRatings(header: ValidatedRatingHeader): ScoredRatings {
     point: Object.freeze(point),
     denominator,
   });
+}
+
+/** Freezes an object graph made of plain objects and arrays. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze((value as Record<string, unknown>)[key]);
+  }
+  return value;
+}
+
+/**
+ * Validates, scores, draws, picks each workflow's bounds from its own resample
+ * numerators, applies the gate and returns a frozen verdict sorted by workflow id.
+ * The generator factory is called only after validation passes. No state is kept
+ * between calls and no clock is read.
+ */
+export function computeWith(
+  input: RatingInput,
+  makeGenerator: GeneratorFactory,
+): Result<RatingVerdict, EngineError> {
+  const checked = validateRatingInput(input);
+  if (!checked.ok) return checked;
+  const header = checked.value;
+
+  const scored = scoreRatings(header);
+  const drawn = drawResampleNumerators(scored, header.seed, header.resampleCount, makeGenerator);
+  if (!drawn.ok) return drawn;
+
+  const workflows: RatingWorkflowEntry[] = scored.workflowIds.map((workflowId, w) => {
+    const attemptNumber = header.attemptNumbers.get(workflowId) as 1 | 2;
+    const percentiles = GATE_PERCENTILES_BP[attemptNumber];
+    const sorted = drawn.value[w] as Int32Array;
+    const lower = boundFor(sorted, percentiles.lower, scored.denominator);
+    const upper = boundFor(sorted, percentiles.upper, scored.denominator);
+    return {
+      workflowId,
+      attemptNumber,
+      lowerPercentileBp: percentiles.lower,
+      upperPercentileBp: percentiles.upper,
+      point: scored.point[w] as WinShare,
+      lower,
+      upper,
+      listed: isListed(lower),
+    };
+  });
+  workflows.sort((a, b) => compareCodeUnits(a.workflowId, b.workflowId));
+
+  const verdict: RatingVerdict = {
+    version: 1,
+    percentileMethod: PERCENTILE_METHOD,
+    plan: { ...header.plan },
+    resampleCount: header.resampleCount,
+    seed: header.seed,
+    seedCommitment: header.seedCommitment,
+    workflows,
+  };
+  return { ok: true, value: deepFreeze(verdict) };
+}
+
+/** The public entry point: computeWith with random.ts's createGenerator. */
+export function computeRatingVerdict(input: RatingInput): Result<RatingVerdict, EngineError> {
+  return computeWith(input, createGenerator);
 }
