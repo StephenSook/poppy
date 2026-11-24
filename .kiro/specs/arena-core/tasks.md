@@ -197,7 +197,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 4: Completion**
   - **Validates: Requirements 8.1, 8.2, 8.5, 8.7, 8.13**
 
-- [ ] 32. Write the property test for Property 13: round deadline
+- [x] 32. Write the property test for Property 13: round deadline
   - When the round deadline passes and the round is not complete, `roundStatus` returns `closed`, and no verdict input is produced, now or later.
   - The closed state is not a loss for any workflow. Later ballots, exclusions, releases and replacements do not change it.
   - _Requirements: 8.3, 8.9, 8.10, 8.11, 8.12, 8.14_
