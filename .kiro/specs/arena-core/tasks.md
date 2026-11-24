@@ -20,7 +20,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests: same seed gives the same sequence, different seeds differ, a missing seed returns the error.
   - _Requirements: 2.1, 2.6, 2.7, 11.4_
 
-- [ ] 4. Add the seed kinds and practice-seed separation
+- [x] 4. Add the seed kinds and practice-seed separation
   - Add distinct branded types `CountedRoundSeed` and `PracticeSeed` so one cannot be passed where the other is expected.
   - Make the practice-pair path accept only a `PracticeSeed`, and reject a practice seed equal to any counted-round seed supplied for comparison.
   - Example tests for both rejections. The "cannot be derived" part is a caller duty; record it as a comment on the type.
