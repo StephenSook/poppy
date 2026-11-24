@@ -5,7 +5,8 @@
  * may import it. Browser code imports `@poppy/engine/browser` (browser.ts), which leaves those out.
  *
  * Internal helpers (translateChoice, armResultToChoice, translateBallotRecord, recordBallot,
- * checkRoundDeadline) are exported from no entry point. The only writer of counted ballots is
+ * checkRoundDeadline) and the four internal rating functions (computeWith, drawTaskIndex,
+ * drawMultiplicities, rankFor) are exported from no entry point. The only writer of counted ballots is
  * recordSeatBallot.
  */
 export type {
@@ -63,3 +64,24 @@ export type {
 } from './heldout.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
 export type { CountedRoundSeed, PracticeSeed } from './seeds.js';
+export {
+  computeRatingVerdict,
+  DEFAULT_RESAMPLE_COUNT,
+  GATE_PERCENTILES_BP,
+  MAX_RESAMPLE_COUNT,
+  parseRatingVerdict,
+  PERCENTILE_METHOD,
+  recomputeRatingVerdict,
+  serializeRatingVerdict,
+} from './rating/index.js';
+export type {
+  AttemptEntry,
+  BoundaryFlag,
+  RatingHashFn,
+  RatingInput,
+  RatingRecord,
+  RatingResult,
+  RatingVerdict,
+  RatingWorkflowEntry,
+  WinShare,
+} from './rating/index.js';

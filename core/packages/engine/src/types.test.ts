@@ -9,7 +9,7 @@ import {
 } from './index.js';
 
 describe('shared types', () => {
-  it('lists the seven error codes', () => {
+  it('lists the nine error codes', () => {
     expect([...ENGINE_ERROR_CODES]).toEqual([
       'PlanError',
       'ValidationError',
@@ -18,7 +18,29 @@ describe('shared types', () => {
       'ExclusionError',
       'VerdictGateError',
       'HeldOutError',
+      'RatingInputError',
+      'SeedCommitmentError',
     ]);
+  });
+
+  it('builds the two rating errors with only field and reason', () => {
+    const input = engineError('RatingInputError', 'bad input', { field: 'seed', reason: 'not-a-string' });
+    expect(input).toEqual({
+      code: 'RatingInputError',
+      message: 'bad input',
+      details: { field: 'seed', reason: 'not-a-string' },
+    });
+    const commit = engineError('SeedCommitmentError', 'bad commitment', {
+      field: 'seed',
+      reason: 'commitment-mismatch',
+    });
+    expect(commit).toEqual({
+      code: 'SeedCommitmentError',
+      message: 'bad commitment',
+      details: { field: 'seed', reason: 'commitment-mismatch' },
+    });
+    expect(Object.keys(input.details).sort()).toEqual(['field', 'reason']);
+    expect(Object.keys(commit.details).sort()).toEqual(['field', 'reason']);
   });
 
   it('builds an error value with code, message and details', () => {

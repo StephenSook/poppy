@@ -574,6 +574,67 @@ const OPS: Record<string, Op> = {
   }),
 };
 
+/** Synthetic rating input data (no function members, so it can be frozen and cloned). The hash is added in `run`. */
+function ratingData(sc: Scenario, resampleCount = 20) {
+  const workflowIds = [...WF];
+  const taskIds = [...TK];
+  const records: Array<{ taskId: string; workflowId: string; result: 'workflow' | 'tie' | 'baseline' }> = [];
+  let i = 0;
+  for (const workflowId of workflowIds) {
+    for (const taskId of taskIds) {
+      const c = sc.choices[i++ % 8];
+      records.push({ taskId, workflowId, result: c === 'left' ? 'workflow' : c === 'right' ? 'baseline' : 'tie' });
+    }
+  }
+  return {
+    plan: { ...PLAN },
+    workflowIds,
+    taskIds,
+    records,
+    attempts: workflowIds.map((workflowId, k) => ({ workflowId, attemptNumber: sc.armBits[k] === true ? 2 : 1 })),
+    resampleCount,
+    seed: sc.seed,
+    seedCommitment: hash(sc.seed),
+  };
+}
+
+const withHash = (data: object): Any => ({ ...data, hash });
+
+const RATING_OPS: Record<string, Op> = {
+  computeRatingVerdict: (sc) => {
+    const good = ratingData(sc);
+    const refused = ratingData(sc, 0);
+    return {
+      inputs: [good, refused],
+      run: () => [engine.computeRatingVerdict(withHash(good)), engine.computeRatingVerdict(withHash(refused))],
+    };
+  },
+  recomputeRatingVerdict: (sc) => {
+    const good = ratingData(sc);
+    const refused = ratingData(sc, 0);
+    return {
+      inputs: [good, refused],
+      run: () => [engine.recomputeRatingVerdict(withHash(good)), engine.recomputeRatingVerdict(withHash(refused))],
+    };
+  },
+  serializeRatingVerdict: (sc) => {
+    const verdict = ok(engine.computeRatingVerdict(withHash(ratingData(sc))));
+    return { inputs: [verdict], run: () => engine.serializeRatingVerdict(verdict) };
+  },
+  parseRatingVerdict: (sc) => {
+    const verdict = ok(engine.computeRatingVerdict(withHash(ratingData(sc))));
+    return {
+      inputs: [verdict],
+      run: () => [
+        engine.parseRatingVerdict(engine.serializeRatingVerdict(verdict)),
+        engine.parseRatingVerdict(new TextEncoder().encode(sc.junk)),
+        engine.parseRatingVerdict(new Uint8Array()),
+      ],
+    };
+  },
+};
+Object.assign(OPS, RATING_OPS);
+
 /** Names of the operations this test covers. */
 const COVERED = Object.keys(OPS).sort();
 

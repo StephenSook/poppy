@@ -7,26 +7,56 @@ const INTERNAL_HELPERS = ['translateChoice', 'armResultToChoice', 'translateBall
 
 // The only runtime values a voter page needs.
 const BROWSER_VALUES = [
+  'DEFAULT_RESAMPLE_COUNT',
   'DEFAULT_ROUND_PLAN',
   'ENGINE_ERROR_CODES',
+  'GATE_PERCENTILES_BP',
+  'MAX_RESAMPLE_COUNT',
   'MAX_TASKS_PER_WORKFLOW_PER_SEAT',
+  'PERCENTILE_METHOD',
+  'computeRatingVerdict',
   'engineError',
   'parsePairView',
+  'parseRatingVerdict',
+  'recomputeRatingVerdict',
   'serializePairView',
+  'serializeRatingVerdict',
   'validatePlan',
 ];
 
 // The only types a voter page needs.
 const BROWSER_TYPES = [
+  'AttemptEntry',
+  'BoundaryFlag',
   'Choice',
   'EngineError',
   'EngineErrorCode',
   'PairView',
   'PartialRoundPlan',
+  'RatingHashFn',
+  'RatingInput',
+  'RatingRecord',
+  'RatingResult',
+  'RatingVerdict',
+  'RatingWorkflowEntry',
   'Result',
   'RoundPlan',
   'VoterBallotSubmission',
+  'WinShare',
 ];
+
+const RATING_VALUES = [
+  'DEFAULT_RESAMPLE_COUNT',
+  'GATE_PERCENTILES_BP',
+  'MAX_RESAMPLE_COUNT',
+  'PERCENTILE_METHOD',
+  'computeRatingVerdict',
+  'parseRatingVerdict',
+  'recomputeRatingVerdict',
+  'serializeRatingVerdict',
+];
+
+const RATING_INTERNALS = ['computeWith', 'drawTaskIndex', 'drawMultiplicities', 'rankFor'];
 
 // Exports that take or return a PrivateMapping, a seed, a seeded generator or sealed task text.
 const SERVER_ONLY_FUNCTIONS = [
@@ -171,6 +201,19 @@ describe('entry points', () => {
   it('the server entry source exports no internal helper', () => {
     const src = code('./index.ts');
     for (const name of INTERNAL_HELPERS) expect(new RegExp(`\\b${name}\\b`).test(src), name).toBe(false);
+  });
+
+  it('each rating value is the same function or constant in both entries, and the internals are in neither', () => {
+    const b = browser as Record<string, unknown>;
+    const s = server as Record<string, unknown>;
+    for (const name of RATING_VALUES) {
+      expect(b[name], name).toBeDefined();
+      expect(b[name] === s[name], `${name} identity`).toBe(true);
+    }
+    for (const name of RATING_INTERNALS) {
+      expect(Object.keys(server), name).not.toContain(name);
+      expect(Object.keys(browser), name).not.toContain(name);
+    }
   });
 
   it('the package maps the browser entry to browser.ts', () => {

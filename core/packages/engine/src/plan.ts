@@ -14,7 +14,7 @@ export const DEFAULT_ROUND_PLAN: Readonly<RoundPlan> = Object.freeze({
 /** Most tasks of one workflow that one seat may be scheduled (Requirement 3.10). */
 export const MAX_TASKS_PER_WORKFLOW_PER_SEAT = 4;
 
-const PLAN_FIELDS = [
+export const PLAN_FIELDS = [
   'workflowsPerArena',
   'tasksPerWorkflow',
   'countedBallotsPerTaskPerWorkflow',

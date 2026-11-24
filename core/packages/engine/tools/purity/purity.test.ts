@@ -5,6 +5,9 @@ import tsParser from '@typescript-eslint/parser';
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
 import {
+  EXACT_MATH_ALLOWED_SOURCE,
+  EXACT_MATH_BANNED_MEMBERS,
+  EXACT_MATH_FIXTURES,
   IMPURE_FIXTURES,
   PURE_DESTRUCTURING_SOURCES,
   PURE_RESTRICTED_SHADOWING_SOURCE,
@@ -28,6 +31,41 @@ function lint(code: string, filename = 'sample.ts') {
     filename,
   );
 }
+
+function lintExact(code: string) {
+  const linter = new Linter({ configType: 'flat' });
+  return linter.verify(
+    code,
+    [
+      {
+        files: ['**/*.ts'],
+        languageOptions: { parser: tsParser as never, sourceType: 'module' },
+        plugins: { purity: purityPlugin as never },
+        rules: { 'purity/exact-math': 'error' },
+      },
+    ],
+    'rating.ts',
+  );
+}
+
+describe('purity/exact-math rule (synthetic fixtures)', () => {
+  it('has one fixture per banned member', () => {
+    expect(EXACT_MATH_BANNED_MEMBERS).toHaveLength(22);
+    for (const m of EXACT_MATH_BANNED_MEMBERS) expect(EXACT_MATH_FIXTURES[`Math.${m}`]).toBeDefined();
+  });
+
+  for (const [name, code] of Object.entries(EXACT_MATH_FIXTURES)) {
+    it(`fires on the failing fixture: ${name}`, () => {
+      const messages = lintExact(code);
+      expect(messages.length).toBeGreaterThan(0);
+      expect(messages.every((m) => m.ruleId === 'purity/exact-math')).toBe(true);
+    });
+  }
+
+  it('reports nothing for allowed members and shadowed Math', () => {
+    expect(lintExact(EXACT_MATH_ALLOWED_SOURCE)).toEqual([]);
+  });
+});
 
 const srcDir = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..', 'src');
 
