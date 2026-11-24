@@ -145,7 +145,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 8: Monotonicity**
   - **Validates: Requirements 8.3, 8.4, 8.5, 8.6, 8.7**
 
-- [ ] 21. Write the property test for Property 10: Workflow independence
+- [x] 21. Write the property test for Property 10: Workflow independence
   - For any valid input, one workflow `w` and any change to the results of any other workflow's records, assert `w`'s entry (point, lower, upper, flags and `listed`) is byte-identical before and after.
   - Tag: `Feature: rating-engine, Property 10`, `numRuns` of at least 100.
   - _Requirements: 5.6_
