@@ -79,7 +79,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - The ids are independent of the generator: the same seed with different id sources gives the same placement and different ids, and the same id source output with different seeds gives the same ids. Every id in a view is a value the test's id source returned, and none equals or encodes any generator output.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 13.1, 13.2, 13.3, 13.4_
 
-- [ ] 14. Write the property test for Property 9: pair view round trip
+- [x] 14. Write the property test for Property 9: pair view round trip
   - For any Pair_View, serializing then parsing gives an equivalent Pair_View.
   - _Requirements: 1.6_
 
