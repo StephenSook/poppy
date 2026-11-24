@@ -80,7 +80,7 @@ describe(title, () => {
     expect(BallotRecordedResponse.safeParse({ requestId: 'r', recorded: false }).success).toBe(false);
   });
 
-  it(`${title} (parsed output never carries a tally key, whatever extra input is sent)`, () => {
+  it(`${title} (a tally key sent as extra input is refused, and a clean body never carries one)`, () => {
     fc.assert(
       fc.property(
         idArb,
@@ -88,14 +88,15 @@ describe(title, () => {
         fc.array(fc.tuple(tallyKeyArb, tallyValueArb), { minLength: 1, maxLength: 8 }),
         (requestId, seat, extras) => {
           const extra = Object.fromEntries(extras);
-          const cases: [string, { safeParse: (v: unknown) => { success: boolean; data?: unknown } }, object][] = [
-            ['seat-done', seatDoneBranch, { requestId, status: 'seat-done', ...extra }],
-            ['ballot', BallotRecordedResponse, { requestId, recorded: true, ...extra }],
-            ['seat', SeatResponse, { requestId, seat: { ...seat, ...extra }, ...extra }],
-            ['progress', SeatProgressResponse, { requestId, seat: { ...seat, ...extra }, ...extra }],
+          const cases: [string, { safeParse: (v: unknown) => { success: boolean; data?: unknown } }, object, object][] = [
+            ['seat-done', seatDoneBranch, { requestId, status: 'seat-done' }, { requestId, status: 'seat-done', ...extra }],
+            ['ballot', BallotRecordedResponse, { requestId, recorded: true }, { requestId, recorded: true, ...extra }],
+            ['seat', SeatResponse, { requestId, seat }, { requestId, seat: { ...seat, ...extra }, ...extra }],
+            ['progress', SeatProgressResponse, { requestId, seat }, { requestId, seat: { ...seat, ...extra }, ...extra }],
           ];
-          for (const [name, schema, input] of cases) {
-            const r = schema.safeParse(input);
+          for (const [name, schema, clean, dirty] of cases) {
+            expect(schema.safeParse(dirty).success, `${name} accepted an extra key`).toBe(false);
+            const r = schema.safeParse(clean);
             expect(r.success, name).toBe(true);
             const out = JSON.stringify(r.data);
             for (const k of TALLY_KEYS) {
@@ -111,11 +112,11 @@ describe(title, () => {
   it(`${title} (the BallotRecordedResponse output does not depend on choice)`, () => {
     fc.assert(
       fc.property(idArb, choiceArb, choiceArb, (requestId, a, b) => {
-        const ra = BallotRecordedResponse.safeParse({ requestId, recorded: true, choice: a });
-        const rb = BallotRecordedResponse.safeParse({ requestId, recorded: true, choice: b });
+        // A choice field is refused outright, so the body cannot vary with it.
+        expect(BallotRecordedResponse.safeParse({ requestId, recorded: true, choice: a }).success).toBe(false);
+        expect(BallotRecordedResponse.safeParse({ requestId, recorded: true, choice: b }).success).toBe(false);
+        const ra = BallotRecordedResponse.safeParse({ requestId, recorded: true });
         expect(ra.success).toBe(true);
-        expect(rb.success).toBe(true);
-        expect(ra.data).toEqual(rb.data);
         expect(ra.data).toEqual({ requestId, recorded: true });
       }),
       { numRuns: NUM_RUNS },

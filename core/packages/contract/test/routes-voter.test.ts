@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { PROBLEMS } from '../problems.js';
-import { checkSchemaKeys } from '../src/guards/forbidden-keys.js';
+import { buildOpenApiDocument } from '../scripts/generate-openapi.js';
+import { voterResponse } from '../src/common.js';
+import { PairViewSchema } from '../src/engine-aligned.js';
+import { checkSchemaKeys, findForbiddenKeys } from '../src/guards/forbidden-keys.js';
 import {
   BallotRecordedResponse,
   NextPairResponse,
@@ -8,6 +12,7 @@ import {
   RedeemResponse,
   SeatProgressResponse,
   SeatResponse,
+  VOTER_PATHS,
   VOTER_SECURITY_SCHEME,
   claimSeat,
   getNextPair,
@@ -139,10 +144,112 @@ describe('BallotRecordedResponse', () => {
     expect(BallotRecordedResponse.safeParse({ requestId: 'r1', recorded: true }).success).toBe(true);
     expect(BallotRecordedResponse.safeParse({ requestId: 'r1', recorded: false }).success).toBe(false);
   });
-  it('has no reveal member, and a reveal key is dropped from parsed output', () => {
+  it('has no reveal member, and a reveal key is refused', () => {
     expect(Object.keys(BallotRecordedResponse.shape)).not.toContain('reveal');
     const r = BallotRecordedResponse.safeParse({ requestId: 'r1', recorded: true, reveal: 'workflow' });
-    expect(r.success && 'reveal' in r.data).toBe(false);
+    expect(r.success).toBe(false);
+  });
+});
+
+/** Validate against the published JSON schema in openapi.json, not through Zod. */
+describe('published voter response schemas are closed', () => {
+  const doc = buildOpenApiDocument() as {
+    components: { schemas: Record<string, unknown> };
+    paths: Record<string, Record<string, { responses: Record<string, { content?: Record<string, { schema: unknown }> }> }>>;
+  };
+  const validatorFor = (path: string, method: string) => {
+    const schema = doc.paths[path]?.[method]?.responses['200']?.content?.['application/json']?.schema;
+    const text = JSON.stringify({ ...(schema as object), $defs: doc.components.schemas }).replaceAll(
+      '#/components/schemas/',
+      '#/$defs/',
+    );
+    const compiled = z.fromJSONSchema(JSON.parse(text) as Parameters<typeof z.fromJSONSchema>[0]);
+    return (value: unknown): boolean => compiled.safeParse(value).success;
+  };
+
+  const nextPair = VOTER_PATHS.nextPair;
+  const ballots = VOTER_PATHS.ballots;
+  const goodPair = { requestId: 'r', status: 'pair', pair, ballotToken: 't' };
+
+  it('refuses the raw ballot response with workflowId and seatId', () => {
+    const v = validatorFor(ballots, 'post');
+    expect(v({ requestId: 'r', recorded: true })).toBe(true);
+    expect(v({ requestId: 'r', recorded: true, workflowId: 'w1', seatId: 's1' })).toBe(false);
+  });
+
+  it('refuses extra keys on every branch and on the nested pair and seat', () => {
+    const v = validatorFor(nextPair, 'get');
+    expect(v(goodPair)).toBe(true);
+    expect(v({ ...goodPair, extra: 1 })).toBe(false);
+    expect(v({ ...goodPair, pair: { ...pair, side: 'left' } })).toBe(false);
+    expect(v({ requestId: 'r', status: 'seat-done' })).toBe(true);
+    expect(v({ requestId: 'r', status: 'seat-done', extra: 1 })).toBe(false);
+  });
+
+  it('refuses extra keys on the seat, progress and redeem responses', () => {
+    const okSeat = { ...seat, status: 'open' };
+    const progress = validatorFor(VOTER_PATHS.progress, 'get');
+    expect(progress({ requestId: 'r', seat: okSeat })).toBe(true);
+    expect(progress({ requestId: 'r', seat: { ...okSeat, seatId: 's1' } })).toBe(false);
+    expect(progress({ requestId: 'r', seat: okSeat, extra: 1 })).toBe(false);
+    const claim = validatorFor(VOTER_PATHS.seat, 'post');
+    expect(claim({ requestId: 'r', seat: { ...okSeat, extra: 1 } })).toBe(false);
+    const redeem = validatorFor(VOTER_PATHS.redeem, 'post');
+    const ok = { requestId: 'r', sessionToken: 't', expiresAt: '2030-01-01T00:00:00Z', role: 'voter' };
+    expect(redeem(ok)).toBe(true);
+    expect(redeem({ ...ok, workflowId: 'w' })).toBe(false);
+  });
+
+  it('refuses the seat-done branch carrying a token, in the published schema', () => {
+    const v = validatorFor(nextPair, 'get');
+    expect(v({ requestId: 'r', status: 'seat-done', ballotToken: 'old-token' })).toBe(false);
+  });
+});
+
+describe('findForbiddenKeys on NextPairResponse branches', () => {
+  it('reports a ballotToken on the seat-done branch', () => {
+    expect(
+      findForbiddenKeys({ requestId: 'r', status: 'seat-done', ballotToken: 'old-token' }, { schemaId: 'NextPairResponse' }),
+    ).toEqual(['ballotToken']);
+  });
+  it('accepts both valid branches', () => {
+    expect(
+      findForbiddenKeys({ requestId: 'r', status: 'pair', pair, ballotToken: 't' }, { schemaId: 'NextPairResponse' }),
+    ).toEqual([]);
+    expect(findForbiddenKeys({ requestId: 'r', status: 'seat-done' }, { schemaId: 'NextPairResponse' })).toEqual([]);
+  });
+  it('fails closed on an unknown or missing discriminator', () => {
+    expect(findForbiddenKeys({ requestId: 'r', status: 'waiting' }, { schemaId: 'NextPairResponse' })).toContain('status');
+    expect(findForbiddenKeys({ requestId: 'r' }, { schemaId: 'NextPairResponse' })).toContain('status');
+    expect(findForbiddenKeys({}, { schemaId: 'NextPairResponse' })).toContain('status');
+    expect(findForbiddenKeys('x', { schemaId: 'NextPairResponse' })).toContain('status');
+  });
+});
+
+describe('checkSchemaKeys reports open or dynamic key sets', () => {
+  const record = voterResponse({ status: z.literal('pair'), pair: z.record(z.string(), z.string()), ballotToken: z.string() });
+  it('reports a record-typed pair', () => {
+    const report = checkSchemaKeys(
+      z.discriminatedUnion('status', [record, voterResponse({ status: z.literal('seat-done') })]),
+      'NextPairResponse',
+    );
+    expect(report.ok).toBe(false);
+    expect(report.offending).toContain('pair');
+  });
+  it('reports a catchall and a plain open object', () => {
+    const catchall = z.strictObject({ requestId: z.string(), recorded: z.boolean() }).catchall(z.string());
+    expect(checkSchemaKeys(catchall, 'BallotRecordedResponse').offending).toContain('(root)');
+    const open = z.object({ requestId: z.string(), recorded: z.boolean() });
+    expect(checkSchemaKeys(open, 'BallotRecordedResponse').ok).toBe(false);
+  });
+  it('reports a seat-done branch that declares a ballotToken', () => {
+    const bad = z.discriminatedUnion('status', [
+      voterResponse({ status: z.literal('pair'), pair: PairViewSchema, ballotToken: z.string() }),
+      voterResponse({ status: z.literal('seat-done'), ballotToken: z.string() }),
+    ]);
+    const report = checkSchemaKeys(bad, 'NextPairResponse');
+    expect(report.ok).toBe(false);
+    expect(report.offending).toContain('ballotToken');
   });
 });
 

@@ -40,10 +40,10 @@ const VOTER_SCHEMAS: ReadonlyArray<readonly [string, z.ZodType]> = [
 ];
 
 /** PLANNED: PracticeBallotResponse is tested through a synthetic schema with that id. */
-const SYNTHETIC_PRACTICE = z.object({
+const SYNTHETIC_PRACTICE = z.strictObject({
   requestId: z.string(),
   recorded: z.boolean(),
-  reveal: z.object({ workflowOutputId: z.string() }),
+  reveal: z.strictObject({ workflowOutputId: z.string() }),
 });
 
 describe(title, () => {
@@ -206,8 +206,8 @@ describe(title, () => {
         forbiddenKeyArb.filter((k) => k !== 'workflowOutputId'),
         fc.boolean(),
         (key, nested) => {
-          const shape = nested ? { inner: z.object({ [key]: z.string() }) } : { [key]: z.string() };
-          const schema = z.object({ requestId: z.string(), recorded: z.boolean(), ...shape });
+          const shape = nested ? { inner: z.strictObject({ [key]: z.string() }) } : { [key]: z.string() };
+          const schema = z.strictObject({ requestId: z.string(), recorded: z.boolean(), ...shape });
           const report = checkSchemaKeys(schema, 'BallotRecordedResponse');
           expect(report.ok).toBe(false);
           expect(report.offending).toContain(nested ? `inner.${key}` : key);

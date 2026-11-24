@@ -53,6 +53,7 @@
         "type": "object"
       },
       "BallotRecordedResponse": {
+        "additionalProperties": false,
         "properties": {
           "recorded": {
             "enum": [
@@ -171,6 +172,7 @@
       "NextPairResponse": {
         "oneOf": [
           {
+            "additionalProperties": false,
             "properties": {
               "ballotToken": {
                 "minLength": 1,
@@ -198,6 +200,7 @@
             "type": "object"
           },
           {
+            "additionalProperties": false,
             "properties": {
               "requestId": {
                 "$ref": "#/components/schemas/RequestId"
@@ -719,6 +722,7 @@
         "type": "object"
       },
       "RedeemResponse": {
+        "additionalProperties": false,
         "properties": {
           "expiresAt": {
             "format": "date-time",
@@ -846,6 +850,7 @@
         "type": "object"
       },
       "SeatProgress": {
+        "additionalProperties": false,
         "properties": {
           "ballotCount": {
             "minimum": 0,
@@ -877,6 +882,7 @@
         "type": "object"
       },
       "SeatProgressResponse": {
+        "additionalProperties": false,
         "properties": {
           "requestId": {
             "$ref": "#/components/schemas/RequestId"
@@ -892,6 +898,7 @@
         "type": "object"
       },
       "SeatResponse": {
+        "additionalProperties": false,
         "properties": {
           "requestId": {
             "$ref": "#/components/schemas/RequestId"

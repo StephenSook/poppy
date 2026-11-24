@@ -1,6 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { problemResponses, type ProblemName } from '../../problems.js';
-import { IdSchema, IdempotencyKeyHeaderSchema, IsoTimeSchema, request, response } from '../common.js';
+import { IdSchema, IdempotencyKeyHeaderSchema, IsoTimeSchema, request, voterResponse } from '../common.js';
 import { PairViewSchema, VoterBallotSubmissionSchema } from '../engine-aligned.js';
 
 /**
@@ -36,7 +36,7 @@ const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema
 export const RedeemBody = request({ invitationCode: z.string().min(1).max(256) }).meta({ id: 'RedeemBody' });
 
 /** V1 response. The session token is the opaque bearer token for V2 to V5. */
-export const RedeemResponse = response({
+export const RedeemResponse = voterResponse({
   sessionToken: z.string().min(1),
   expiresAt: IsoTimeSchema,
   role: z.literal('voter'),
@@ -44,7 +44,7 @@ export const RedeemResponse = response({
 
 /** One seat's own progress. Counts of this seat only, never a tally. */
 export const SeatProgress = z
-  .object({
+  .strictObject({
     status: z.enum(['open', 'finished', 'expired']),
     castCount: z.number().int().nonnegative(),
     ballotCount: z.number().int().nonnegative(),
@@ -53,21 +53,21 @@ export const SeatProgress = z
   .meta({ id: 'SeatProgress' });
 
 /** V2 response. */
-export const SeatResponse = response({ seat: SeatProgress }).meta({ id: 'SeatResponse' });
+export const SeatResponse = voterResponse({ seat: SeatProgress }).meta({ id: 'SeatResponse' });
 
 /** V5 response. */
-export const SeatProgressResponse = response({ seat: SeatProgress }).meta({ id: 'SeatProgressResponse' });
+export const SeatProgressResponse = voterResponse({ seat: SeatProgress }).meta({ id: 'SeatProgressResponse' });
 
 /** V3 response: the next pair with its ballot token, or seat-done. */
 export const NextPairResponse = z
   .discriminatedUnion('status', [
-    response({ status: z.literal('pair'), pair: PairViewSchema, ballotToken: z.string().min(1) }),
-    response({ status: z.literal('seat-done') }),
+    voterResponse({ status: z.literal('pair'), pair: PairViewSchema, ballotToken: z.string().min(1) }),
+    voterResponse({ status: z.literal('seat-done') }),
   ])
   .meta({ id: 'NextPairResponse' });
 
 /** V4 response. No reveal and nothing that depends on the choice. */
-export const BallotRecordedResponse = response({ recorded: z.literal(true) }).meta({
+export const BallotRecordedResponse = voterResponse({ recorded: z.literal(true) }).meta({
   id: 'BallotRecordedResponse',
 });
 

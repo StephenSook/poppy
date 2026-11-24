@@ -6,6 +6,10 @@ export const RequestIdSchema = z.string().min(1).max(128).meta({ id: 'RequestId'
 export const response = <T extends z.ZodRawShape>(shape: T) =>
   z.object({ requestId: RequestIdSchema, ...shape });
 
+/** Every voter-class (blinded) response is built with this. It is closed: an extra key is refused, and the published schema says additionalProperties false. */
+export const voterResponse = <T extends z.ZodRawShape>(shape: T) =>
+  z.strictObject({ requestId: RequestIdSchema, ...shape });
+
 /** Every request body is built with this. Unknown fields are refused. */
 export const request = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape);
 

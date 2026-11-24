@@ -52,6 +52,36 @@ export const SCHEMA_ALLOWLISTS: Readonly<Record<string, readonly string[]>> = {
   PracticeBallotResponse: ['requestId', 'recorded', 'reveal', 'workflowOutputId'],
 };
 
+/**
+ * Per-branch allowlists for a discriminated union. The branch is chosen by the value of the
+ * root discriminator key. Each list holds every key, at every depth, that the branch may hold.
+ * A schema id listed here is checked per branch, never against the flat union list alone.
+ */
+export interface BranchAllowlist {
+  readonly discriminator: string;
+  readonly branches: Readonly<Record<string, readonly string[]>>;
+}
+
+export const BRANCH_ALLOWLISTS: Readonly<Record<string, BranchAllowlist>> = {
+  NextPairResponse: {
+    discriminator: 'status',
+    branches: {
+      pair: [
+        'requestId',
+        'status',
+        'pair',
+        'ballotToken',
+        'pairId',
+        'leftOutputId',
+        'rightOutputId',
+        'leftOutput',
+        'rightOutput',
+      ],
+      'seat-done': ['requestId', 'status'],
+    },
+  },
+};
+
 export interface SchemaKeyReport {
   readonly ok: boolean;
   /** Paths of keys that match a forbidden pattern or are outside the allowlist. */
@@ -72,12 +102,20 @@ function isForbiddenKey(key: string, schemaId: string | undefined): boolean {
 }
 
 /** Walk a JSON Schema, calling visit(key, path) for every property name at every depth. */
-function walkJsonSchema(root: Json, visit: (key: string, path: string) => void): void {
+interface WalkOptions {
+  /** Called once for every schema node, with its path. */
+  readonly visitNode?: (node: Json, path: string) => void;
+  /** Walk definitions that no node references. Default true. */
+  readonly unseenDefs?: boolean;
+}
+
+function walkJsonSchema(root: Json, visit: (key: string, path: string) => void, opts: WalkOptions = {}): void {
   const defs = isObject(root['$defs']) ? (root['$defs'] as Json) : {};
   const seenDefs = new Set<string>();
 
   const walk = (node: unknown, path: string, stack: readonly string[]): void => {
     if (!isObject(node)) return;
+    opts.visitNode?.(node, path);
     const ref = node['$ref'];
     if (typeof ref === 'string') {
       const m = /^#\/\$defs\/(.+)$/.exec(ref);
@@ -111,6 +149,7 @@ function walkJsonSchema(root: Json, visit: (key: string, path: string) => void):
   };
 
   walk(root, '', []);
+  if (opts.unseenDefs === false) return;
   for (const [name, def] of Object.entries(defs)) {
     if (!seenDefs.has(name)) walk(def, `$defs.${name}`, [name]);
   }
@@ -136,20 +175,112 @@ export function collectSchemaKeys(schema: z.ZodType): Set<string> {
 export function checkSchemaKeys(schema: z.ZodType, schemaId: string): SchemaKeyReport {
   const allow = SCHEMA_ALLOWLISTS[schemaId];
   if (allow === undefined) return { ok: false, offending: [], missingAllowlist: true };
-  const offending = schemaKeyPaths(schema)
-    .filter(({ key }) => isForbiddenKey(key, schemaId) || !allow.includes(key))
-    .map((e) => e.path);
-  return { ok: offending.length === 0, offending, missingAllowlist: false };
+  const offending = new Set<string>();
+  const branchConfig = BRANCH_ALLOWLISTS[schemaId];
+
+  for (const { key, path } of schemaKeyPaths(schema)) {
+    if (isForbiddenKey(key, schemaId) || (branchConfig === undefined && !allow.includes(key))) offending.add(path);
+  }
+  for (const path of openKeySetPaths(schema)) offending.add(path);
+  if (branchConfig !== undefined) {
+    for (const path of branchViolations(schema, schemaId, branchConfig)) offending.add(path);
+  }
+  const list = [...offending];
+  return { ok: list.length === 0, offending: list, missingAllowlist: false };
+}
+
+const nodePath = (path: string): string => (path === '' ? '(root)' : path);
+
+/**
+ * Paths of every object node whose key set is open or dynamic: a record, a catchall, or an
+ * object that does not set additionalProperties to false. Read from the input JSON Schema,
+ * where a plain z.object has no additionalProperties and only a strict object has false.
+ */
+function openKeySetPaths(schema: z.ZodType): string[] {
+  let json: Json;
+  try {
+    json = z.toJSONSchema(schema, { io: 'input' }) as Json;
+  } catch {
+    return ['(unrepresentable schema)'];
+  }
+  const out = new Set<string>();
+  walkJsonSchema(
+    json,
+    () => undefined,
+    {
+      visitNode: (node, path) => {
+        const objectLike =
+          node['type'] === 'object' || isObject(node['properties']) || isObject(node['patternProperties']);
+        if (objectLike && node['additionalProperties'] !== false) out.add(nodePath(path));
+      },
+    },
+  );
+  return [...out];
+}
+
+/** Check each branch of a discriminated union against its own allowlist. Fails closed. */
+function branchViolations(schema: z.ZodType, schemaId: string, config: BranchAllowlist): string[] {
+  const json = z.toJSONSchema(schema, { io: 'output' }) as Json;
+  let top: Json = json;
+  const ref = json['$ref'];
+  if (typeof ref === 'string') {
+    const name = /^#\/\$defs\/(.+)$/.exec(ref)?.[1];
+    const defs = isObject(json['$defs']) ? (json['$defs'] as Json) : {};
+    const target = name === undefined ? undefined : defs[name];
+    if (!isObject(target)) return ['(root)'];
+    top = target;
+  }
+  const branches = Array.isArray(top['oneOf']) ? top['oneOf'] : Array.isArray(top['anyOf']) ? top['anyOf'] : undefined;
+  if (branches === undefined) return ['(root)'];
+
+  const out: string[] = [];
+  for (const branch of branches) {
+    if (!isObject(branch)) {
+      out.push('(branch)');
+      continue;
+    }
+    const props = isObject(branch['properties']) ? (branch['properties'] as Json) : {};
+    const disc = props[config.discriminator];
+    const value = isObject(disc) ? disc['const'] : undefined;
+    const list = typeof value === 'string' ? config.branches[value] : undefined;
+    if (list === undefined) {
+      out.push(`(branch ${String(value)})`);
+      continue;
+    }
+    walkJsonSchema(
+      { ...branch, $defs: json['$defs'] },
+      (key, path) => {
+        if (isForbiddenKey(key, schemaId) || !list.includes(key)) out.push(path);
+      },
+      { unseenDefs: false },
+    );
+  }
+  return out;
 }
 
 /**
  * Scan a live JSON value. Returns the path of every key that matches a forbidden pattern, and,
- * when opts.schemaId has an allowlist, every key outside it. Returns paths only, never a value.
+ * when opts.schemaId has an allowlist, every key outside it. A schema id with branch allowlists
+ * uses the list of the branch named by the root discriminator, and an unknown or missing
+ * discriminator is reported. Returns paths only, never a value.
  */
 export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }): string[] {
   const schemaId = opts?.schemaId;
-  const allow = schemaId === undefined ? undefined : SCHEMA_ALLOWLISTS[schemaId];
+  const branchConfig = schemaId === undefined ? undefined : BRANCH_ALLOWLISTS[schemaId];
+  let allow: readonly string[] | undefined = schemaId === undefined ? undefined : SCHEMA_ALLOWLISTS[schemaId];
   const out: string[] = [];
+  let unknownBranch = false;
+
+  if (branchConfig !== undefined) {
+    const tag = isObject(value) && !Array.isArray(value) ? value[branchConfig.discriminator] : undefined;
+    const list = typeof tag === 'string' && Object.hasOwn(branchConfig.branches, tag) ? branchConfig.branches[tag] : undefined;
+    if (list === undefined) {
+      unknownBranch = true;
+      allow = []; // fail closed: nothing is allowed under an unknown branch
+    } else {
+      allow = list;
+    }
+  }
   const seen = new WeakSet<object>();
 
   const walk = (node: unknown, path: string): void => {
@@ -170,5 +301,8 @@ export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }):
   };
 
   walk(value, '');
+  if (unknownBranch && branchConfig !== undefined && !out.includes(branchConfig.discriminator)) {
+    out.push(branchConfig.discriminator);
+  }
   return out;
 }

@@ -69,7 +69,7 @@ describe('checkSchemaKeys', () => {
   });
 
   it('flags a key outside the allowlist even when no pattern matches', () => {
-    const schema = z.object({ requestId: z.string(), recorded: z.boolean(), extra: z.string() });
+    const schema = z.strictObject({ requestId: z.string(), recorded: z.boolean(), extra: z.string() });
     expect(checkSchemaKeys(schema, 'BallotRecordedResponse').offending).toEqual(['extra']);
   });
 
@@ -81,10 +81,10 @@ describe('checkSchemaKeys', () => {
 
   it('applies the workflowOutputId exception to PracticeBallotResponse only', () => {
     expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['workflowOutputId'] });
-    const practice = z.object({
+    const practice = z.strictObject({
       requestId: z.string(),
       recorded: z.boolean(),
-      reveal: z.object({ workflowOutputId: z.string() }),
+      reveal: z.strictObject({ workflowOutputId: z.string() }),
     });
     expect(checkSchemaKeys(practice, 'PracticeBallotResponse').ok).toBe(true);
     const other = checkSchemaKeys(practice, 'BallotRecordedResponse');
