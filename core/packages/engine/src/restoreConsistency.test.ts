@@ -535,6 +535,29 @@ describe('restoreRoundState checks the stored plan (Requirement 12.12)', () => {
     refused(workflow, 'seats.ballots.workflowId', 'index-id-mismatch');
     noIds(workflow);
   });
+
+  it('refuses two plan indices that map to one id', () => {
+    const state = round();
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    const task = restoreEdited(state, (p) => {
+      for (const seat of p.seats) {
+        for (const e of entries(seat)) {
+          if (e.taskIndex === 1) e.taskId = TASK_IDS[0];
+        }
+      }
+    });
+    refused(task, 'seats.ballots.taskId', 'index-id-mismatch');
+    noIds(task);
+    const workflow = restoreEdited(state, (p) => {
+      for (const seat of p.seats) {
+        for (const e of entries(seat)) {
+          if (e.workflowIndex === 1) e.workflowId = WORKFLOW_IDS[0];
+        }
+      }
+    });
+    refused(workflow, 'seats.ballots.workflowId', 'index-id-mismatch');
+    noIds(workflow);
+  });
 });
 
 /** The error holds no workflow, task, seat or identity id. */

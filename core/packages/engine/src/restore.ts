@@ -178,19 +178,30 @@ function checkPlan(seats: readonly SeatState[], plan: RoundPlan): void {
     plan,
   );
   if (bad !== null) throw new Invalid('seats.ballots', bad);
-  // Each plan index names one id across all seats, released and replaced ones included.
+  // Each plan index names one id and each id names one index, across all seats, released and
+  // replaced ones included. The two-way check keeps a seat from holding one task twice.
   const workflowOf = new Map<number, string>();
+  const workflowIndexOf = new Map<string, number>();
   const taskOf = new Map<number, string>();
+  const taskIndexOf = new Map<string, number>();
   for (const s of seats) {
     for (const e of s.ballots) {
-      if ((workflowOf.get(e.workflowIndex) ?? e.workflowId) !== e.workflowId) {
+      if (
+        (workflowOf.get(e.workflowIndex) ?? e.workflowId) !== e.workflowId ||
+        (workflowIndexOf.get(e.workflowId) ?? e.workflowIndex) !== e.workflowIndex
+      ) {
         throw new Invalid('seats.ballots.workflowId', 'index-id-mismatch');
       }
       workflowOf.set(e.workflowIndex, e.workflowId);
-      if ((taskOf.get(e.taskIndex) ?? e.taskId) !== e.taskId) {
+      workflowIndexOf.set(e.workflowId, e.workflowIndex);
+      if (
+        (taskOf.get(e.taskIndex) ?? e.taskId) !== e.taskId ||
+        (taskIndexOf.get(e.taskId) ?? e.taskIndex) !== e.taskIndex
+      ) {
         throw new Invalid('seats.ballots.taskId', 'index-id-mismatch');
       }
       taskOf.set(e.taskIndex, e.taskId);
+      taskIndexOf.set(e.taskId, e.taskIndex);
     }
   }
 }
@@ -349,8 +360,8 @@ function copySeat(value: unknown): SeatState {
  * seats hold the planned total of ballots (`seats.ballots`, `planned-total-mismatch`). Then the
  * schedules of those seats pass `checkSchedule`, the check that `createRoundState` runs, and a
  * mismatch is refused as `{ field: 'seats.ballots', reason: <checkSchedule reason> }`, for
- * example `task-quota-mismatch`. Last, each workflowIndex names one workflowId and each taskIndex
- * one taskId across all seats, released and replaced ones included, else
+ * example `task-quota-mismatch`. Last, workflowIndex and workflowId name each other one to one, and
+ * so do taskIndex and taskId, across all seats, released and replaced ones included, else
  * `{ field: 'seats.ballots.workflowId' | 'seats.ballots.taskId', reason: 'index-id-mismatch' }`.
  * These checks run after the consistency checks below.
  *
