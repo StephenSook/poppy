@@ -59,7 +59,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Each output appears exactly once per pair.
   - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 1.1_
 
-- [ ] 11. Write the property test for Property 2: side assignment
+- [x] 11. Write the property test for Property 2: side assignment
   - For any seed, each output appears exactly once per pair.
   - The same seed and inputs give the same sides.
   - The workflow Arm is on the left in half of a seat's pairs (difference at most 1), and the same holds within each workflow.
