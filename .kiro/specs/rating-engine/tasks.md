@@ -138,7 +138,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 7: Order invariance**
   - **Validates: Requirements 8.1**
 
-- [ ] 20. Write the property test for Property 8: Monotonicity
+- [x] 20. Write the property test for Property 8: Monotonicity
   - For any valid input, one workflow and one of its `baseline` or `tie` records, change that result to `workflow`. Assert the point, lower and upper win shares do not fall (compared over the unchanged denominator), every other workflow's entry is byte-identical, and a listed workflow stays listed.
   - Tag: `Feature: rating-engine, Property 8`, `numRuns` of at least 100.
   - _Requirements: 8.3, 8.4, 8.5, 8.6, 8.7_
