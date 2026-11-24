@@ -36,7 +36,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add synthetic unit tests for the match, the mismatch, `threw` and `not-a-string`, and for the order: `threw` and `not-a-string` come after the `seedCommitment` check and before `commitment-mismatch`.
   - _Requirements: 1.13, 1.20, 1.21, 2.1, 2.2, 2.3, 2.4_
 
-- [ ] 6. Validate the Rating_Records
+- [x] 6. Validate the Rating_Records
   - In `validate.ts`, after the commitment check, add the record checks in order: `record` `not-a-list`, then per-record `not-an-object` and `extra-field` (a side, token, seat id or voter identity), then `workflowId` `not-in-workflow-ids`, then `taskId` `not-in-task-ids`, then `result` `unknown-result`, then `countPerTaskWorkflow` `count-mismatch`. Check records in input order within each of the four per-record checks.
   - Read no record before the commitment check passes.
   - Add one synthetic unit test per reason code, each failing that check and no earlier one, and a test that a valid input returns a record count of workflows x tasks x counted ballots per task per workflow and leaves the input unchanged.
