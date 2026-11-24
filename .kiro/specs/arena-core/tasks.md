@@ -189,7 +189,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - A request on an `open` or `closed` round returns a `VerdictGateError` carrying the status code, now or later.
   - _Requirements: 8.4, 8.5, 8.6, 8.8, 8.12_
 
-- [ ] 31. Write the property test for Property 4: completion
+- [x] 31. Write the property test for Property 4: completion
   - Adding a ballot never makes a complete round incomplete.
   - A verdict request on an `open` round returns an error carrying `open` and produces no verdict input.
   - A round that completed before the round deadline stays `complete` after it.
