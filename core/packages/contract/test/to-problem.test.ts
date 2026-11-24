@@ -94,6 +94,20 @@ const CASES: Case[] = [
   ),
   { code: 'HeldOutError', details: { reason: 'task-set-not-retired' }, problem: 'not-found' },
   { code: 'HeldOutError', details: { reason: 'task-not-in-set' }, problem: 'not-found' },
+  // The rating errors are internal-error whatever the field and reason, with or without a context.
+  ...[
+    ['seed', 'not-a-non-empty-string'],
+    ['attemptNumber', 'not-1-or-2'],
+    ['record', 'extra-field'],
+    ['countPerTaskWorkflow', 'count-mismatch'],
+    ['hash', 'threw'],
+    ['field', 'a-reason-no-row-lists'],
+  ].map(([f, r]): Case => ({ code: 'RatingInputError', details: { field: f, reason: r }, problem: 'internal-error' })),
+  { code: 'RatingInputError', details: {}, problem: 'internal-error' },
+  { code: 'RatingInputError', details: { field: 'seed', reason: 'not-a-non-empty-string' }, ctx: { ...ctx, routeId: 'get /v1/verdicts', planSource: 'request' }, problem: 'internal-error' },
+  { code: 'SeedCommitmentError', details: { field: 'seed', reason: 'commitment-mismatch' }, problem: 'internal-error' },
+  { code: 'SeedCommitmentError', details: { field: 'seed', reason: 'commitment-mismatch' }, ctx: { ...ctx, routeId: 'get /v1/rounds/{roundId}/verdict' }, problem: 'internal-error' },
+  { code: 'SeedCommitmentError', details: {}, problem: 'internal-error' },
 ];
 
 describe('toProblem with real engine failures', () => {
@@ -208,7 +222,7 @@ describe('toProblem registry', () => {
       CASES.flatMap((c) => {
         const d = c.details;
         return [
-          c.code === 'PlanError' ? '*' : undefined,
+          c.code === 'PlanError' || c.code === 'RatingInputError' || c.code === 'SeedCommitmentError' ? '*' : undefined,
           c.code === 'ValidationError' ? undefined : d.reason,
           d.status,
           c.code === 'ValidationError' && typeof d.field === 'string' && typeof d.reason === 'string'

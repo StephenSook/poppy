@@ -149,6 +149,11 @@ export const ENGINE_ERROR_ROWS: readonly EngineErrorRow[] = [
   { code: 'HeldOutError', selector: 'redaction-incomplete', outcome: internal },
   { code: 'HeldOutError', selector: 'task-set-not-retired', outcome: notFound },
   { code: 'HeldOutError', selector: 'task-not-in-set', outcome: notFound },
+
+  // The rating input is built by the server from stored records, never from a client body, so a
+  // failed rating check or seed commitment is always the server's fault. The reason is not a selector.
+  { code: 'RatingInputError', selector: SELECTOR_ANY, outcome: internal },
+  { code: 'SeedCommitmentError', selector: SELECTOR_ANY, outcome: internal },
 ];
 
 const rowKey = (code: string, selector: string): string => `${code}\u0000${selector}`;
@@ -229,6 +234,10 @@ export function toProblem(error: unknown, ctx: ToProblemContext): ToProblemResul
     const field = ownValue(details, 'field');
     const pointer = typeof field === 'string' && PLAN_POINTER_FIELDS.includes(field) ? `/${field}` : '';
     return finish(resolve({ kind: 'validation', pointer }, ctx), SELECTOR_ANY);
+  }
+
+  if (code === 'RatingInputError' || code === 'SeedCommitmentError') {
+    return finish(build('internal-error', ctx.requestId), SELECTOR_ANY);
   }
 
   const reasonValue = ownValue(details, code === 'VerdictGateError' ? 'status' : 'reason');

@@ -35,6 +35,9 @@ const extraDetails = fc.dictionary(fc.stringMatching(/^x_[a-z]{1,8}$/), sentinel
 /** Details that select exactly this row, plus extra sentinel-holding keys. */
 function detailsFor(row: EngineErrorRow, extra: Record<string, string>, planField: string): Record<string, unknown> {
   if (row.code === 'PlanError') return { ...extra, check: planField, field: planField };
+  if (row.code === 'RatingInputError' || row.code === 'SeedCommitmentError') {
+    return { ...extra, field: planField, reason: planField };
+  }
   if (row.code === 'VerdictGateError') return { ...extra, status: row.selector };
   if (row.code === 'ValidationError') {
     const [field, reason] = row.selector.split('/');
@@ -152,6 +155,29 @@ describe('toProblem properties', () => {
         const e = engineError(row.code, message, detailsFor(row, extra, planField));
         expect(toProblem(e, ctx)).toEqual(toProblem(e, ctx));
       }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it('Feature: api-contract, Property 12: the two rating codes map to internal-error whatever the details and context', () => {
+    // **Validates: Requirements 8.1, 8.2, 8.3, 8.5, 8.10**
+    fc.assert(
+      fc.property(
+        fc.constantFrom('RatingInputError' as const, 'SeedCommitmentError' as const),
+        fc.oneof(fc.constant(undefined), sentinel),
+        fc.oneof(fc.constant(undefined), sentinel),
+        extraDetails,
+        sentinel,
+        ctxArb,
+        (code, field, reason, extra, message, ctx) => {
+          const r = toProblem(engineError(code, message, { ...extra, ...(field !== undefined ? { field } : {}), ...(reason !== undefined ? { reason } : {}) }), ctx);
+          expect(r.name).toBe('internal-error');
+          expect(r.status).toBe(500);
+          expectRegistered(r);
+          expect(JSON.stringify(r.body)).not.toContain('SENTINEL');
+          expect(r.log).toEqual({ code, selector: SELECTOR_ANY });
+        },
+      ),
       { numRuns: NUM_RUNS },
     );
   });
