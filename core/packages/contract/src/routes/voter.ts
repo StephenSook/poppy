@@ -85,13 +85,22 @@ export const redeemInvitation = createRoute({
   },
 });
 
+/** V2 request. A strict empty object: the seat is claimed from the token and the path, so no field is read. */
+export const ClaimSeatBody = request({}).meta({ id: 'ClaimSeatBody' });
+
 /** V2. Requires Idempotency-Key. */
 export const claimSeat = createRoute({
   method: 'post',
   path: VOTER_PATHS.seat,
   tags: ['voter'],
   security: voterSecurity,
-  request: { params: RoundParams, query: NoQuery, headers: IdempotencyKeyHeaderSchema },
+  request: {
+    params: RoundParams,
+    query: NoQuery,
+    headers: IdempotencyKeyHeaderSchema,
+    // Not required: a client may send no body at all. A JSON body, when sent, must be {}.
+    body: { content: json(ClaimSeatBody), required: false },
+  },
   responses: {
     200: { description: 'The voter seat in this round', content: json(SeatResponse) },
     ...problems('post', VOTER_PATHS.seat, [

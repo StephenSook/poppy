@@ -48,6 +48,7 @@ VALID['get /v1/verdicts query'] = fc.record(
   { requiredKeys: [] },
 );
 VALID['post /v1/invitations/redeem body'] = fc.record({ invitationCode: fc.string({ minLength: 1, maxLength: 256 }) });
+VALID['post /v1/rounds/{roundId}/seat body'] = fc.constant({});
 VALID['post /v1/rounds/{roundId}/ballots body'] = fc.record({
   pairId: idArb,
   ballotToken: idArb,
@@ -90,6 +91,14 @@ describe(title, () => {
     const withQuery = new Set(REQUEST_SCHEMAS.filter((r) => r.part === 'query').map((r) => r.routeId));
     const without = shippedRoutes.filter((r) => !withQuery.has(r.id)).map((r) => r.id);
     expect(without).toEqual(['post /v1/invitations/redeem']);
+  });
+
+  it(`${title} (every shipped POST route declares a JSON request body schema)`, () => {
+    // The design gives each shipped POST route a body: V1 and V4 carry fields, V2 is a strict empty object.
+    const withBody = new Set(REQUEST_SCHEMAS.filter((r) => r.part === 'body').map((r) => r.routeId));
+    const posts = shippedRoutes.filter((r) => r.method === 'post').map((r) => r.id);
+    expect(posts.length).toBeGreaterThan(0);
+    expect(posts.filter((id) => !withBody.has(id))).toEqual([]);
   });
 
   it(`${title} (every request body and query schema is strict in its JSON Schema)`, () => {

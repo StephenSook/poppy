@@ -71,6 +71,11 @@
         ],
         "type": "object"
       },
+      "ClaimSeatBody": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
       "ExportManifestResponse": {
         "properties": {
           "files": {
@@ -1871,6 +1876,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSeatBody"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {

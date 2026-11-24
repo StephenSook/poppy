@@ -7,6 +7,7 @@ import { PairViewSchema } from '../src/engine-aligned.js';
 import { checkSchemaKeys, findForbiddenKeys } from '../src/guards/forbidden-keys.js';
 import {
   BallotRecordedResponse,
+  ClaimSeatBody,
   NextPairResponse,
   RedeemBody,
   RedeemResponse,
@@ -76,6 +77,36 @@ describe('route set', () => {
     const p = getNextPair.request?.params as unknown as Parser;
     expect(p.safeParse({ roundId: 'r1' }).success).toBe(true);
     expect(p.safeParse({ roundId: 'r1', x: 1 }).success).toBe(false);
+  });
+});
+
+describe('V2 request body', () => {
+  const body = claimSeat.request?.body;
+  const schema = body?.content?.['application/json']?.schema as unknown as Parser;
+
+  it('is a strict empty JSON body that may be absent', () => {
+    expect(schema).toBe(ClaimSeatBody);
+    expect(body?.required).toBe(false);
+    expect(schema.safeParse({}).success).toBe(true);
+  });
+
+  it('refuses {"seatId":"s2"} and any other field', () => {
+    expect(schema.safeParse({ seatId: 's2' }).success).toBe(false);
+    expect(schema.safeParse({ anything: 1 }).success).toBe(false);
+    expect(schema.safeParse('x').success).toBe(false);
+    expect(schema.safeParse(null).success).toBe(false);
+  });
+
+  it('is published as a closed empty object in openapi', () => {
+    const doc = buildOpenApiDocument() as {
+      components: { schemas: Record<string, { additionalProperties?: unknown; properties?: unknown }> };
+      paths: Record<string, Record<string, { requestBody?: { required?: boolean; content: Record<string, { schema: { $ref?: string } }> } }>>;
+    };
+    const rb = doc.paths[VOTER_PATHS.seat]?.['post']?.requestBody;
+    expect(rb).toBeDefined();
+    expect(rb?.required).not.toBe(true);
+    expect(rb?.content['application/json']?.schema.$ref).toBe('#/components/schemas/ClaimSeatBody');
+    expect(doc.components.schemas['ClaimSeatBody']?.additionalProperties).toBe(false);
   });
 });
 
