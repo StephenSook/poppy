@@ -3,6 +3,9 @@ import { validatePlan } from '../plan.js';
 import { validateRatingInput } from './validate.js';
 
 // All fixtures here are synthetic. They are not real votes, runs or ids.
+// The hash is a toy function, not SHA-256.
+const toyHash = (t: string): string => `toy:${t}`;
+const SEED = 'synthetic-seed';
 const PLAN = {
   workflowsPerArena: 3,
   tasksPerWorkflow: 3,
@@ -24,9 +27,9 @@ function good(): Record<string, unknown> {
       { workflowId: 'wf-c', attemptNumber: 1 },
     ],
     resampleCount: 5,
-    seed: 'synthetic-seed',
-    seedCommitment: 'synthetic-commitment',
-    hash: (t: string): string => t,
+    seed: SEED,
+    seedCommitment: toyHash(SEED),
+    hash: toyHash,
   };
 }
 
@@ -210,5 +213,101 @@ describe('validateRatingInput', () => {
     const frozen = Object.freeze(ok);
     expect(validateRatingInput(frozen).ok).toBe(true);
     expect(JSON.stringify(ok)).toBe(before);
+  });
+});
+
+describe('validateRatingInput seed commitment check', () => {
+  function expectCode(input: unknown, code: string, field: string, reason: string): void {
+    const r = validateRatingInput(input);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe(code);
+    expect(r.error.details).toEqual({ field, reason });
+  }
+
+  it('passes when hash(seed) equals the commitment exactly', () => {
+    const r = validateRatingInput(good());
+    expect(r.ok).toBe(true);
+  });
+
+  it('calls hash with the seed', () => {
+    const calls: string[] = [];
+    const hash = (t: string): string => {
+      calls.push(t);
+      return toyHash(t);
+    };
+    expect(validateRatingInput(mutated({ hash })).ok).toBe(true);
+    expect(calls).toEqual([SEED]);
+  });
+
+  it('mismatch gives SeedCommitmentError seed / commitment-mismatch', () => {
+    expectCode(
+      mutated({ seedCommitment: 'toy:other' }),
+      'SeedCommitmentError',
+      'seed',
+      'commitment-mismatch',
+    );
+  });
+
+  it('compares as exact strings, with no case or whitespace folding', () => {
+    for (const c of [toyHash(SEED).toUpperCase(), ` ${toyHash(SEED)}`, `${toyHash(SEED)} `]) {
+      expectCode(mutated({ seedCommitment: c }), 'SeedCommitmentError', 'seed', 'commitment-mismatch');
+    }
+  });
+
+  it('a hash that throws gives RatingInputError hash / threw', () => {
+    const hash = (): string => {
+      throw new Error('secret-detail');
+    };
+    const r = validateRatingInput(mutated({ hash }));
+    expectCode(mutated({ hash }), 'RatingInputError', 'hash', 'threw');
+    expect(JSON.stringify(r)).not.toContain('secret-detail');
+  });
+
+  it.each([42, undefined, null, {}, ['toy:synthetic-seed']])(
+    'a hash that returns %j gives hash / not-a-string',
+    (out) => {
+      const hash = ((): unknown => out) as unknown as (t: string) => string;
+      expectCode(mutated({ hash }), 'RatingInputError', 'hash', 'not-a-string');
+    },
+  );
+
+  describe('order', () => {
+    it('seedCommitment check comes before the hash is called', () => {
+      let called = 0;
+      const hash = (): string => {
+        called++;
+        return 'x';
+      };
+      expectCode(
+        mutated({ seedCommitment: '', hash }),
+        'RatingInputError',
+        'seedCommitment',
+        'not-a-non-empty-string',
+      );
+      expect(called).toBe(0);
+    });
+
+    it('threw comes before commitment-mismatch', () => {
+      const hash = (): string => {
+        throw new Error('x');
+      };
+      expectCode(
+        mutated({ hash, seedCommitment: 'never-matches' }),
+        'RatingInputError',
+        'hash',
+        'threw',
+      );
+    });
+
+    it('not-a-string comes before commitment-mismatch', () => {
+      const hash = ((): unknown => 7) as unknown as (t: string) => string;
+      expectCode(
+        mutated({ hash, seedCommitment: 'never-matches' }),
+        'RatingInputError',
+        'hash',
+        'not-a-string',
+      );
+    });
   });
 });

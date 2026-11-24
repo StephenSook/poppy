@@ -15,7 +15,7 @@ const PLAN_KEYS = [
   'tasksPerWorkflowPerSeat',
 ] as const;
 
-/** What the checks of Requirement 1 up to the hash check give back. Records are not read here. */
+/** What the checks of Requirements 1 and 2 give back. Records are not read here. */
 export interface ValidatedRatingHeader {
   readonly plan: RoundPlan;
   readonly workflowIds: readonly string[];
@@ -76,9 +76,9 @@ function checkIds(
 }
 
 /**
- * Runs the checks of Requirement 1 in order, up to and including `hash` being a function. It
+ * Runs the checks of Requirement 1 in order, then the seed commitment check of Requirement 2. It
  * returns the first failure only. Every field is read as an own data property, no getter is
- * called, and the input is never changed. The commitment check and the record checks come later.
+ * called, and the input is never changed. The record checks come later.
  */
 export function validateRatingInput(input: unknown): Result<ValidatedRatingHeader, EngineError> {
   if (!isObject(input)) return fail('input', 'not-an-object');
@@ -134,6 +134,24 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
   if (!isNonEmptyString(seedCommitment)) return fail('seedCommitment', 'not-a-non-empty-string');
   const hash = own(input, 'hash');
   if (typeof hash !== 'function') return fail('hash', 'not-a-function');
+
+  // The seed commitment check. The hash output is compared as an exact string and never echoed.
+  let digest: unknown;
+  try {
+    digest = (hash as RatingHashFn)(seed);
+  } catch {
+    return fail('hash', 'threw');
+  }
+  if (typeof digest !== 'string') return fail('hash', 'not-a-string');
+  if (digest !== seedCommitment) {
+    return {
+      ok: false,
+      error: engineError('SeedCommitmentError', 'The seed does not match its commitment.', {
+        field: 'seed',
+        reason: 'commitment-mismatch',
+      }),
+    };
+  }
 
   return {
     ok: true,
