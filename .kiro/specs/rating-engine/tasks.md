@@ -30,7 +30,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add one synthetic unit test per reason code of these fields, each built to fail that check and no earlier one, plus tests that a `PlanError` is returned unchanged and that each of the six plan fields missing gives `plan` / `missing-field`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 1.11, 1.12, 1.13, 1.20, 1.21_
 
-- [ ] 5. Add the seed commitment check
+- [x] 5. Add the seed commitment check
   - In `validate.ts`, after the hash-is-a-function check, call `hash(seed)` and compare it with the commitment as exact strings.
   - A hash that throws gives `RatingInputError` field `hash` reason `threw`. A hash that returns a non-string gives field `hash` reason `not-a-string`. A mismatch gives `SeedCommitmentError` field `seed` reason `commitment-mismatch`.
   - Add synthetic unit tests for the match, the mismatch, `threw` and `not-a-string`, and for the order: `threw` and `not-a-string` come after the `seedCommitment` check and before `commitment-mismatch`.
