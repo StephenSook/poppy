@@ -1,4 +1,5 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { VOTER_SECURITY_SCHEME } from '../src/routes/voter.js';
@@ -69,6 +70,50 @@ export function renderOpenApi(groups: readonly ShippedGroup[] = shippedRegistry.
   return JSON.stringify(sortKeys(buildOpenApiDocument(groups)), null, 2) + '\n';
 }
 
+/** A temp path in the target's directory that no other call or process shares. */
+export function uniqueTempPath(target: string): string {
+  return `${target}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`;
+}
+
+/** Windows can refuse a rename for a moment while another process has the target open. */
+const RETRYABLE_RENAME_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+function renameWithRetry(from: string, to: string): void {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      renameSync(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (attempt >= 20 || code === undefined || !RETRYABLE_RENAME_CODES.has(code)) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
+
+/**
+ * Writes `text` to `target` through a temp file of its own: created exclusively (flag 'wx') in the
+ * same directory, fully written and closed, then renamed over the target. If the write or the
+ * rename fails, the temp file is removed and the target is left as it was. Two runs never share a
+ * temp file.
+ */
+export function writeFileAtomic(target: string, text: string): void {
+  const temp = uniqueTempPath(target);
+  const fd = openSync(temp, 'wx');
+  try {
+    try {
+      writeFileSync(fd, text, { encoding: 'utf8' });
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameWithRetry(temp, target);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
+}
+
 function main(): void {
   const target = fileURLToPath(OPENAPI_FILE_URL);
   let text: string;
@@ -81,10 +126,8 @@ function main(): void {
     return;
   }
   try {
-    const temp = `${target}.tmp`;
     mkdirSync(fileURLToPath(new URL('.', OPENAPI_FILE_URL)), { recursive: true });
-    writeFileSync(temp, text, { encoding: 'utf8' });
-    renameSync(temp, target);
+    writeFileAtomic(target, text);
   } catch (error) {
     console.error(`generate-openapi failed writing core/packages/contract/openapi.json: ${String(error)}`);
     process.exitCode = 1;
