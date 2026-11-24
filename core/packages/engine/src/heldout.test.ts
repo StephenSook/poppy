@@ -308,6 +308,32 @@ describe('redactForCreator', () => {
         expect(Object.keys(out)).toHaveLength(3);
       });
 
+      it('keeps an unchanged key on its own value when a generated suffix would take its name', () => {
+        const body = 'fare';
+        const set: TaskSet = {
+          id: 'set-reserve',
+          commitments: [{ taskId: 'task-reserve', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        const unchanged = `${REDACTED_TEXT}#1`;
+        const orders: Array<Array<[string, string]>> = [
+          [['fare', 'one'], ['FARE', 'two'], [unchanged, 'public']],
+          [[unchanged, 'public'], ['fare', 'one'], ['FARE', 'two']],
+          [['fare', 'one'], [unchanged, 'public'], ['FARE', 'two']],
+        ];
+        for (const order of orders) {
+          const r = redactForCreator(set, Object.fromEntries(order), hash);
+          expect(r.ok).toBe(true);
+          if (!r.ok) return;
+          const out = r.value as Record<string, unknown>;
+          // The unchanged key returns its own value, and the first renamed key takes the plain name.
+          expect(out[unchanged]).toBe('public');
+          expect(out[REDACTED_TEXT]).toBe('one');
+          expect(Object.values(out).sort()).toEqual(['one', 'public', 'two']);
+          expect(Object.keys(out)).toHaveLength(3);
+        }
+      });
+
       it('still returns a normal redaction', () => {
         const r = redactForCreator(base, { text: `quoted: ${BODY_A} end`, [BODY_B]: 1 }, hash);
         expect(r.ok).toBe(true);

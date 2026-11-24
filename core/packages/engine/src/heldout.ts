@@ -260,25 +260,35 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
     const taskId = own(value, 'taskId');
     const dropBody = typeof taskId === 'string' && ctx.heldTaskIds.has(taskId);
     const obj: Record<string, unknown> = {};
-    let n = 0;
+    const kept: Array<{ key: string; newKey: string; v: unknown }> = [];
     for (const key of Object.keys(value)) {
       if (dropBody && key === 'body') continue;
       const d = Object.getOwnPropertyDescriptor(value, key);
       if (d === undefined || !('value' in d)) continue;
       const v = walk(d.value, ctx, ancestors);
       if (v === undefined) continue;
-      let newKey = redactText(key, ctx.bodies);
-      if (Object.hasOwn(obj, newKey)) {
+      kept.push({ key, newKey: redactText(key, ctx.bodies), v });
+    }
+    // Every key that redaction leaves unchanged is reserved first, so a generated suffix never
+    // takes its name and an unchanged key always keeps its own value.
+    const reserved = new Set<string>();
+    for (const k of kept) if (k.newKey === k.key) reserved.add(k.key);
+    let n = 0;
+    for (const k of kept) {
+      let newKey = k.newKey;
+      if (newKey === k.key) {
+        n++;
+      } else if (reserved.has(newKey) || Object.hasOwn(obj, newKey)) {
         // Keep adding to the suffix until the name is free, so no field is overwritten.
         const base = newKey;
         do {
           newKey = `${base}#${n}`;
           n++;
-        } while (Object.hasOwn(obj, newKey));
+        } while (reserved.has(newKey) || Object.hasOwn(obj, newKey));
       } else {
         n++;
       }
-      Object.defineProperty(obj, newKey, { value: v, enumerable: true, writable: true, configurable: true });
+      Object.defineProperty(obj, newKey, { value: k.v, enumerable: true, writable: true, configurable: true });
     }
     result = obj;
   }
