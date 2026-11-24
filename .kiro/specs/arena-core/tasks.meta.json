@@ -530,6 +530,18 @@
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795499605814
       }
+    ],
+    "21. Add the frozen Exclusion_Rules and the exclusion decision": [
+      {
+        "executionId": "ef98ed99-00cc-4633-976f-a44c74e1c824",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502403718
+      },
+      {
+        "executionId": "ef98ed99-00cc-4633-976f-a44c74e1c824",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502541075
+      }
     ]
   }
 }

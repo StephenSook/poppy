@@ -1,6 +1,8 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import { recordBallot } from './ballots.js';
+import { validateExclusionRules } from './exclusion.js';
+import type { ExclusionRule } from './exclusion.js';
 import type { RoundState } from './ballots.js';
 import { MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
 import { checkFrozenState, markVerified } from './restore.js';
@@ -186,6 +188,9 @@ function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string 
  * also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable. A bad list is
  * a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }` and never an id.
  *
+ * The optional `exclusionRules` list is checked with `validateExclusionRules` and frozen into the
+ * state (Requirements 7.1, 7.2). A bad list is a ValidationError with field `exclusionRules...`.
+ *
  * The schedule and both id lists are read once, at entry, into one plain snapshot: each array
  * slot and each `seatIndex`, `ballots`, `workflowIndex` and `taskIndex` field is read exactly
  * once. Every check above runs on that snapshot, and the state is built from the same snapshot,
@@ -197,10 +202,19 @@ export function createRoundState(
   schedule: SeatSchedule,
   workflowIds: readonly string[],
   taskIds: readonly string[],
+  exclusionRules?: readonly ExclusionRule[],
 ): Result<RoundState, EngineError> {
   const validated = validatePlan(plan);
   if (!validated.ok) return validated;
   const p = validated.value;
+  // The rule list is fixed here, before the round starts, and frozen into the state
+  // (Requirements 7.1, 7.2). No later call can add, remove or change a rule.
+  let rules: readonly ExclusionRule[] | undefined;
+  if (exclusionRules !== undefined) {
+    const checked = validateExclusionRules(exclusionRules);
+    if (!checked.ok) return checked;
+    rules = checked.value;
+  }
 
   // One read of each caller value. Every check below and the built state use these snapshots,
   // so a getter cannot pass the checks with one value and build the state with another.
@@ -242,7 +256,11 @@ export function createRoundState(
       }),
     ),
   );
-  return { ok: true, value: markVerified(Object.freeze({ ballots: Object.freeze([]), seats })) };
+  const base = { ballots: Object.freeze([]), seats };
+  return {
+    ok: true,
+    value: markVerified(Object.freeze(rules === undefined ? base : { ...base, exclusionRules: rules })),
+  };
 }
 
 /**

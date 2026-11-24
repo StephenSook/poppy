@@ -1,5 +1,6 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
+import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import { isVerified, markVerified } from './restore.js';
 import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
@@ -22,6 +23,13 @@ export interface RecordedBallot {
 export interface RoundState {
   readonly ballots: readonly RecordedBallot[];
   readonly seats: readonly SeatState[];
+  /**
+   * The Exclusion_Rules, fixed when the round was created and frozen with it (Requirements 7.1,
+   * 7.2). Absent when the round was created without a list, and then no exclusion is accepted.
+   */
+  readonly exclusionRules?: readonly ExclusionRule[];
+  /** One record per excluded seat, in order. Absent until a seat is excluded. */
+  readonly exclusions?: readonly ExclusionRecord[];
 }
 
 /**

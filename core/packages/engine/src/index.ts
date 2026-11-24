@@ -24,6 +24,8 @@ export type { BuiltPair, IdSource, PairOutputs } from './blinding.js';
 export { emptyRoundState } from './ballots.js';
 export type { RecordedBallot, RoundState } from './ballots.js';
 export { createRoundState, recordSeatBallot, requestSeat } from './seats.js';
+export { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
+export type { ExclusionRecord, ExclusionRule, SeatExclusionInput } from './exclusion.js';
 export { restoreRoundState } from './restore.js';
 export type { SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';

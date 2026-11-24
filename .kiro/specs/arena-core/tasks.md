@@ -129,7 +129,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 7: Seat rules**
   - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7**
 
-- [ ] 21. Add the frozen Exclusion_Rules and the exclusion decision
+- [x] 21. Add the frozen Exclusion_Rules and the exclusion decision
   - Accept the rule list before the round starts and freeze it when the round starts.
   - Reject a reason that is not in the frozen list.
   - Evaluate each rule on inputs that hold no Choice and no Arm result. Exclude whole seats only, and record the seat id and the rule that applied.

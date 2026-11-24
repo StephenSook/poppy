@@ -1,6 +1,8 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RecordedBallot, RoundState } from './ballots.js';
+import { validateExclusionRules } from './exclusion.js';
+import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import type { SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
@@ -162,7 +164,26 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
     const seats = copyArray(dataValue(raw, 'seats', 'seats'), 'seats', copySeat);
     const seatIds = new Set(seats.map((s) => s.seatId));
     if (seatIds.size !== seats.length) throw new Invalid('seats.seatId', 'duplicate-seat-id');
-    return { ok: true, value: markVerified(Object.freeze({ ballots, seats })) };
+    const rulesRaw = dataValue(raw, 'exclusionRules', 'exclusionRules');
+    const exclusionsRaw = dataValue(raw, 'exclusions', 'exclusions');
+    const extra: { exclusionRules?: readonly ExclusionRule[]; exclusions?: readonly ExclusionRecord[] } = {};
+    if (rulesRaw !== undefined) {
+      const checked = validateExclusionRules(copyArray(rulesRaw, 'exclusionRules', (r) => r));
+      if (!checked.ok) {
+        throw new Invalid(String(checked.error.details.field), String(checked.error.details.reason));
+      }
+      extra.exclusionRules = checked.value;
+    }
+    if (exclusionsRaw !== undefined) {
+      extra.exclusions = copyArray(exclusionsRaw, 'exclusions', (item) => {
+        const rec = object(item, 'exclusions');
+        return Object.freeze({
+          seatId: nonEmptyString(dataValue(rec, 'seatId', 'exclusions.seatId'), 'exclusions.seatId'),
+          ruleId: nonEmptyString(dataValue(rec, 'ruleId', 'exclusions.ruleId'), 'exclusions.ruleId'),
+        });
+      });
+    }
+    return { ok: true, value: markVerified(Object.freeze({ ballots, seats, ...extra })) };
   } catch (e) {
     if (!(e instanceof Invalid)) throw e;
     return {
