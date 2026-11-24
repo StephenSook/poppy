@@ -20,6 +20,20 @@ describe('seed kinds', () => {
     if (!result.ok) expect(result.error.code).toBe('ValidationError');
   });
 
+  it('rejects a numeric practice seed equal to a numeric counted-round seed', () => {
+    const p = practiceSeed(42);
+    const c = countedRoundSeed(42);
+    expect(p.ok).toBe(true);
+    expect(c.ok).toBe(true);
+    if (!p.ok || !c.ok) return;
+    const result = createPracticeGenerator(p.value, [c.value]);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('ValidationError');
+      expect(result.error.details).toEqual({ field: 'practiceSeed' });
+    }
+  });
+
   it('accepts a distinct practice seed and is deterministic', () => {
     const a = createPracticeGenerator(practice('p'), [counted('c')]);
     const b = createPracticeGenerator(practice('p'));
