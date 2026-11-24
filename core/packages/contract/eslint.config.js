@@ -5,7 +5,7 @@ const engineMessage =
 
 export default [
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'problems.ts'],
     languageOptions: { parser: tsParser, sourceType: 'module' },
     rules: {
       'no-restricted-imports': [

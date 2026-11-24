@@ -15,6 +15,6 @@
     "noEmit": true,
     "types": []
   },
-  "include": ["src", "test"],
+  "include": ["src", "test", "problems.ts"],
   "exclude": ["node_modules"]
 }
