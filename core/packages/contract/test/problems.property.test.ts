@@ -1,6 +1,13 @@
 import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PROBLEMS, PROBLEM_NAMES, problemResponses, type ProblemName, type ProblemType } from '../src/index.js';
+import {
+  PROBLEMS,
+  PROBLEM_NAMES,
+  problemResponses,
+  shippedRoutes,
+  type ProblemName,
+  type ProblemType,
+} from '../src/index.js';
 
 const NUM_RUNS = 100;
 
@@ -13,8 +20,8 @@ const NUM_RUNS = 100;
  * This file snapshots every entry's routes array when it loads and restores it after
  * each test, so nothing here depends on, or leaks into, any other test.
  *
- * The full rule "every non-reserved type has a shipped route" does not run in this file yet.
- * That check is added in task 14, once the route groups are registered. The checker test
+ * The unconditional rule "every non-reserved type has a shipped route" runs against the
+ * registry once the public and voter groups are registered (task 14). The checker test
  * below proves the rule fires, using requireShipped on constructed entries.
  */
 const ROUTES_AT_LOAD = new Map<ProblemName, string[]>(PROBLEM_NAMES.map((n) => [n, [...PROBLEMS[n].routes]]));
@@ -53,6 +60,27 @@ const allEntries = (): ProblemType[] => PROBLEM_NAMES.map((n) => PROBLEMS[n]);
 const nameArb = fc.constantFrom(...PROBLEM_NAMES);
 
 describe('Feature: api-contract, Property 4: The problem registry is consistent', () => {
+  it('Feature: api-contract, Property 4: every non-reserved problem type is returned by at least one shipped route', () => {
+    // The route groups are registered by importing the registry. Routes load before the snapshot above.
+    const shippedIds = new Set(shippedRoutes.map((r) => r.id));
+    expect(shippedIds.size).toBe(15);
+    const returnedByShipped = (e: ProblemType): string[] => e.routes.filter((id) => shippedIds.has(id));
+    fc.assert(
+      fc.property(nameArb, (name) => {
+        const entry = PROBLEMS[name];
+        if (entry.reserved === undefined) {
+          expect(returnedByShipped(entry), `${name} has no shipped route`).not.toHaveLength(0);
+        } else {
+          expect(returnedByShipped(entry), `${name} is reserved`).toHaveLength(0);
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+    // Cover every name, not only the sampled ones.
+    const missing = allEntries().filter((e) => e.reserved === undefined && returnedByShipped(e).length === 0);
+    expect(missing.map((e) => e.name)).toEqual([]);
+  });
+
   it('Feature: api-contract, Property 4: The problem registry is consistent (uniqueness, status, reserved has no route)', () => {
     fc.assert(
       fc.property(fc.subarray([...PROBLEM_NAMES], { minLength: 1 }), (names) => {
