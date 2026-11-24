@@ -268,8 +268,16 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
       const v = walk(d.value, ctx, ancestors);
       if (v === undefined) continue;
       let newKey = redactText(key, ctx.bodies);
-      if (Object.hasOwn(obj, newKey)) newKey = `${newKey}#${n}`;
-      n++;
+      if (Object.hasOwn(obj, newKey)) {
+        // Keep adding to the suffix until the name is free, so no field is overwritten.
+        const base = newKey;
+        do {
+          newKey = `${base}#${n}`;
+          n++;
+        } while (Object.hasOwn(obj, newKey));
+      } else {
+        n++;
+      }
       Object.defineProperty(obj, newKey, { value: v, enumerable: true, writable: true, configurable: true });
     }
     result = obj;

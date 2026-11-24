@@ -273,6 +273,26 @@ describe('redactForCreator', () => {
         if (fine.ok) expect(fine.value).toEqual({ answer: 482914, ok: true });
       });
 
+      it('never overwrites a field when a renamed key collides with an existing name', () => {
+        const body = 'fare';
+        const set: TaskSet = {
+          id: 'set-keys',
+          commitments: [{ taskId: 'task-keys', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        const input: Record<string, unknown> = {};
+        input[`un a${REDACTED_TEXT}#2`] = 'v0';
+        input['un afare'] = 'v1';
+        input['un aﬀare'] = 'v2';
+        const r = redactForCreator(set, input, hash);
+        // The suffix keeps no body in any key here, so the final check passes.
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        const out = r.value as Record<string, unknown>;
+        expect(Object.values(out).sort()).toEqual(['v0', 'v1', 'v2']);
+        expect(Object.keys(out)).toHaveLength(3);
+      });
+
       it('still returns a normal redaction', () => {
         const r = redactForCreator(base, { text: `quoted: ${BODY_A} end`, [BODY_B]: 1 }, hash);
         expect(r.ok).toBe(true);
