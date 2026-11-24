@@ -581,6 +581,92 @@ describe('restoreRoundState checks the stored plan (Requirement 12.12)', () => {
   });
 });
 
+/**
+ * An engine state under TWIN_PLAN with the FAST rule (min 1000 ms): both seats assigned at 0,
+ * seat 0 casts its schedule at 100 and is closed (excluded), seat 1 casts at 5000 and is filled.
+ */
+function excludedTwinState(): RoundState {
+  const g = ok(createGenerator('restore-twin-seed'));
+  const s = ok(buildSchedule(TWIN_PLAN, g));
+  const start = ok(createRoundState(TWIN_PLAN, s, ['wf-0'], ['task-0'], ROUND_DEADLINE, [FAST]));
+  const a = ok(requestSeat(start, 'voter-1', 0, DEADLINE));
+  const b = ok(requestSeat(a.state, 'voter-2', 0, DEADLINE));
+  const castA = castAll(b.state, a.seat, TWIN_PLAN.ballotsPerSeat, 100);
+  const closedA = ok(closeSeat(castA, a.seat.seatId, 200));
+  if (closedA.outcome !== 'excluded') throw new Error('setup failed');
+  const castB = castAll(closedA.state, b.seat, TWIN_PLAN.ballotsPerSeat, 5000);
+  const closedB = ok(closeSeat(castB, b.seat.seatId, 6000));
+  if (closedB.outcome !== 'filled') throw new Error('setup failed');
+  return closedB.state;
+}
+
+describe('restoreRoundState checks exclusion records against seat status', () => {
+  it('restores the state the engine produces, with a released seat that has a record', () => {
+    const state = excludedTwinState();
+    expect(state.exclusions?.length).toBe(1);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    const excluded = restoreEdited(state, (p) => {
+      seatAt(p, 0).status = 'excluded';
+    });
+    expect(excluded.ok).toBe(true);
+  });
+
+  it('refuses an excluded seat whose status was changed to filled', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'filled';
+    });
+    refused(r, 'seats.status', 'excluded-record-seat-status');
+    noIds(r);
+  });
+
+  it('refuses a filled seat that the rule excludes, when the record is also deleted', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'filled';
+      p.exclusions = [];
+    });
+    refused(r, 'seats.status', 'filled-seat-excluded-by-rule');
+    noIds(r);
+  });
+
+  it('refuses an excluded seat with no record', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'excluded';
+      p.exclusions = [];
+    });
+    refused(r, 'seats.status', 'excluded-seat-without-record');
+    noIds(r);
+  });
+
+  it('refuses a record on an open seat', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'open';
+    });
+    refused(r, 'seats.status', 'excluded-record-seat-status');
+  });
+
+  it('refuses a record that names no seat or a rule outside the frozen list', () => {
+    const noSeat = restoreEdited(excludedTwinState(), (p) => {
+      (p.exclusions as Record<string, unknown>[])[0]!.seatId = 'no-such-seat';
+    });
+    refused(noSeat, 'exclusions.seatId', 'seat-not-found');
+    noIds(noSeat);
+    const noRule = restoreEdited(excludedTwinState(), (p) => {
+      (p.exclusions as Record<string, unknown>[])[0]!.ruleId = 'no-such-rule';
+    });
+    refused(noRule, 'exclusions.ruleId', 'rule-not-in-frozen-list');
+    noIds(noRule);
+  });
+
+  it('refuses two records for one seat', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      const list = p.exclusions as Record<string, unknown>[];
+      list.push({ ...list[0] });
+    });
+    refused(r, 'exclusions.seatId', 'duplicate-exclusion');
+    noIds(r);
+  });
+});
+
 /** The error holds no workflow, task, seat or identity id. */
 function noIds(r: ReturnType<typeof restoreRoundState>): void {
   expect(r.ok).toBe(false);

@@ -259,6 +259,81 @@ describe('redactForCreator', () => {
         }
       });
 
+      it('errors with redaction-incomplete when a kept number spells a body', () => {
+        const body = '482913';
+        const numeric: TaskSet = {
+          id: 'set-num',
+          commitments: [{ taskId: 'task-num', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        expectError(redactForCreator(numeric, { answer: 482913 }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(numeric, [1, [482913]], hash), 'redaction-incomplete');
+        const fine = redactForCreator(numeric, { answer: 482914, ok: true }, hash);
+        expect(fine.ok).toBe(true);
+        if (fine.ok) expect(fine.value).toEqual({ answer: 482914, ok: true });
+      });
+
+      it('errors with redaction-incomplete when a kept boolean or null spells a body', () => {
+        const make = (body: string): TaskSet => ({
+          id: `set-${body}`,
+          commitments: [{ taskId: `task-${body}`, commitment: hash(body) }],
+          sealedBodies: [body],
+        });
+        expectError(redactForCreator(make('true'), { answer: true }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('false'), [false], hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('null'), { answer: null }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('null'), null, hash), 'redaction-incomplete');
+        const fine = redactForCreator(make('true'), { answer: false, none: null }, hash);
+        expect(fine.ok).toBe(true);
+        if (fine.ok) expect(fine.value).toEqual({ answer: false, none: null });
+      });
+
+      it('never overwrites a field when a renamed key collides with an existing name', () => {
+        const body = 'fare';
+        const set: TaskSet = {
+          id: 'set-keys',
+          commitments: [{ taskId: 'task-keys', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        const input: Record<string, unknown> = {};
+        input[`un a${REDACTED_TEXT}#2`] = 'v0';
+        input['un afare'] = 'v1';
+        input['un aﬀare'] = 'v2';
+        const r = redactForCreator(set, input, hash);
+        // The suffix keeps no body in any key here, so the final check passes.
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        const out = r.value as Record<string, unknown>;
+        expect(Object.values(out).sort()).toEqual(['v0', 'v1', 'v2']);
+        expect(Object.keys(out)).toHaveLength(3);
+      });
+
+      it('keeps an unchanged key on its own value when a generated suffix would take its name', () => {
+        const body = 'fare';
+        const set: TaskSet = {
+          id: 'set-reserve',
+          commitments: [{ taskId: 'task-reserve', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        const unchanged = `${REDACTED_TEXT}#1`;
+        const orders: Array<Array<[string, string]>> = [
+          [['fare', 'one'], ['FARE', 'two'], [unchanged, 'public']],
+          [[unchanged, 'public'], ['fare', 'one'], ['FARE', 'two']],
+          [['fare', 'one'], [unchanged, 'public'], ['FARE', 'two']],
+        ];
+        for (const order of orders) {
+          const r = redactForCreator(set, Object.fromEntries(order), hash);
+          expect(r.ok).toBe(true);
+          if (!r.ok) return;
+          const out = r.value as Record<string, unknown>;
+          // The unchanged key returns its own value, and the first renamed key takes the plain name.
+          expect(out[unchanged]).toBe('public');
+          expect(out[REDACTED_TEXT]).toBe('one');
+          expect(Object.values(out).sort()).toEqual(['one', 'public', 'two']);
+          expect(Object.keys(out)).toHaveLength(3);
+        }
+      });
+
       it('still returns a normal redaction', () => {
         const r = redactForCreator(base, { text: `quoted: ${BODY_A} end`, [BODY_B]: 1 }, hash);
         expect(r.ok).toBe(true);

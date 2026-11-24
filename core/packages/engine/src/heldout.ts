@@ -260,17 +260,35 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
     const taskId = own(value, 'taskId');
     const dropBody = typeof taskId === 'string' && ctx.heldTaskIds.has(taskId);
     const obj: Record<string, unknown> = {};
-    let n = 0;
+    const kept: Array<{ key: string; newKey: string; v: unknown }> = [];
     for (const key of Object.keys(value)) {
       if (dropBody && key === 'body') continue;
       const d = Object.getOwnPropertyDescriptor(value, key);
       if (d === undefined || !('value' in d)) continue;
       const v = walk(d.value, ctx, ancestors);
       if (v === undefined) continue;
-      let newKey = redactText(key, ctx.bodies);
-      if (Object.hasOwn(obj, newKey)) newKey = `${newKey}#${n}`;
-      n++;
-      Object.defineProperty(obj, newKey, { value: v, enumerable: true, writable: true, configurable: true });
+      kept.push({ key, newKey: redactText(key, ctx.bodies), v });
+    }
+    // Every key that redaction leaves unchanged is reserved first, so a generated suffix never
+    // takes its name and an unchanged key always keeps its own value.
+    const reserved = new Set<string>();
+    for (const k of kept) if (k.newKey === k.key) reserved.add(k.key);
+    let n = 0;
+    for (const k of kept) {
+      let newKey = k.newKey;
+      if (newKey === k.key) {
+        n++;
+      } else if (reserved.has(newKey) || Object.hasOwn(obj, newKey)) {
+        // Keep adding to the suffix until the name is free, so no field is overwritten.
+        const base = newKey;
+        do {
+          newKey = `${base}#${n}`;
+          n++;
+        } while (reserved.has(newKey) || Object.hasOwn(obj, newKey));
+      } else {
+        n++;
+      }
+      Object.defineProperty(obj, newKey, { value: k.v, enumerable: true, writable: true, configurable: true });
     }
     result = obj;
   }
@@ -279,8 +297,9 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
 }
 
 /**
- * True if any string or key in the walked result still holds a body, under the same
- * normalization as the redaction. The result is JSON-shaped and has no cycle.
+ * True if any string, key or kept primitive (a number or boolean by `String(value)`, null as
+ * "null") in the walked result still
+ * holds a body, under the same normalization as the redaction. Primitives stay as they are in the output. The result is JSON-shaped and has no cycle.
  */
 function holdsBody(value: unknown, bodies: readonly string[]): boolean {
   const found = (text: string): boolean => {
@@ -288,7 +307,10 @@ function holdsBody(value: unknown, bodies: readonly string[]): boolean {
     return bodies.some((b) => norm.includes(b));
   };
   if (typeof value === 'string') return found(value);
-  if (typeof value !== 'object' || value === null) return false;
+  // A primitive kept as it is can still spell a body by its text: a number, a boolean or null.
+  if (typeof value === 'number' || typeof value === 'boolean') return found(String(value));
+  if (value === null) return found('null');
+  if (typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.some((v) => holdsBody(v, bodies));
   for (const [key, v] of Object.entries(value)) {
     if (found(key) || holdsBody(v, bodies)) return true;
@@ -347,11 +369,12 @@ function sealedBodiesError(reason: 'sealed-bodies-missing' | 'sealed-bodies-mism
  * 'sealed-bodies-missing' }`. Sealed bodies that are given but do not cover the commitments (a
  * body that hashes to no commitment, only some commitments covered, a hash that throws or
  * returns a non-string, or a set with no valid commitments) give `{ reason:
- * 'sealed-bodies-mismatch' }`. After the walk, every string and every key of the result is
+ * 'sealed-bodies-mismatch' }`. After the walk, every string and every key of the result, and the text of every number, is
  * searched again for every body, with the same matching. Text the redaction adds, such as
  * `REDACTED_TEXT` or a `#n` suffix on a renamed key, can rebuild a body, so if any body is still
  * found the result is a HeldOutError with details `{ reason: 'redaction-incomplete' }` and no
- * output, never a partly redacted one. The details never hold a body, a commitment or an id.
+ * output, never a partly redacted one. The details never hold a body, a commitment or an id. A
+ * number, a boolean and null are checked by their JSON text (`1`, `true`, `null`).
  */
 export function redactForCreator(
   taskSet: TaskSet | readonly TaskSet[],
