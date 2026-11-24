@@ -381,6 +381,18 @@
         "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
         "timestamp": 1795555310761
       }
+    ],
+    "28. Switch the arena-core property guard to the shared helpers": [
+      {
+        "executionId": "64c3993d-d3a5-4dbe-a740-1caa71a02617",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555424561
+      },
+      {
+        "executionId": "ec2546d5-1d4c-4126-979e-6040694420da",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555634345
+      }
     ]
   }
 }

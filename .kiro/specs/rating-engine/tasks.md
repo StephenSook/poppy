@@ -190,7 +190,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - This task lands after Property 10 exists, so the guard passes.
   - _Requirements: 11.8_
 
-- [ ] 28. Switch the arena-core property guard to the shared helpers
+- [x] 28. Switch the arena-core property guard to the shared helpers
   - Change `src/propertyGuard.test.ts` to use `tools/property-guard/scan.ts`. This is a test-only change with no behavior change.
   - Add or keep fixture checks proving the guard still fails on a `numRuns` expression, on a value with `- 99` on the next line, on `it.skip`, on `it['skip']` and on `describe["only"]`.
   - _Requirements: 11.8_
