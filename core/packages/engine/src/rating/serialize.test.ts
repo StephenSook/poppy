@@ -165,3 +165,73 @@ describe('parseRatingVerdict', () => {
     });
   });
 });
+
+describe('parseRatingVerdict refuses bytes the serializer cannot write', () => {
+  const POINT_A = '"point":{"numerator":6,"denominator":6,"flag":"upper"}';
+  const withWorkflows = (workflows: RatingWorkflowEntry[]): Uint8Array =>
+    serializeRatingVerdict({ ...VERDICT, workflows });
+  const [a, b, c] = VERDICT.workflows as [RatingWorkflowEntry, RatingWorkflowEntry, RatingWorkflowEntry];
+
+  it('not-sorted: the entries of a valid verdict reversed', () => {
+    expect(reasonOf(withWorkflows([c, b, a]))).toEqual({
+      field: 'workflows[1].workflowId',
+      reason: 'not-sorted',
+    });
+  });
+
+  it('not-sorted: ascending order is by UTF-16 code unit, not by locale', () => {
+    const upper = { ...a, workflowId: 'B' };
+    const lower = { ...b, workflowId: 'a' };
+    expect(parseRatingVerdict(withWorkflows([upper, lower])).ok).toBe(true);
+    expect(reasonOf(withWorkflows([lower, upper]))).toEqual({
+      field: 'workflows[1].workflowId',
+      reason: 'not-sorted',
+    });
+  });
+
+  it('duplicate: the same workflow id twice', () => {
+    expect(reasonOf(withWorkflows([a, a, b]))).toEqual({
+      field: 'workflows[1].workflowId',
+      reason: 'duplicate',
+    });
+  });
+
+  it('flag-mismatch: flag upper with numerator below denominator', () => {
+    expect(reasonOf(replaceOnce(POINT_A, '"point":{"numerator":5,"denominator":6,"flag":"upper"}'))).toEqual({
+      field: 'workflows[0].point.flag',
+      reason: 'flag-mismatch',
+    });
+  });
+
+  it('flag-mismatch: flag none where the numerator is 0', () => {
+    expect(
+      reasonOf(replaceOnce(POINT_A, '"point":{"numerator":0,"denominator":6,"flag":"none"}')),
+    ).toEqual({ field: 'workflows[0].point.flag', reason: 'flag-mismatch' });
+  });
+
+  it('numerator-above-denominator', () => {
+    expect(
+      reasonOf(replaceOnce(POINT_A, '"point":{"numerator":7,"denominator":6,"flag":"none"}')),
+    ).toEqual({ field: 'workflows[0].point.numerator', reason: 'numerator-above-denominator' });
+  });
+
+  it('zero-denominator', () => {
+    expect(
+      reasonOf(replaceOnce(POINT_A, '"point":{"numerator":0,"denominator":0,"flag":"lower"}')),
+    ).toEqual({ field: 'workflows[0].point.denominator', reason: 'zero-denominator' });
+  });
+
+  it('names the lower and upper shares by their own path', () => {
+    const text = DESIGN_EXAMPLE.replace(
+      '"lower":{"numerator":6,"denominator":6,"flag":"upper"}',
+      '"lower":{"numerator":6,"denominator":6,"flag":"none"}',
+    );
+    expect(reasonOf(enc(text))).toEqual({ field: 'workflows[0].lower.flag', reason: 'flag-mismatch' });
+  });
+
+  it('a valid verdict still round-trips', () => {
+    const bytes = serializeRatingVerdict(VERDICT);
+    const r = parseRatingVerdict(bytes);
+    expect(r.ok && serializeRatingVerdict(r.value)).toEqual(bytes);
+  });
+});

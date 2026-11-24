@@ -11,6 +11,7 @@ import type {
   RatingWorkflowEntry,
   WinShare,
 } from './types.js';
+import { boundaryFlag } from './winShare.js';
 
 // The engine compiles with lib ES2023 and no DOM or Node types, so the two UTF-8 codecs
 // (present in every browser and in Node) are declared here with only what this file uses.
@@ -217,11 +218,14 @@ function readShare(r: Reader, path: string): WinShare {
     } else if (key === 'numerator') out.numerator = r.number(field);
     else out.denominator = r.number(field);
   });
-  return Object.freeze({
-    numerator: out.numerator as number,
-    denominator: out.denominator as number,
-    flag: out.flag as BoundaryFlag,
-  });
+  const numerator = out.numerator as number;
+  const denominator = out.denominator as number;
+  const flag = out.flag as BoundaryFlag;
+  // The serializer only writes shares the engine can compute, so the parser refuses the rest.
+  if (denominator === 0) fail(`${path}.denominator`, 'zero-denominator');
+  if (numerator > denominator) fail(`${path}.numerator`, 'numerator-above-denominator');
+  if (flag !== boundaryFlag(numerator, denominator)) fail(`${path}.flag`, 'flag-mismatch');
+  return Object.freeze({ numerator, denominator, flag });
 }
 
 function readEntry(r: Reader, path: string): RatingWorkflowEntry {
@@ -265,7 +269,15 @@ function readVerdict(r: Reader): RatingVerdict {
       case 'workflows': {
         const list: RatingWorkflowEntry[] = [];
         r.array(field, (i) => {
-          list.push(readEntry(r, `${field}[${String(i)}]`));
+          const item = readEntry(r, `${field}[${String(i)}]`);
+          const previous = list[i - 1];
+          // Entries are written in ascending code-unit order of workflowId, each id once.
+          if (previous !== undefined) {
+            const at = `${field}[${String(i)}].workflowId`;
+            if (item.workflowId === previous.workflowId) fail(at, 'duplicate');
+            if (item.workflowId < previous.workflowId) fail(at, 'not-sorted');
+          }
+          list.push(item);
         });
         o[key] = Object.freeze(list);
         break;
@@ -277,7 +289,7 @@ function readVerdict(r: Reader): RatingVerdict {
   return Object.freeze(o) as unknown as RatingVerdict;
 }
 
-/** Reads serialized bytes back. Checks format only; it never recomputes anything. */
+/** Reads serialized bytes back. Checks format and the writer's own rules; it never recomputes anything. */
 export function parseRatingVerdict(bytes: Uint8Array): Result<RatingVerdict, EngineError> {
   const error = (field: string, reason: string): Result<RatingVerdict, EngineError> => ({
     ok: false,
