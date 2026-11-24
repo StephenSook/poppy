@@ -161,6 +161,27 @@ describe('restoreRoundState refuses a state the engine could never produce', () 
     refused(r, 'ballots.ballotToken', 'duplicate-ballot-token');
   });
 
+  it('refuses a studyIdentity that appears on two seats and names no identity', () => {
+    const r = restoreEdited(filledState(), (p) => {
+      const first = seatAt(p, 0);
+      const second = seatAt(p, 1);
+      second.studyIdentity = first.studyIdentity;
+      second.assignedAt = first.assignedAt;
+      second.seatDeadline = first.seatDeadline;
+    });
+    refused(r, 'seats.studyIdentity', 'duplicate-study-identity');
+    expect(JSON.stringify(r)).not.toContain('voter-');
+  });
+
+  it('refuses a studyIdentity shared by a released seat and its replacement', () => {
+    const r = restoreEdited(replacedState(), (p) => {
+      const last = seatAt(p, p.seats.length - 1);
+      const origin = p.seats.find((s) => s.status === 'released') as Record<string, unknown>;
+      last.studyIdentity = origin.studyIdentity;
+    });
+    refused(r, 'seats.studyIdentity', 'duplicate-study-identity');
+  });
+
   it('refuses a seat with an empty schedule', () => {
     refused(
       restoreEdited(filledState(), (p) => {

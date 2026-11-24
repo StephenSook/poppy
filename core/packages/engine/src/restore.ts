@@ -235,6 +235,14 @@ function checkConsistency(
   }
 
   const byId = new Map<string, SeatState>(seats.map((s) => [s.seatId, s]));
+  // Live requestSeat refuses an identity that holds any seat in the state, whatever its status,
+  // so no identity appears on two seats.
+  const identities = new Set<string>();
+  for (const s of seats) {
+    if (s.studyIdentity === null) continue;
+    if (identities.has(s.studyIdentity)) throw new Invalid('seats.studyIdentity', 'duplicate-study-identity');
+    identities.add(s.studyIdentity);
+  }
   const scheduleLength = seats.length === 0 ? 0 : (seats[0] as SeatState).ballots.length;
   for (const s of seats) {
     if (s.ballots.length === 0) throw new Invalid('seats.ballots', 'empty-schedule');
@@ -377,7 +385,9 @@ function copySeat(value: unknown): SeatState {
  * A state the engine could never produce is refused, with a field and a reason and never an id:
  * two ballots with one ballotToken (`ballots.ballotToken`, `duplicate-ballot-token`); a seat with
  * an empty schedule (`seats.ballots`, `empty-schedule`) or a schedule of another length than the
- * first seat's (`schedule-length-mismatch`); an unassigned seat that is not open
+ * first seat's (`schedule-length-mismatch`); a studyIdentity on more than one seat, whatever the
+ * seats' statuses (`seats.studyIdentity`, `duplicate-study-identity`, the rule `requestSeat`
+ * applies); an unassigned seat that is not open
  * (`seats.status`, `unassigned-seat-not-open`); a counted ballot whose seat is missing
  * (`ballots.seatId`, `seat-not-found`) or unassigned (`seat-not-assigned`, so an unassigned seat can
  * hold no counted ballot), or that has no unused
