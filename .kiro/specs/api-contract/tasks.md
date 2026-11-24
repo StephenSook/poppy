@@ -32,7 +32,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `test(contract): fail when a pinned dependency drifts`.
   - _Requirements: 1.1, 1.2, 1.3, 1.6_
 
-- [ ] 3. Add the common schemas
+- [x] 3. Add the common schemas
   - Files: `core/packages/contract/src/common.ts`, `test/common.test.ts`.
   - `RequestIdSchema` (1 to 128 characters), `response()` (adds a required `requestId`, not strict) and `request()` (`z.strictObject`), `IdSchema`, `IsoTimeSchema`, `HashSchema` (SHA-256, lowercase hex, exactly 64 characters), a cursor page query (strict, `limit` 1 to 100), and an idempotency key header schema (1 to 128 printable ASCII, 0x21 to 0x7E).
   - Unit tests: boundary lengths for `RequestIdSchema` and the idempotency key, a space and a control character in the key, uppercase and 63 or 65 character hashes, an extra key on `request()` output, an extra key accepted on `response()` output.

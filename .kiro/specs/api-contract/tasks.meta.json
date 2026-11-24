@@ -24,6 +24,18 @@
         "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
         "timestamp": 1795551175466
       }
+    ],
+    "3. Add the common schemas": [
+      {
+        "executionId": "fdfa99a2-869a-4793-bd43-507e87e6edc5",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551253081
+      },
+      {
+        "executionId": "fdfa99a2-869a-4793-bd43-507e87e6edc5",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551343379
+      }
     ]
   }
 }
