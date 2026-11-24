@@ -23,6 +23,8 @@ function exportedFile(key: string): string {
   };
   const target = pkg.exports?.[key];
   if (typeof target !== 'string') throw new Error(`package.json exports["${key}"] is not a path`);
+  // Node refuses an export target that does not start with "./".
+  if (!target.startsWith('./')) throw new Error(`package.json exports["${key}"] does not start with "./"`);
   return fileURLToPath(new URL(target, PACKAGE_DIR));
 }
 
