@@ -331,4 +331,125 @@ export const noImpureRule: Rule.RuleModule = {
   },
 };
 
-export const purityPlugin = { rules: { 'no-impure': noImpureRule } };
+/**
+ * `Math` members an engine may round differently, so the rating module must not
+ * call them. Allowed (never reported): floor, ceil, trunc, min, max, abs, sign,
+ * imul and sqrt.
+ */
+export const INEXACT_MATH_MEMBERS: ReadonlySet<string> = new Set([
+  'log',
+  'log1p',
+  'log2',
+  'log10',
+  'exp',
+  'expm1',
+  'pow',
+  'cbrt',
+  'hypot',
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'atan2',
+  'sinh',
+  'cosh',
+  'tanh',
+  'asinh',
+  'acosh',
+  'atanh',
+]);
+
+/**
+ * Exact-math guard for the rating module. Reports the inexact `Math` members
+ * above, the `**` and `**=` operators, and destructuring of those members.
+ */
+export const exactMathRule: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    schema: [],
+    messages: {
+      inexact:
+        'Rating source must use exact arithmetic. {{what}} is not allowed. Use integer arithmetic and plain division.',
+    },
+  },
+  create(context) {
+    const isGlobalRef = (id: N): boolean => {
+      let s: Scope.Scope | null = context.sourceCode.getScope(id as unknown as Rule.Node);
+      while (s) {
+        const v = s.set.get(id.name ?? '');
+        if (v) return s.type === 'global' && v.defs.length === 0;
+        s = s.upper;
+      }
+      return true;
+    };
+    const isGlobalObject = (raw: N | undefined): boolean => {
+      const e = unwrap(raw);
+      if (!e) return false;
+      if (e.type === 'Identifier') return GLOBAL_OBJECTS.has(e.name ?? '') && isGlobalRef(e);
+      if (e.type === 'MemberExpression') {
+        return GLOBAL_OBJECTS.has(propName(e) ?? '') && isGlobalObject(e.object);
+      }
+      return false;
+    };
+    const isMath = (raw: N | undefined): boolean => {
+      const e = unwrap(raw);
+      if (!e) return false;
+      if (e.type === 'Identifier') return e.name === 'Math' && isGlobalRef(e);
+      if (e.type === 'MemberExpression') return propName(e) === 'Math' && isGlobalObject(e.object);
+      return false;
+    };
+    const report = (node: Rule.Node, what: string): void => {
+      context.report({ node, messageId: 'inexact', data: { what } });
+    };
+    const checkDestructure = (node: Rule.Node, target: N, source: N | null): void => {
+      if (target.type !== 'ObjectPattern' || !isMath(source ?? undefined)) return;
+      for (const prop of target.properties ?? []) {
+        if (prop.type === 'RestElement') {
+          report(node, 'Rest destructuring from Math');
+          continue;
+        }
+        const key = prop.key;
+        let name: string | undefined;
+        if (!prop.computed) {
+          name = key?.type === 'Identifier' ? key.name : typeof key?.value === 'string' ? key.value : undefined;
+        } else if (key?.type === 'Literal' && typeof key.value === 'string') {
+          name = key.value;
+        } else if (key?.type === 'TemplateLiteral' && key.expressions?.length === 0) {
+          name = key.quasis?.[0]?.value.cooked ?? undefined;
+        } else {
+          report(node, 'Computed destructuring from Math');
+          continue;
+        }
+        if (name !== undefined && INEXACT_MATH_MEMBERS.has(name)) {
+          report(node, `Destructuring Math.${name}`);
+        }
+      }
+    };
+    return {
+      MemberExpression(node) {
+        const prop = propName(node as unknown as N);
+        if (prop === undefined || !INEXACT_MATH_MEMBERS.has(prop)) return;
+        if (isMath((node as unknown as N).object)) report(node, `Math.${prop}`);
+      },
+      BinaryExpression(node) {
+        if (node.operator === '**') report(node, 'The ** operator');
+      },
+      AssignmentExpression(node) {
+        if (node.operator === '**=') report(node, 'The **= operator');
+        checkDestructure(node, node.left as unknown as N, node.right as unknown as N);
+      },
+      VariableDeclarator(node) {
+        checkDestructure(node, node.id as unknown as N, node.init as unknown as N | null);
+      },
+      AssignmentPattern(node) {
+        checkDestructure(node, node.left as unknown as N, node.right as unknown as N);
+      },
+    };
+  },
+};
+
+export const purityPlugin = {
+  rules: { 'no-impure': noImpureRule, 'exact-math': exactMathRule },
+};

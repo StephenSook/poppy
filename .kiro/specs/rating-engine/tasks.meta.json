@@ -1,0 +1,410 @@
+{
+  "pbtResults": {
+    "8. Write the property test for Property 3: Exact win share and boundary flag": {
+      "status": "passed",
+      "lastRunTimestamp": 1795550467750
+    },
+    "12. Write the property test for Property 1: Ordered validation and side-effect-free failure": {
+      "status": "passed",
+      "lastRunTimestamp": 1795551534943
+    },
+    "13. Write the property test for Property 2: Seed commitment checked before any record is read": {
+      "status": "passed",
+      "lastRunTimestamp": 1795551757977
+    },
+    "15. Write the property test for Property 5: Bounds and gate match an independent reference model": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552262117
+    },
+    "17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552873818
+    },
+    "19. Write the property test for Property 7: Order invariance": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553242359
+    },
+    "20. Write the property test for Property 8: Monotonicity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553402974
+    },
+    "21. Write the property test for Property 10: Workflow independence": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553603208
+    },
+    "23. Write the property test for Property 9: Same function, same bytes across entry points": {
+      "status": "passed",
+      "lastRunTimestamp": 1795554076323
+    }
+  },
+  "executionHistory": {
+    "1. Add the purity/exact-math rule": [
+      {
+        "executionId": "ba7adc96-ea31-412b-a922-fe173106b964",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795548558174
+      },
+      {
+        "executionId": "ba7adc96-ea31-412b-a922-fe173106b964",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795548642354
+      }
+    ],
+    "2. Add the rating error codes": [
+      {
+        "executionId": "b8caf1d6-bc7f-4cc6-bfd6-7e1f36e49915",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795548954688
+      },
+      {
+        "executionId": "d5b6ebb8-111a-4591-953a-ba5e0b5ece5b",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549168994
+      }
+    ],
+    "3. Add the rating types and constants": [
+      {
+        "executionId": "6a2a0bb8-15bf-4148-acb0-326c7637658c",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549271898
+      },
+      {
+        "executionId": "6a2a0bb8-15bf-4148-acb0-326c7637658c",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549344404
+      },
+      {
+        "executionId": "894fc71b-601d-4500-bdff-73738067c2fd",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549393708
+      },
+      {
+        "executionId": "894fc71b-601d-4500-bdff-73738067c2fd",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549449831
+      }
+    ],
+    "4. Validate the input, plan, ids, attempts, resample count, seed, commitment and hash type": [
+      {
+        "executionId": "8474c814-79ce-4dd1-9814-67c9cf82fb8d",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549530940
+      },
+      {
+        "executionId": "8474c814-79ce-4dd1-9814-67c9cf82fb8d",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549642259
+      }
+    ],
+    "5. Add the seed commitment check": [
+      {
+        "executionId": "43779e6d-5477-40be-b221-be79a3925c1e",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549815831
+      },
+      {
+        "executionId": "43779e6d-5477-40be-b221-be79a3925c1e",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549905302
+      }
+    ],
+    "6. Validate the Rating_Records": [
+      {
+        "executionId": "e9180889-d2b7-47ce-b2e7-68cea9115ed4",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549992460
+      },
+      {
+        "executionId": "e9180889-d2b7-47ce-b2e7-68cea9115ed4",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795550152757
+      }
+    ],
+    "7. Add scoring and the point win share with boundary flags": [
+      {
+        "executionId": "7ee2b6d8-c1e0-4ecd-b2ec-fdbd105b483e",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550242757
+      },
+      {
+        "executionId": "de4aa3a7-5fac-4f41-a2a6-fc5b0ec0468c",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795550385425
+      }
+    ],
+    "8. Write the property test for Property 3: Exact win share and boundary flag": [
+      {
+        "executionId": "c8abca07-b200-40cb-bf4a-a2662fa03081",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550418028
+      },
+      {
+        "executionId": "c8abca07-b200-40cb-bf4a-a2662fa03081",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550502880
+      }
+    ],
+    "9. Add the draw map and the resampling": [
+      {
+        "executionId": "a0f122a0-8228-4ded-8186-fc7e3d13dd20",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550624854
+      },
+      {
+        "executionId": "a0f122a0-8228-4ded-8186-fc7e3d13dd20",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550708076
+      }
+    ],
+    "10. Add the percentile and the gate": [
+      {
+        "executionId": "c7f39e51-c628-4c53-9a88-6b3e27c105fb",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550828510
+      },
+      {
+        "executionId": "c7f39e51-c628-4c53-9a88-6b3e27c105fb",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550903857
+      }
+    ],
+    "11. Assemble computeWith and computeRatingVerdict": [
+      {
+        "executionId": "29b779c3-59c7-4de9-88dd-c3e5e7fe66e7",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551185025
+      },
+      {
+        "executionId": "29b779c3-59c7-4de9-88dd-c3e5e7fe66e7",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551278352
+      }
+    ],
+    "12. Write the property test for Property 1: Ordered validation and side-effect-free failure": [
+      {
+        "executionId": "3c79eba7-18ac-48c6-a119-c5a1897cbe6a",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551393389
+      },
+      {
+        "executionId": "3c79eba7-18ac-48c6-a119-c5a1897cbe6a",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551583393
+      }
+    ],
+    "13. Write the property test for Property 2: Seed commitment checked before any record is read": [
+      {
+        "executionId": "b0662254-f804-4df1-be0b-78e42e0a111f",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551691771
+      },
+      {
+        "executionId": "b0662254-f804-4df1-be0b-78e42e0a111f",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795551789882
+      }
+    ],
+    "14. Write the property test for Property 4: Resample draws depend only on seed, task count and resample count": [
+      {
+        "executionId": "0af004e9-4266-4723-82ca-841578cd8bc3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795551895057
+      },
+      {
+        "executionId": "0af004e9-4266-4723-82ca-841578cd8bc3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795551947273
+      }
+    ],
+    "15. Write the property test for Property 5: Bounds and gate match an independent reference model": [
+      {
+        "executionId": "ec473402-0efd-4beb-909b-1821ff6373c3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552220373
+      },
+      {
+        "executionId": "ec473402-0efd-4beb-909b-1821ff6373c3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552293401
+      }
+    ],
+    "16. Add the serializer and the parser": [
+      {
+        "executionId": "af1b5562-8dda-4365-a555-bbfeab9300a0",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552444744
+      },
+      {
+        "executionId": "af1b5562-8dda-4365-a555-bbfeab9300a0",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552602017
+      }
+    ],
+    "17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names": [
+      {
+        "executionId": "1dac020a-a6bc-4029-9d21-a1d1147f28ac",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552775472
+      },
+      {
+        "executionId": "1dac020a-a6bc-4029-9d21-a1d1147f28ac",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552902335
+      }
+    ],
+    "18. Add recomputeRatingVerdict and the rating barrel": [
+      {
+        "executionId": "93bebbe0-ad86-45d6-aacb-a2155d67a896",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552998625
+      },
+      {
+        "executionId": "93bebbe0-ad86-45d6-aacb-a2155d67a896",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795553095501
+      }
+    ],
+    "19. Write the property test for Property 7: Order invariance": [
+      {
+        "executionId": "ce1bb5d0-6d2f-48b1-ba55-9b9361f581ae",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553195694
+      },
+      {
+        "executionId": "ce1bb5d0-6d2f-48b1-ba55-9b9361f581ae",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553284199
+      }
+    ],
+    "20. Write the property test for Property 8: Monotonicity": [
+      {
+        "executionId": "ccf1ebf6-0f28-425f-a2f2-1af781cf57ba",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553367794
+      },
+      {
+        "executionId": "ccf1ebf6-0f28-425f-a2f2-1af781cf57ba",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553441046
+      }
+    ],
+    "21. Write the property test for Property 10: Workflow independence": [
+      {
+        "executionId": "64c16658-cd63-47b3-9d54-41a31bfb388e",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553564848
+      },
+      {
+        "executionId": "64c16658-cd63-47b3-9d54-41a31bfb388e",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553642664
+      }
+    ],
+    "22. Export the rating names from the entry points": [
+      {
+        "executionId": "eb9309ae-34ba-4b02-bd11-2dbe7b19ec8d",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553734124
+      },
+      {
+        "executionId": "71df8692-bc2c-43c3-b444-b55a97b0dcb4",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553947804
+      }
+    ],
+    "23. Write the property test for Property 9: Same function, same bytes across entry points": [
+      {
+        "executionId": "1b50b0d4-59b5-4650-bf23-27120beb08bd",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554042853
+      },
+      {
+        "executionId": "1b50b0d4-59b5-4650-bf23-27120beb08bd",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554107164
+      }
+    ],
+    "24. Add the module-graph test": [
+      {
+        "executionId": "7bc1e021-50e5-42d9-90fd-6ca25030f7cb",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554191511
+      },
+      {
+        "executionId": "7bc1e021-50e5-42d9-90fd-6ca25030f7cb",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554289786
+      }
+    ],
+    "25. Add the cross-runtime golden fixtures": [
+      {
+        "executionId": "994e17de-cbed-4e42-b139-9fc6f8c5c6a9",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554420024
+      },
+      {
+        "executionId": "994e17de-cbed-4e42-b139-9fc6f8c5c6a9",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554539130
+      }
+    ],
+    "26. Add the Node timing harness": [
+      {
+        "executionId": "ede34a23-7f9e-41da-952e-14680aeab1e7",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554647525
+      },
+      {
+        "executionId": "ede34a23-7f9e-41da-952e-14680aeab1e7",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554817392
+      }
+    ],
+    "27. Add the shared property-guard helpers and the rating guard": [
+      {
+        "executionId": "bd39a0bc-e375-4183-bc79-2cacec01b32c",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795554947878
+      },
+      {
+        "executionId": "bd39a0bc-e375-4183-bc79-2cacec01b32c",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555153202
+      },
+      {
+        "executionId": "64874b0c-7134-4c8e-bbd7-ffd07cbfad0f",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555247357
+      },
+      {
+        "executionId": "64874b0c-7134-4c8e-bbd7-ffd07cbfad0f",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555310761
+      }
+    ],
+    "28. Switch the arena-core property guard to the shared helpers": [
+      {
+        "executionId": "64c3993d-d3a5-4dbe-a740-1caa71a02617",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555424561
+      },
+      {
+        "executionId": "ec2546d5-1d4c-4126-979e-6040694420da",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555634345
+      }
+    ],
+    "29. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "fbc07c86-39e2-48cd-85dc-b725cf8d5bd6",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555747819
+      },
+      {
+        "executionId": "9025356d-7b37-481a-b5b9-77e851d379a7",
+        "chatSessionId": "sess_fcb915be-d83c-4b4b-95eb-93e1716d880f",
+        "timestamp": 1795555947965
+      }
+    ]
+  }
+}
