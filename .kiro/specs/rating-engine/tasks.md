@@ -62,7 +62,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add the hand-worked unit test of design.md: the scripted generator `0, 0, 0 | 0xFFFFFFFF, 1, 2, 2 | 3, 4, 5 | 2, 2, 1`, 13 calls, resample numerators `6, 1, 3, 1`, sorted `[1, 1, 3, 6]`. Add a test that `T = 1` rejects nothing and still makes one call per slot.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8_
 
-- [ ] 10. Add the percentile and the gate
+- [x] 10. Add the percentile and the gate
   - Add `src/rating/percentile.ts` with the Hyndman-Fan type 1 index: `k = ceil(bp x n / 10000)` in integers, 0-based index `k - 1`, and `rankFor` for the sorted numerators. Add `boundFor` returning a `WinShare` with its integer numerator, denominator and derived flag.
   - Add the gate `listed = 2 x lower.numerator > lower.denominator` from integers only.
   - Add unit tests of the `n = 1000` table: bp 250 gives index 24, 9750 gives 974, 125 gives 12, 9875 gives 987. Add tests for `n = 1` and `n = 4` (lower index 0, upper index 3) and for a gate exactly at one half (not listed) and just above (listed).

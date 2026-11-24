@@ -123,6 +123,18 @@
         "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
         "timestamp": 1795550708076
       }
+    ],
+    "10. Add the percentile and the gate": [
+      {
+        "executionId": "c7f39e51-c628-4c53-9a88-6b3e27c105fb",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550828510
+      },
+      {
+        "executionId": "c7f39e51-c628-4c53-9a88-6b3e27c105fb",
+        "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
+        "timestamp": 1795550903857
+      }
     ]
   }
 }
