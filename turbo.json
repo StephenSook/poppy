@@ -3,6 +3,7 @@
     "typecheck": {
       "dependsOn": ["^typecheck"]
     },
+    "lint": {},
     "test": {
       "dependsOn": ["^test"]
     }
