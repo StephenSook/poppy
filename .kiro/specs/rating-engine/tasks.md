@@ -195,10 +195,11 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add or keep fixture checks proving the guard still fails on a `numRuns` expression, on a value with `- 99` on the next line, on `it.skip`, on `it['skip']` and on `describe["only"]`.
   - _Requirements: 11.8_
 
-- [ ] 29. Final checkpoint - Ensure all tests pass
+- [x] 29. Final checkpoint - Ensure all tests pass
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test` and the text scan for the engine, each with no pipe on the exit path.
   - Confirm every rating test file has the synthetic label where it holds fixtures, the tag format `Feature: rating-engine, Property N` and `numRuns` of at least 100.
   - Make no commit unless something changed. Ask the user if questions arise.
+  - Note: the sealed-text scan (`scan:sealed`) did not run, because no sealed task file exists yet. The founders write the sealed tasks later. This check is not a pass.
   - _Requirements: 11.4, 11.5, 11.6, 11.7, 11.8, 11.9_
 
 ## Notes
