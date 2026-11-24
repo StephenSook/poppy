@@ -66,15 +66,17 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - _Requirements: 1.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
 - [ ] 12. Build the Pair_View and the private mapping
-  - Implement `buildPairView(outputs, generator)` returning `{ view, mapping }`, with opaque ids drawn from the generator and no field naming the Arm, creator, workflow id, workflow version, model, baseline or Side_Label in the view.
-  - The function takes the generator, not the seed.
+  - Implement `buildPairView(outputs, idSource)` returning `{ view, mapping }`. It draws `pairId`, `leftOutputId` and `rightOutputId` from the caller's `IdSource`, never from the Seeded_Generator, and the view has no field naming the Arm, creator, workflow id, workflow version, model, baseline or Side_Label.
+  - The function takes no seed and no generator.
+  - Check that ids are unique within a round, and reject an id that repeats.
   - Add `serializePairView` and `parsePairView`.
-  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5_
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 13.1_
 
 - [ ] 13. Write the property test for Property 1: blinding
   - For any round and any seed, no voter-facing view contains an arm, creator, workflow, model, baseline or side label, in any field or value.
   - Inputs that differ only in those fields give views identical except for outputs and opaque ids.
   - The seed is absent from the serialized view and from every browser-bound value for a counted round, in decimal, hex and base64 forms. A practice pair uses a practice seed that differs from every counted-round seed.
+  - The ids are independent of the generator: the same seed with different id sources gives the same placement and different ids, and the same id source output with different seeds gives the same ids. Every id in a view is a value the test's id source returned, and none equals or encodes any generator output.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.7, 13.1, 13.2, 13.3, 13.4_
 
 - [ ] 14. Write the property test for Property 9: pair view round trip
