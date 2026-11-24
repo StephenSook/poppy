@@ -307,7 +307,7 @@ All `GET`, no token, no idempotency. The slice holds ten public routes: P1, P2, 
 | P8 | `GET /v1/verdicts` | `VerdictListResponse` (complete rounds only) | validation-error, not-found, rate-limited, internal-error | yes |
 | P9 | `GET /v1/rounds/{roundId}/verdict` | `VerdictResponse` | validation-error, not-found, rate-limited, internal-error | yes |
 | P10 | `GET /v1/exports/{releaseId}` | `ExportManifestResponse` | not-found, validation-error, rate-limited, internal-error | yes |
-| P11 | `GET /v1/exports/{releaseId}/{fileName}` | file bytes, allowlisted names only | not-found, validation-error, rate-limited, internal-error | yes |
+| P11 | `GET /v1/exports/{releaseId}/{fileName}` | file bytes, allowlisted names only, served verbatim: `manifest.json` is `application/json` with an open object schema (`ExportManifestFile`), the six `.csv` files are `text/csv` | not-found, validation-error, rate-limited, internal-error | yes |
 | P12 | `GET /v1/task-sets/{taskSetId}/commitments` | `TaskCommitmentsResponse` | validation-error, not-found, rate-limited, internal-error | PLANNED |
 
 Query and path parameters are strict. An unknown query parameter is `validation-error`. Every route that declares a strict request part (params, query, headers or body) lists `validation-error`, including routes with an empty strict query.
@@ -378,7 +378,7 @@ export const TaskCommitmentsResponse = response({
 
 Public does not mean unblinded. P7, P9, P10 and P11 reveal nothing about an open round. P9 returns nothing unless the round is `complete`.
 
-Export files: P10 lists the files of one release and P11 serves one allowlisted name. The names are `manifest.json`, `rounds.csv`, `evaluations.csv`, `tasks.csv`, `seats.csv`, `ballots.csv` and `voters.csv`. Exports hold only what the database holds, so an empty database gives files with no data rows, and no export implies a seeded vote. The export files never contain sealed task text for a task set that is not retired. `tasks.csv` holds task ids and commitments, and a body only for a retired set. The column content of each file belongs to the export spec (open question). Verdict recompute does not depend on export files, because the verdict route carries the rating recompute data.
+Export files: P10 lists the files of one release and P11 serves one allowlisted name. The names are `manifest.json`, `rounds.csv`, `evaluations.csv`, `tasks.csv`, `seats.csv`, `ballots.csv` and `voters.csv`. Exports hold only what the database holds, so an empty database gives files with no data rows, and no export implies a seeded vote. The export files never contain sealed task text for a task set that is not retired. `tasks.csv` holds task ids and commitments, and a body only for a retired set. The column content of each file belongs to the export spec (open question). P11 declares each file by its real media type and serves the stored bytes verbatim: `manifest.json` is `application/json` with the open object schema `ExportManifestFile` (no member is invented, because the export spec owns them), and the six `.csv` files are `text/csv`. The server never re-serializes a file, so a client that hashes it reads the raw body bytes. Verdict recompute does not depend on export files, because the verdict route carries the rating recompute data.
 
 ### Verdict shape
 

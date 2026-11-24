@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { PROBLEMS } from '../problems.js';
+import { buildOpenApiDocument } from '../scripts/generate-openapi.js';
 import { VERDICT_ROUTE_IDS } from '../src/errors/to-problem.js';
 import {
   ArenaListResponse,
@@ -97,6 +99,41 @@ describe('route set', () => {
     const vq = getVerdicts.request?.query as unknown as { safeParse: (v: unknown) => { success: boolean } };
     expect(vq.safeParse({ limit: '5' }).success).toBe(true);
     expect(vq.safeParse({ limit: '5', extra: '1' }).success).toBe(false);
+  });
+});
+
+describe('P11 export file response in the published document', () => {
+  type Media = Record<string, { schema: { $ref?: string; type?: string } }>;
+  const doc = buildOpenApiDocument() as {
+    components: { schemas: Record<string, unknown> };
+    paths: Record<string, Record<string, { responses: Record<string, { content?: Media }> }>>;
+  };
+  const content = doc.paths['/v1/exports/{releaseId}/{fileName}']?.['get']?.responses['200']?.content ?? {};
+
+  const validatorFor = (schema: unknown): ((v: unknown) => boolean) => {
+    const text = JSON.stringify({ ...(schema as object), $defs: doc.components.schemas }).replaceAll(
+      '#/components/schemas/',
+      '#/$defs/',
+    );
+    const compiled = z.fromJSONSchema(JSON.parse(text) as Parameters<typeof z.fromJSONSchema>[0]);
+    return (value: unknown): boolean => compiled.safeParse(value).success;
+  };
+
+  it('declares text/csv and application/json, and no string schema for the JSON file', () => {
+    expect(Object.keys(content).sort()).toEqual(['application/json', 'text/csv']);
+    expect(content['application/json']?.schema.type).not.toBe('string');
+    expect(JSON.stringify(content['application/json'])).not.toContain('"type":"string"');
+    expect(content['text/csv']?.schema.type).toBe('string');
+  });
+
+  it('accepts a manifest-shaped JSON object and refuses a quoted string or an array', () => {
+    const valid = validatorFor(content['application/json']?.schema);
+    // Synthetic fixture. The real members belong to the export spec.
+    expect(valid({ releaseId: 'r1', files: [{ fileName: 'rounds.csv' }] })).toBe(true);
+    expect(valid({})).toBe(true);
+    expect(valid('{"releaseId":"r1"}')).toBe(false);
+    expect(valid([])).toBe(false);
+    expect(valid(null)).toBe(false);
   });
 });
 

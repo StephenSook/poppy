@@ -76,6 +76,11 @@
         "properties": {},
         "type": "object"
       },
+      "ExportManifestFile": {
+        "additionalProperties": {},
+        "properties": {},
+        "type": "object"
+      },
       "ExportManifestResponse": {
         "properties": {
           "files": {
@@ -1399,7 +1404,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/ExportManifestFile"
                 }
               },
               "text/csv": {
@@ -1408,7 +1413,7 @@
                 }
               }
             },
-            "description": "One export file",
+            "description": "One export file, served verbatim. manifest.json is a JSON object (application/json, shape owned by the export spec); the six .csv files are text/csv.",
             "headers": {
               "X-Request-Id": {
                 "required": true,

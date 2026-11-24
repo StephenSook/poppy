@@ -149,6 +149,14 @@ export const ExportManifestResponse = response({
 
 const RoundParams = request({ roundId: IdSchema });
 
+/**
+ * The manifest.json export file, served verbatim as a JSON object. Its members belong to the
+ * export spec (an open question), so none is invented here: the schema is an open object, which
+ * is how public responses stay additive. A client that must hash the file reads the raw body bytes
+ * and does not re-serialize the parsed value.
+ */
+export const ExportManifestFileSchema = z.looseObject({}).meta({ id: 'ExportManifestFile' });
+
 // ----------------------------------------------------------------- routes
 
 const json = <T extends z.ZodType>(schema: T) => ({ 'application/json': { schema } });
@@ -276,11 +284,12 @@ export const getExportFile = createRoute({
   request: { params: ExportParams, query: NoQuery },
   responses: {
     200: {
-      description: 'One export file',
+      description:
+        'One export file, served verbatim. manifest.json is a JSON object (application/json, shape owned by the export spec); the six .csv files are text/csv.',
       headers: RequestIdHeader,
       content: {
         'text/csv': { schema: z.string() },
-        'application/json': { schema: z.string() },
+        'application/json': { schema: ExportManifestFileSchema },
       },
     },
     ...problems(PUBLIC_PATHS.exportFile, ['not-found', 'validation-error', 'rate-limited', 'internal-error']),
