@@ -4,6 +4,7 @@ import {
   KEY_EXCEPTIONS,
   checkSchemaKeys,
   collectSchemaKeys,
+  declaredPathMatches,
   findForbiddenKeys,
 } from '../src/guards/forbidden-keys.js';
 import { PairViewSchema } from '../src/engine-aligned.js';
@@ -93,6 +94,25 @@ describe('checkSchemaKeys', () => {
   });
 });
 
+describe('declaredPathMatches', () => {
+  it('matches an array item path by segments, with one step per index', () => {
+    expect(declaredPathMatches('items[].id', ['items', 0, 'id'])).toBe(true);
+    expect(declaredPathMatches('items[].id', ['items', 7, 'id'])).toBe(true);
+    expect(declaredPathMatches('grid[][].v', ['grid', 1, 2, 'v'])).toBe(true);
+    expect(declaredPathMatches('[].id', [0, 'id'])).toBe(true);
+    expect(declaredPathMatches('pair.pairId', ['pair', 'pairId'])).toBe(true);
+  });
+
+  it('never matches a property name that holds a dot, a bracket or the array marker', () => {
+    expect(declaredPathMatches('pair.pairId', ['pair.pairId'])).toBe(false);
+    expect(declaredPathMatches('items[].id', ['items[]', 'id'])).toBe(false);
+    expect(declaredPathMatches('items[].id', ['items[0]', 'id'])).toBe(false);
+    expect(declaredPathMatches('items[].id', ['items', '0', 'id'])).toBe(false);
+    expect(declaredPathMatches('items[].id', ['items', 0, 0, 'id'])).toBe(false);
+    expect(declaredPathMatches('items[].id', ['items.0.id'])).toBe(false);
+  });
+});
+
 describe('findForbiddenKeys', () => {
   it('finds leaks at depth and returns paths only', () => {
     const secret = 'SENTINEL-VALUE-123';
@@ -119,6 +139,23 @@ describe('findForbiddenKeys', () => {
       'reveal.workflowOutputId',
     );
     expect(findForbiddenKeys(body)).toEqual(['reveal.workflowOutputId']);
+  });
+
+  it('reports a root key named "reveal.workflowOutputId", and the real nested path still passes', () => {
+    const opts = { schemaId: 'PracticeBallotResponse' };
+    const good = { requestId: 'r', recorded: true, reveal: { workflowOutputId: 'o' } };
+    expect(findForbiddenKeys(good, opts)).toEqual([]);
+    expect(findForbiddenKeys({ requestId: 'r', recorded: true, 'reveal.workflowOutputId': 'o' }, opts)).toEqual([
+      'reveal.workflowOutputId',
+    ]);
+    const dotted = z.strictObject({ requestId: z.string(), recorded: z.boolean(), 'reveal.workflowOutputId': z.string() });
+    expect(checkSchemaKeys(dotted, 'PracticeBallotResponse').offending).toEqual(['reveal.workflowOutputId']);
+    const nested = z.strictObject({
+      requestId: z.string(),
+      recorded: z.boolean(),
+      reveal: z.strictObject({ workflowOutputId: z.string() }),
+    });
+    expect(checkSchemaKeys(nested, 'PracticeBallotResponse').ok).toBe(true);
   });
 
   it('reports workflowOutputId at a wrong path in a practice response', () => {

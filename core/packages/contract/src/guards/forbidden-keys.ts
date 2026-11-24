@@ -34,7 +34,9 @@ export const KEY_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
 /**
  * Per-schema allowlists of exact dotted key paths from the response root. A key is allowed
  * only at the path listed, so "ballotToken" at the root does not allow "pair.ballotToken".
- * Every array item level is written as one "[]" marker, for example "items[].id". A schema id
+ * Every array item level is written as one "[]" marker, for example "items[].id". Each declared
+ * path is parsed once into segments, and a response path is compared segment by segment, so a
+ * property name that itself holds a "." or "[]" never matches a nested path. A schema id
  * with no entry here fails the check. Later route specs add entries as they declare schemas.
  */
 const PAIR_VIEW_PATHS = ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rightOutput'] as const;
@@ -90,21 +92,72 @@ type Json = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null;
 
+/** Diagnostic text only. Never compared against an allowlist. */
 const join = (base: string, key: string): string => (base === '' ? key : `${base}.${key}`);
 
-/** A live path with every array index replaced by the "[]" marker the allowlists use. */
-const normalizePath = (path: string): string => path.replace(/\[\d+\]/g, '[]');
+/**
+ * Paths are compared as arrays of segments, never as dotted strings. A key segment is the
+ * property name exactly as given, so a name holding ".", "[" or "[]" stays one segment and can
+ * never equal a nested declared path. Steps that are not property names are symbols, which no
+ * string key can equal: ITEM for an array item, DYNAMIC for a record or catchall value, and
+ * UNREACHABLE for a definition that no node references.
+ */
+const ITEM = Symbol('array item');
+const DYNAMIC = Symbol('dynamic key');
+const UNREACHABLE = Symbol('unreferenced definition');
+type Segment = string | typeof ITEM | typeof DYNAMIC | typeof UNREACHABLE;
+type SegmentPath = readonly Segment[];
 
 /**
- * True when the key matches a forbidden pattern and its exact path is not a documented
- * exception for the schema. The path uses "[]" for array items.
+ * Parse one declared dotted path (from this file's own constants) into segments. Each part is a
+ * property name followed by zero or more "[]" markers, for example "items[].id".
  */
-function isForbiddenKey(key: string, path: string, schemaId: string | undefined): boolean {
-  if (schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(path) === true) return false;
+function parseDeclaredPath(path: string): SegmentPath {
+  const out: Segment[] = [];
+  for (const part of path.split('.')) {
+    const m = /^(.*?)((?:\[\])*)$/.exec(part);
+    const name = m?.[1] ?? part;
+    if (name !== '') out.push(name);
+    for (let i = 0; i < (m?.[2]?.length ?? 0) / 2; i += 1) out.push(ITEM);
+  }
+  return out;
+}
+
+/** Each declared list is parsed into segments once and reused. */
+const parsedLists = new WeakMap<readonly string[], readonly SegmentPath[]>();
+function parsedList(list: readonly string[]): readonly SegmentPath[] {
+  let parsed = parsedLists.get(list);
+  if (parsed === undefined) {
+    parsed = list.map(parseDeclaredPath);
+    parsedLists.set(list, parsed);
+  }
+  return parsed;
+}
+
+const samePath = (a: SegmentPath, b: SegmentPath): boolean => a.length === b.length && a.every((s, i) => s === b[i]);
+
+/** True when the segment path equals one of the declared paths in the list. */
+const listHas = (list: readonly string[], segs: SegmentPath): boolean => parsedList(list).some((p) => samePath(p, segs));
+
+/**
+ * True when a live JSON path equals a declared dotted path. The live path is an array of property
+ * names (strings, taken as given) and array indexes (numbers, each one array item step).
+ */
+export function declaredPathMatches(declared: string, path: readonly (string | number)[]): boolean {
+  return samePath(parseDeclaredPath(declared), path.map((p) => (typeof p === 'number' ? ITEM : p)));
+}
+
+/**
+ * True when the key matches a forbidden pattern and its exact segment path is not a documented
+ * exception for the schema.
+ */
+function isForbiddenKey(key: string, segs: SegmentPath, schemaId: string | undefined): boolean {
+  const exceptions = schemaId === undefined ? undefined : KEY_EXCEPTIONS[schemaId];
+  if (exceptions !== undefined && listHas(exceptions, segs)) return false;
   return FORBIDDEN_KEY_PATTERNS.some((p) => p.test(key));
 }
 
-/** Walk a JSON Schema, calling visit(key, path) for every property name at every depth. */
+/** Walk a JSON Schema, calling visit(key, path, segs) for every property name at every depth. */
 interface WalkOptions {
   /** Called once for every schema node, with its path. */
   readonly visitNode?: (node: Json, path: string) => void;
@@ -112,11 +165,13 @@ interface WalkOptions {
   readonly unseenDefs?: boolean;
 }
 
-function walkJsonSchema(root: Json, visit: (key: string, path: string) => void, opts: WalkOptions = {}): void {
+type Visit = (key: string, path: string, segs: SegmentPath) => void;
+
+function walkJsonSchema(root: Json, visit: Visit, opts: WalkOptions = {}): void {
   const defs = isObject(root['$defs']) ? (root['$defs'] as Json) : {};
   const seenDefs = new Set<string>();
 
-  const walk = (node: unknown, path: string, stack: readonly string[]): void => {
+  const walk = (node: unknown, path: string, segs: SegmentPath, stack: readonly string[]): void => {
     if (!isObject(node)) return;
     opts.visitNode?.(node, path);
     const ref = node['$ref'];
@@ -125,43 +180,54 @@ function walkJsonSchema(root: Json, visit: (key: string, path: string) => void, 
       const name = m?.[1];
       if (name !== undefined && !stack.includes(name)) {
         seenDefs.add(name);
-        walk(defs[name], path, [...stack, name]);
+        walk(defs[name], path, segs, [...stack, name]);
       }
     }
     if (isObject(node['properties'])) {
       for (const [key, sub] of Object.entries(node['properties'])) {
         const p = join(path, key);
-        visit(key, p);
-        walk(sub, p, stack);
+        const s = [...segs, key];
+        visit(key, p, s);
+        walk(sub, p, s, stack);
       }
     }
     if (isObject(node['patternProperties'])) {
-      for (const sub of Object.values(node['patternProperties'])) walk(sub, `${path}{}`, stack);
+      for (const sub of Object.values(node['patternProperties'])) walk(sub, `${path}{}`, [...segs, DYNAMIC], stack);
     }
-    if (isObject(node['additionalProperties'])) walk(node['additionalProperties'], `${path}{}`, stack);
+    if (isObject(node['additionalProperties'])) {
+      walk(node['additionalProperties'], `${path}{}`, [...segs, DYNAMIC], stack);
+    }
     const items = node['items'];
-    if (Array.isArray(items)) items.forEach((s) => walk(s, `${path}[]`, stack));
-    else walk(items, `${path}[]`, stack);
+    if (Array.isArray(items)) items.forEach((s) => walk(s, `${path}[]`, [...segs, ITEM], stack));
+    else walk(items, `${path}[]`, [...segs, ITEM], stack);
     if (Array.isArray(node['prefixItems'])) {
-      for (const s of node['prefixItems']) walk(s, `${path}[]`, stack);
+      for (const s of node['prefixItems']) walk(s, `${path}[]`, [...segs, ITEM], stack);
     }
     for (const kw of ['anyOf', 'oneOf', 'allOf'] as const) {
       const branches = node[kw];
-      if (Array.isArray(branches)) for (const b of branches) walk(b, path, stack);
+      if (Array.isArray(branches)) for (const b of branches) walk(b, path, segs, stack);
     }
   };
 
-  walk(root, '', []);
+  walk(root, '', [], []);
   if (opts.unseenDefs === false) return;
   for (const [name, def] of Object.entries(defs)) {
-    if (!seenDefs.has(name)) walk(def, `$defs.${name}`, [name]);
+    if (!seenDefs.has(name)) walk(def, `$defs.${name}`, [UNREACHABLE, name], [name]);
   }
 }
 
-function schemaKeyPaths(schema: z.ZodType): Array<{ key: string; path: string }> {
+interface SchemaKeyPath {
+  readonly key: string;
+  /** Diagnostic text. */
+  readonly path: string;
+  /** The path compared against allowlists. */
+  readonly segs: SegmentPath;
+}
+
+function schemaKeyPaths(schema: z.ZodType): SchemaKeyPath[] {
   const json = z.toJSONSchema(schema, { io: 'output' }) as Json;
-  const found: Array<{ key: string; path: string }> = [];
-  walkJsonSchema(json, (key, path) => found.push({ key, path }));
+  const found: SchemaKeyPath[] = [];
+  walkJsonSchema(json, (key, path, segs) => found.push({ key, path, segs }));
   return found;
 }
 
@@ -186,8 +252,8 @@ export function checkSchemaKeys(schema: z.ZodType, schemaId: string): SchemaKeyR
   const offending = new Set<string>();
   const branchConfig = BRANCH_ALLOWLISTS[schemaId];
 
-  for (const { key, path } of schemaKeyPaths(schema)) {
-    if (isForbiddenKey(key, path, schemaId) || (branchConfig === undefined && !allow.includes(path))) offending.add(path);
+  for (const { key, path, segs } of schemaKeyPaths(schema)) {
+    if (isForbiddenKey(key, segs, schemaId) || (branchConfig === undefined && !listHas(allow, segs))) offending.add(path);
   }
   for (const path of openKeySetPaths(schema)) offending.add(path);
   if (branchConfig !== undefined) {
@@ -257,8 +323,8 @@ function branchViolations(schema: z.ZodType, schemaId: string, config: BranchAll
     }
     walkJsonSchema(
       { ...branch, $defs: json['$defs'] },
-      (key, path) => {
-        if (isForbiddenKey(key, path, schemaId) || !list.includes(path)) out.push(path);
+      (key, path, segs) => {
+        if (isForbiddenKey(key, segs, schemaId) || !listHas(list, segs)) out.push(path);
       },
       { unseenDefs: false },
     );
@@ -291,25 +357,26 @@ export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }):
   }
   const seen = new WeakSet<object>();
 
-  const walk = (node: unknown, path: string): void => {
+  // `path` is diagnostic text with real indexes; `segs` is what is compared, with ITEM per array step.
+  const walk = (node: unknown, path: string, segs: SegmentPath): void => {
     if (!isObject(node) || seen.has(node)) return;
     seen.add(node);
     if (Array.isArray(node)) {
-      node.forEach((item, i) => walk(item, `${path}[${i}]`));
+      node.forEach((item, i) => walk(item, `${path}[${i}]`, [...segs, ITEM]));
       return;
     }
     for (const [key, sub] of Object.entries(node)) {
       const p = join(path, key);
-      const exact = normalizePath(p);
+      const s = [...segs, key];
       // An excepted path must also be in the allowlist; the exception lifts only the pattern check.
-      if (isForbiddenKey(key, exact, schemaId) || (allow !== undefined && !allow.includes(exact))) {
+      if (isForbiddenKey(key, s, schemaId) || (allow !== undefined && !listHas(allow, s))) {
         out.push(p);
       }
-      walk(sub, p);
+      walk(sub, p, s);
     }
   };
 
-  walk(value, '');
+  walk(value, '', []);
   if (unknownBranch && branchConfig !== undefined && !out.includes(branchConfig.discriminator)) {
     out.push(branchConfig.discriminator);
   }

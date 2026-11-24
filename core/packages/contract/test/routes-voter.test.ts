@@ -271,6 +271,25 @@ describe('findForbiddenKeys on NextPairResponse branches', () => {
       findForbiddenKeys({ requestId: 'r', seat, castCount: 1 }, { schemaId: 'SeatProgressResponse' }),
     ).toEqual(['castCount']);
   });
+  it('reports a root key named "pair.pairId", and the real nested pair.pairId still passes', () => {
+    const good = { requestId: 'r', status: 'pair', pair, ballotToken: 't' };
+    expect(findForbiddenKeys(good, { schemaId: 'NextPairResponse' })).toEqual([]);
+    expect(findForbiddenKeys({ ...good, 'pair.pairId': 'p' }, { schemaId: 'NextPairResponse' })).toEqual(['pair.pairId']);
+    // A name holding a bracket or the array marker is one segment too.
+    expect(findForbiddenKeys({ ...good, 'pair[]': 'p', 'pair[0]': 'p' }, { schemaId: 'NextPairResponse' })).toEqual([
+      'pair[]',
+      'pair[0]',
+    ]);
+  });
+  it('reports a dotted root property name in a schema, at schema level', () => {
+    const dotted = z.discriminatedUnion('status', [
+      voterResponse({ status: z.literal('pair'), pair: PairViewSchema, ballotToken: z.string(), 'pair.pairId': z.string() }),
+      voterResponse({ status: z.literal('seat-done') }),
+    ]);
+    const report = checkSchemaKeys(dotted, 'NextPairResponse');
+    expect(report.ok).toBe(false);
+    expect(report.offending).toEqual(['pair.pairId']);
+  });
   it('matches array items by one marker', () => {
     const body = { requestId: 'r', recorded: true, items: [{ a: 1 }, { a: 2 }] };
     expect(findForbiddenKeys(body, { schemaId: 'BallotRecordedResponse' })).toEqual([
