@@ -87,7 +87,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 3.6, 10.3**
   - Suggested subject: `test(contract): property test for PairView engine match and round trip`.
 
-- [ ] 9. Add the forbidden-key guard
+- [x] 9. Add the forbidden-key guard
   - Files: `core/packages/contract/src/guards/forbidden-keys.ts`, `test/forbidden-keys.test.ts`.
   - `FORBIDDEN_KEY_PATTERNS` as in the design, per-schema allowlists, `KEY_EXCEPTIONS` (the key `workflowOutputId` for the schema id `PracticeBallotResponse` only), `collectSchemaKeys(schema)` (uses `z.toJSONSchema(schema, { io: 'output' })` and walks `properties`, `items`, `anyOf`, `oneOf`, `allOf`, `$ref` and `$defs`) and `findForbiddenKeys(value, opts)` (returns key paths only, never a value).
   - Also forbids `seatId` and `taskId` in blinded-class schemas and the tally keys `left`, `right`, `tie`, `workflowWins`, `baselineWins`, `total`, `perWorkflow`, `perTask`.
