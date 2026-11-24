@@ -4,7 +4,8 @@
  *   pnpm --filter @poppy/engine bench:node --date <YYYY-MM-DD>
  *
  * Passes performance.now and the --date argument to measure.ts, records Node.js and its V8
- * version, and writes docs/rating-engine/verify-timing.md. The date is never read from the clock.
+ * version, and writes docs/rating-engine/verify-timing.json and docs/rating-engine/verify-timing.md
+ * from the same entries. The date is never read from the clock.
  * Runs as plain Node with --experimental-transform-types; the resolve hook maps a missing
  * relative .js import to its .ts source, as golden-update.ts does.
  */
@@ -39,7 +40,7 @@ function readDate(argv: readonly string[]): string {
 }
 
 const date = readDate(process.argv.slice(2));
-const { measure, renderTimingDoc } = (await import('./measure.ts')) as typeof import('./measure.ts');
+const { measure, renderTimingDoc, renderTimingJson } = (await import('./measure.ts')) as typeof import('./measure.ts');
 
 const entries = measure(performance.now.bind(performance), date);
 const cpuList = cpus();
@@ -49,5 +50,8 @@ const info = {
 };
 
 const target = fileURLToPath(new URL('../../../../../docs/rating-engine/verify-timing.md', import.meta.url));
+const jsonTarget = fileURLToPath(new URL('../../../../../docs/rating-engine/verify-timing.json', import.meta.url));
+writeFileSync(jsonTarget, renderTimingJson(entries, info), 'utf8');
 writeFileSync(target, renderTimingDoc(entries, info), 'utf8');
+console.log(`wrote ${jsonTarget}`);
 console.log(`wrote ${target}`);
