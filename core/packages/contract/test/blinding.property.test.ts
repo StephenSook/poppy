@@ -14,6 +14,7 @@ import {
   SeatResponse,
   checkSchemaKeys,
   collectSchemaKeys,
+  collectSchemaPaths,
   findForbiddenKeys,
   problemSchema,
 } from '../src/index.js';
@@ -52,9 +53,11 @@ describe(title, () => {
       fc.property(fc.constantFrom(...VOTER_SCHEMAS), ([id, schema]) => {
         const allow = SCHEMA_ALLOWLISTS[id];
         expect(allow, id).toBeDefined();
+        for (const path of collectSchemaPaths(schema)) {
+          expect(allow?.includes(path), `${id}.${path} outside allowlist`).toBe(true);
+        }
         const keys = collectSchemaKeys(schema);
         for (const key of keys) {
-          expect(allow?.includes(key), `${id}.${key} outside allowlist`).toBe(true);
           expect(matchesForbidden(key), `${id}.${key} is forbidden`).toBe(false);
           expect(key, id).not.toBe('workflowOutputId');
         }
@@ -76,10 +79,15 @@ describe(title, () => {
   });
 
   it(`${title} (only PracticeBallotResponse may hold workflowOutputId)`, () => {
-    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['workflowOutputId'] });
+    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['reveal.workflowOutputId'] });
     expect(checkSchemaKeys(SYNTHETIC_PRACTICE, 'PracticeBallotResponse').ok).toBe(true);
     for (const [id, allow] of Object.entries(SCHEMA_ALLOWLISTS)) {
-      if (id !== 'PracticeBallotResponse') expect(allow, id).not.toContain('workflowOutputId');
+      if (id !== 'PracticeBallotResponse') {
+        expect(
+          allow.filter((p) => p.split('.').pop() === 'workflowOutputId'),
+          id,
+        ).toEqual([]);
+      }
     }
     fc.assert(
       fc.property(
@@ -161,8 +169,27 @@ describe(title, () => {
         const { value, path } = inject(tree, steps, key, '');
         expect(findForbiddenKeys(value)).toContain(path);
         const practice = findForbiddenKeys(value, { schemaId: 'PracticeBallotResponse' });
-        if (key === 'workflowOutputId') expect(practice).not.toContain(path);
+        // The exception holds only at its exact path. Anywhere else the key is reported.
+        const excepted = path.replace(/\[\d+\]/g, '[]') === 'reveal.workflowOutputId';
+        if (key === 'workflowOutputId' && excepted) expect(practice).not.toContain(path);
         else expect(practice).toContain(path);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it(`${title} (for PracticeBallotResponse, workflowOutputId is reported at every path but the excepted one)`, () => {
+    fc.assert(
+      fc.property(treeArb, stepsArb, (tree, steps) => {
+        // A valid practice body, plus a workflowOutputId injected under a sibling slot.
+        const r = inject(tree, steps, 'workflowOutputId', 'extra');
+        const body = { requestId: 'r', recorded: true, reveal: { workflowOutputId: 'o' }, extra: r.value };
+        const found = findForbiddenKeys(body, { schemaId: 'PracticeBallotResponse' });
+        expect(found).toContain(r.path);
+        expect(found).not.toContain('reveal.workflowOutputId');
+        expect(findForbiddenKeys({ requestId: 'r', recorded: true, reveal: { workflowOutputId: 'o' } }, {
+          schemaId: 'PracticeBallotResponse',
+        })).toEqual([]);
       }),
       { numRuns: NUM_RUNS },
     );

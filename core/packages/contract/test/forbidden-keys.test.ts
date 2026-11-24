@@ -80,7 +80,7 @@ describe('checkSchemaKeys', () => {
   });
 
   it('applies the workflowOutputId exception to PracticeBallotResponse only', () => {
-    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['workflowOutputId'] });
+    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['reveal.workflowOutputId'] });
     const practice = z.strictObject({
       requestId: z.string(),
       recorded: z.boolean(),
@@ -119,6 +119,18 @@ describe('findForbiddenKeys', () => {
       'reveal.workflowOutputId',
     );
     expect(findForbiddenKeys(body)).toEqual(['reveal.workflowOutputId']);
+  });
+
+  it('reports workflowOutputId at a wrong path in a practice response', () => {
+    const opts = { schemaId: 'PracticeBallotResponse' };
+    expect(
+      findForbiddenKeys({ requestId: 'r', recorded: true, workflowOutputId: 'o' }, opts),
+    ).toEqual(['workflowOutputId']);
+    expect(
+      findForbiddenKeys({ requestId: 'r', recorded: true, reveal: { workflowOutputId: 'o', inner: { workflowOutputId: 'o' } } }, opts),
+    ).toEqual(['reveal.inner', 'reveal.inner.workflowOutputId']);
+    const rootSchema = z.strictObject({ requestId: z.string(), recorded: z.boolean(), workflowOutputId: z.string() });
+    expect(checkSchemaKeys(rootSchema, 'PracticeBallotResponse').offending).toEqual(['workflowOutputId']);
   });
 
   it('enforces the allowlist when the schema id has one', () => {

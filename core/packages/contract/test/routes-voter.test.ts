@@ -249,6 +249,35 @@ describe('findForbiddenKeys on NextPairResponse branches', () => {
     ).toEqual([]);
     expect(findForbiddenKeys({ requestId: 'r', status: 'seat-done' }, { schemaId: 'NextPairResponse' })).toEqual([]);
   });
+  it('reports pair.ballotToken and accepts the root ballotToken', () => {
+    expect(
+      findForbiddenKeys(
+        { requestId: 'r', status: 'pair', pair: { ...pair, ballotToken: 'other-token' }, ballotToken: 't' },
+        { schemaId: 'NextPairResponse' },
+      ),
+    ).toEqual(['pair.ballotToken']);
+  });
+  it('reports a pair key placed at the root and a root key placed inside seat', () => {
+    expect(
+      findForbiddenKeys({ requestId: 'r', status: 'pair', pair, ballotToken: 't', pairId: 'p' }, { schemaId: 'NextPairResponse' }),
+    ).toEqual(['pairId']);
+    const seat = { status: 'open', castCount: 0, ballotCount: 0, deadlineAt: '2030-01-01T00:00:00Z' };
+    expect(findForbiddenKeys({ requestId: 'r', seat }, { schemaId: 'SeatResponse' })).toEqual([]);
+    expect(
+      findForbiddenKeys({ requestId: 'r', seat: { ...seat, requestId: 'x' } }, { schemaId: 'SeatResponse' }),
+    ).toEqual(['seat.requestId']);
+    expect(
+      findForbiddenKeys({ requestId: 'r', seat, castCount: 1 }, { schemaId: 'SeatProgressResponse' }),
+    ).toEqual(['castCount']);
+  });
+  it('matches array items by one marker', () => {
+    const body = { requestId: 'r', recorded: true, items: [{ a: 1 }, { a: 2 }] };
+    expect(findForbiddenKeys(body, { schemaId: 'BallotRecordedResponse' })).toEqual([
+      'items',
+      'items[0].a',
+      'items[1].a',
+    ]);
+  });
   it('fails closed on an unknown or missing discriminator', () => {
     expect(findForbiddenKeys({ requestId: 'r', status: 'waiting' }, { schemaId: 'NextPairResponse' })).toContain('status');
     expect(findForbiddenKeys({ requestId: 'r' }, { schemaId: 'NextPairResponse' })).toContain('status');

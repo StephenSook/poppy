@@ -22,39 +22,45 @@ export const FORBIDDEN_KEY_PATTERNS: readonly RegExp[] = [
   /^(left|right|tie|workflowWins|baselineWins|total|perWorkflow|perTask)$/,
 ];
 
-/** The single documented exception, keyed by schema id. PLANNED: the practice spec. */
+/**
+ * The single documented exception, keyed by schema id, as exact dotted key paths (array items
+ * as "[]"). A forbidden key is excepted only at the path listed, never by its name elsewhere.
+ * PLANNED: the practice spec, whose response holds the workflow's output id at reveal.workflowOutputId.
+ */
 export const KEY_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
-  PracticeBallotResponse: ['workflowOutputId'],
+  PracticeBallotResponse: ['reveal.workflowOutputId'],
 };
 
 /**
- * Per-schema allowlists: every key at every depth that the schema may hold. A schema id with
- * no entry here fails the check. Later route specs add entries as they declare schemas.
+ * Per-schema allowlists of exact dotted key paths from the response root. A key is allowed
+ * only at the path listed, so "ballotToken" at the root does not allow "pair.ballotToken".
+ * Every array item level is written as one "[]" marker, for example "items[].id". A schema id
+ * with no entry here fails the check. Later route specs add entries as they declare schemas.
  */
+const PAIR_VIEW_PATHS = ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rightOutput'] as const;
+const SEAT_PATHS = ['requestId', 'seat', 'seat.status', 'seat.castCount', 'seat.ballotCount', 'seat.deadlineAt'] as const;
+const NEXT_PAIR_PAIR_PATHS = [
+  'requestId',
+  'status',
+  'pair',
+  'ballotToken',
+  ...PAIR_VIEW_PATHS.map((k) => `pair.${k}`),
+] as const;
+
 export const SCHEMA_ALLOWLISTS: Readonly<Record<string, readonly string[]>> = {
-  PairView: ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rightOutput'],
-  NextPairResponse: [
-    'requestId',
-    'status',
-    'pair',
-    'ballotToken',
-    'pairId',
-    'leftOutputId',
-    'rightOutputId',
-    'leftOutput',
-    'rightOutput',
-  ],
+  PairView: PAIR_VIEW_PATHS,
+  NextPairResponse: NEXT_PAIR_PAIR_PATHS,
   BallotRecordedResponse: ['requestId', 'recorded'],
-  SeatResponse: ['requestId', 'seat', 'status', 'castCount', 'ballotCount', 'deadlineAt'],
-  SeatProgressResponse: ['requestId', 'seat', 'status', 'castCount', 'ballotCount', 'deadlineAt'],
+  SeatResponse: SEAT_PATHS,
+  SeatProgressResponse: SEAT_PATHS,
   RedeemResponse: ['requestId', 'sessionToken', 'expiresAt', 'role'],
   // PLANNED (practice spec): the one schema that may name the workflow's output.
-  PracticeBallotResponse: ['requestId', 'recorded', 'reveal', 'workflowOutputId'],
+  PracticeBallotResponse: ['requestId', 'recorded', 'reveal', 'reveal.workflowOutputId'],
 };
 
 /**
  * Per-branch allowlists for a discriminated union. The branch is chosen by the value of the
- * root discriminator key. Each list holds every key, at every depth, that the branch may hold.
+ * root discriminator key. Each list holds the exact key paths the branch may hold.
  * A schema id listed here is checked per branch, never against the flat union list alone.
  */
 export interface BranchAllowlist {
@@ -66,17 +72,7 @@ export const BRANCH_ALLOWLISTS: Readonly<Record<string, BranchAllowlist>> = {
   NextPairResponse: {
     discriminator: 'status',
     branches: {
-      pair: [
-        'requestId',
-        'status',
-        'pair',
-        'ballotToken',
-        'pairId',
-        'leftOutputId',
-        'rightOutputId',
-        'leftOutput',
-        'rightOutput',
-      ],
+      pair: NEXT_PAIR_PAIR_PATHS,
       'seat-done': ['requestId', 'status'],
     },
   },
@@ -96,8 +92,15 @@ const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null;
 
 const join = (base: string, key: string): string => (base === '' ? key : `${base}.${key}`);
 
-function isForbiddenKey(key: string, schemaId: string | undefined): boolean {
-  if (schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(key)) return false;
+/** A live path with every array index replaced by the "[]" marker the allowlists use. */
+const normalizePath = (path: string): string => path.replace(/\[\d+\]/g, '[]');
+
+/**
+ * True when the key matches a forbidden pattern and its exact path is not a documented
+ * exception for the schema. The path uses "[]" for array items.
+ */
+function isForbiddenKey(key: string, path: string, schemaId: string | undefined): boolean {
+  if (schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(path) === true) return false;
   return FORBIDDEN_KEY_PATTERNS.some((p) => p.test(key));
 }
 
@@ -162,6 +165,11 @@ function schemaKeyPaths(schema: z.ZodType): Array<{ key: string; path: string }>
   return found;
 }
 
+/** Every exact key path (array items as "[]") that appears in the schema's output JSON Schema. */
+export function collectSchemaPaths(schema: z.ZodType): Set<string> {
+  return new Set(schemaKeyPaths(schema).map((e) => e.path));
+}
+
 /** Every property name that appears at any depth in the schema's output JSON Schema. */
 export function collectSchemaKeys(schema: z.ZodType): Set<string> {
   return new Set(schemaKeyPaths(schema).map((e) => e.key));
@@ -179,7 +187,7 @@ export function checkSchemaKeys(schema: z.ZodType, schemaId: string): SchemaKeyR
   const branchConfig = BRANCH_ALLOWLISTS[schemaId];
 
   for (const { key, path } of schemaKeyPaths(schema)) {
-    if (isForbiddenKey(key, schemaId) || (branchConfig === undefined && !allow.includes(key))) offending.add(path);
+    if (isForbiddenKey(key, path, schemaId) || (branchConfig === undefined && !allow.includes(path))) offending.add(path);
   }
   for (const path of openKeySetPaths(schema)) offending.add(path);
   if (branchConfig !== undefined) {
@@ -250,7 +258,7 @@ function branchViolations(schema: z.ZodType, schemaId: string, config: BranchAll
     walkJsonSchema(
       { ...branch, $defs: json['$defs'] },
       (key, path) => {
-        if (isForbiddenKey(key, schemaId) || !list.includes(key)) out.push(path);
+        if (isForbiddenKey(key, path, schemaId) || !list.includes(path)) out.push(path);
       },
       { unseenDefs: false },
     );
@@ -292,8 +300,9 @@ export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }):
     }
     for (const [key, sub] of Object.entries(node)) {
       const p = join(path, key);
-      const excepted = schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(key) === true;
-      if (isForbiddenKey(key, schemaId) || (allow !== undefined && !excepted && !allow.includes(key))) {
+      const exact = normalizePath(p);
+      // An excepted path must also be in the allowlist; the exception lifts only the pattern check.
+      if (isForbiddenKey(key, exact, schemaId) || (allow !== undefined && !allow.includes(exact))) {
         out.push(p);
       }
       walk(sub, p);
