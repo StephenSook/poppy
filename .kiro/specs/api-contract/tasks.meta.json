@@ -3,6 +3,10 @@
     "7. Write the property test for Property 6: ballot request accepts exactly three fields": {
       "status": "passed",
       "lastRunTimestamp": 1795552556804
+    },
+    "8. Write the property test for Property 7: PairView matches the engine and round-trips": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552729472
     }
   },
   "executionHistory": {
@@ -98,6 +102,18 @@
         "executionId": "fe08be33-2f41-4905-a730-094f3209d45f",
         "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
         "timestamp": 1795552604572
+      }
+    ],
+    "8. Write the property test for Property 7: PairView matches the engine and round-trips": [
+      {
+        "executionId": "24ec115c-71d5-4936-9b45-ab6f01f9f0da",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552699900
+      },
+      {
+        "executionId": "24ec115c-71d5-4936-9b45-ab6f01f9f0da",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552761342
       }
     ]
   }

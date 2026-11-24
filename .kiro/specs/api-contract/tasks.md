@@ -78,7 +78,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 6.1, 10.3, 13.7**
   - Suggested subject: `test(contract): property test for the three-field ballot request`.
 
-- [ ] 8. Write the property test for Property 7: PairView matches the engine and round-trips
+- [x] 8. Write the property test for Property 7: PairView matches the engine and round-trips
   - File: `core/packages/contract/test/pairview.property.test.ts`.
   - First read the real signatures of `serializePairView` and `parsePairView` in `core/packages/engine/src/blinding.ts`, and use them as they are.
   - For any generated `PairView` with outputs of at most 262,144 characters: `PairViewSchema` accepts it, its key set equals the engine's, and `serializePairView` then `parsePairView` returns an equal value. A value with a sixth key is rejected. An output over the bound is rejected.
