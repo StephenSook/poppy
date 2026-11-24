@@ -273,6 +273,21 @@ describe('redactForCreator', () => {
         if (fine.ok) expect(fine.value).toEqual({ answer: 482914, ok: true });
       });
 
+      it('errors with redaction-incomplete when a kept boolean or null spells a body', () => {
+        const make = (body: string): TaskSet => ({
+          id: `set-${body}`,
+          commitments: [{ taskId: `task-${body}`, commitment: hash(body) }],
+          sealedBodies: [body],
+        });
+        expectError(redactForCreator(make('true'), { answer: true }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('false'), [false], hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('null'), { answer: null }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(make('null'), null, hash), 'redaction-incomplete');
+        const fine = redactForCreator(make('true'), { answer: false, none: null }, hash);
+        expect(fine.ok).toBe(true);
+        if (fine.ok) expect(fine.value).toEqual({ answer: false, none: null });
+      });
+
       it('never overwrites a field when a renamed key collides with an existing name', () => {
         const body = 'fare';
         const set: TaskSet = {
