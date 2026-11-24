@@ -41,6 +41,8 @@ These add to tech.md, product.md and evidence.md. They do not repeat them.
   - another voter's ballot token or seat id
   - any link from a pair to its workflow
 - A voter submits only pairId, ballotToken and choice.
+- One exception, for practice only: a practice response may show which output was the workflow's, but only for a practice pair from a retired task set, and only after that practice ballot is recorded.
+- Counted voters never get a per-ballot reveal.
 
 ## Held-out tasks
 - No route returns a task body of a task set that is not retired.
@@ -56,6 +58,7 @@ These add to tech.md, product.md and evidence.md. They do not repeat them.
 - POST routes that create work take an Idempotency-Key header.
 - The key is stored under a unique constraint.
 - A reused key with a different body is a 409 problem.
+- A ballot takes no Idempotency-Key header. Its ballotToken is the idempotency key.
 
 ## Numbers and public reads
 - Numbers on judged surfaces come from the database or the public export, through the API. Never from constants in the client.
