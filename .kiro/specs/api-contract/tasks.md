@@ -191,7 +191,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 10.9, 10.10, 12.7**
   - Suggested subject: `test(contract): property test for verdict schema gate`.
 
-- [ ] 20. Write the property test for Property 14: the guard finds every leak (contract level)
+- [x] 20. Write the property test for Property 14: the guard finds every leak (contract level)
   - File: `core/packages/contract/test/guard.property.test.ts`.
   - Contract-level part only: for any generated body with a forbidden key injected at any depth, `findForbiddenKeys` returns the path of every injected key, and the returned strings never contain a value.
   - The response replacement part (the API returns `internal-error` and sends none of the body) belongs to the `services/api` spec, because it needs middleware.
