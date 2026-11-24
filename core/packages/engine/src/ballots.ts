@@ -1,6 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
-import { isVerified, markVerified } from './restore.js';
+import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
+import { isVerified, markVerified } from './verified.js';
 import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
@@ -22,14 +23,58 @@ export interface RecordedBallot {
 export interface RoundState {
   readonly ballots: readonly RecordedBallot[];
   readonly seats: readonly SeatState[];
+  /**
+   * The Exclusion_Rules, fixed when the round was created and frozen with it (Requirements 7.1,
+   * 7.2). Absent when the round was created without a list, and then no exclusion is accepted.
+   */
+  readonly exclusionRules?: readonly ExclusionRule[];
+  /** One record per excluded seat, in order. Absent until a seat is excluded. */
+  readonly exclusions?: readonly ExclusionRecord[];
+  /**
+   * The Round_Deadline (Requirement 8.9), a finite number passed in when the round is created and
+   * stored with it. `advance` closes a round that is not complete at or after it.
+   */
+  readonly roundDeadline: number;
+  /** Set by `advance` when the Round_Deadline passed while the round was not complete. Final status `closed`. */
+  readonly closed?: true;
+  /** The one Verdict request of a complete round (Requirements 8.4, 8.6). Set by `requestVerdictInput`. */
+  readonly verdictRequest?: VerdictRequestRecord;
 }
 
 /**
- * A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. The
- * result is an engine-built state, so transitions accept it.
+ * The stored Verdict request: the `now` of the request and the Verdict input it returned. A later
+ * request returns this record and computes nothing new.
  */
-export function emptyRoundState(): RoundState {
-  return markVerified(Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]) }));
+export interface VerdictRequestRecord {
+  readonly requestedAt: number;
+  readonly input: { readonly ballots: readonly RecordedBallot[] };
+}
+
+/**
+ * Checks a Round_Deadline: a missing value is a ValidationError with details
+ * `{ field: 'roundDeadline', reason: 'missing' }`, and a value that is not a finite number one with
+ * reason `invalid`. Returns null for a finite number. Internal to the package.
+ */
+export function checkRoundDeadline(roundDeadline: unknown): { ok: false; error: EngineError } | null {
+  if (roundDeadline === undefined) return invalid('A roundDeadline is required.', 'roundDeadline', 'missing');
+  if (typeof roundDeadline !== 'number' || !Number.isFinite(roundDeadline)) {
+    return invalid('roundDeadline must be a finite number.', 'roundDeadline', 'invalid');
+  }
+  return null;
+}
+
+/**
+ * A round with no ballots and no seats and the given Round_Deadline. `createRoundState` seeds
+ * seats from a schedule. The deadline is checked with the same rules as in `createRoundState`.
+ * The result is an engine-built state, so transitions accept it.
+ */
+export function emptyRoundState(roundDeadline: number): Result<RoundState, EngineError> {
+  const badDeadline = checkRoundDeadline(roundDeadline);
+  if (badDeadline !== null) return badDeadline;
+  return {
+    ok: true,
+    value: markVerified(Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]), roundDeadline })),
+  };
 }
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];

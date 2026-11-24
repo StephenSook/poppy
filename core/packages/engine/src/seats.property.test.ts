@@ -12,6 +12,8 @@ import type { Ballot, EvidenceClass, RoundPlan } from './types.js';
 
 const NUM_RUNS = 100;
 const NOW = 1;
+/** A Round_Deadline far beyond every time these properties use, so the round never closes. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 
 const W_MAX = 4;
 const K_MAX = 4;
@@ -109,7 +111,7 @@ function buildRound(plan: RoundPlan, seed: string, workflowIds: string[], taskId
   if (!g.ok) throw new Error('expected a generator');
   const s = buildSchedule(plan, g.value);
   if (!s.ok) throw new Error('expected a schedule');
-  const r = createRoundState(plan, s.value, workflowIds, taskIds);
+  const r = createRoundState(plan, s.value, workflowIds, taskIds, ROUND_DEADLINE);
   if (!r.ok) throw new Error('expected a round state');
   return { plan, schedule: s.value, workflowIds, taskIds, initial: r.value };
 }
@@ -230,7 +232,7 @@ function applyOps(round: Round, ops: readonly Op[]): Applied {
   for (const op of ops) {
     n++;
     if (op.kind === 'request') {
-      const r = requestSeat(state, `who-${op.a % 6}`, NOW);
+      const r = requestSeat(state, `who-${op.a % 6}`, NOW, NOW + 1_000_000);
       if (r.ok) state = r.value.state;
       continue;
     }
@@ -334,7 +336,7 @@ describe('seat rules', () => {
         for (const w of who) {
           const identity = `who-${w}`;
           const snapshot = structuredClone(state);
-          const r = requestSeat(state, identity, NOW);
+          const r = requestSeat(state, identity, NOW, NOW + 1_000_000);
           if (!r.ok) {
             expect(r.error.code).toBe('SeatError');
             continue;
@@ -378,7 +380,7 @@ describe('seat rules', () => {
 
         let state = round.initial;
         round.initial.seats.forEach((_, i) => {
-          const r = requestSeat(state, `who-${i}`, NOW);
+          const r = requestSeat(state, `who-${i}`, NOW, NOW + 1_000_000);
           if (!r.ok) throw new Error('expected a seat');
           state = r.value.state;
         });
@@ -509,9 +511,10 @@ describe('seat rules', () => {
             ballots: taskIds.map((taskId, i) => ({ workflowIndex: 0, taskIndex: i, workflowId: 'w:a', taskId })),
             status: 'open',
             assignedAt: NOW,
+            seatDeadline: NOW + 1_000_000,
           };
           // Transitions accept only engine-produced or restored states.
-          const restored = restoreRoundState({ ballots: [], seats: [handSeat] });
+          const restored = restoreRoundState({ ballots: [], seats: [handSeat], roundDeadline: ROUND_DEADLINE });
           if (!restored.ok) throw new Error('expected a restored state');
           let state: RoundState = restored.value;
           const make = (token: string, taskId: string): Ballot => ({

@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { emptyRoundState, recordBallot } from './ballots.js';
+import { emptyRoundState as emptyRoundStateWith, recordBallot } from './ballots.js';
 import { translateRecordedBallot } from './index.js';
 import { armResultToChoice, translateChoice } from './translate.js';
-import type { Arm, Ballot, Choice, PrivateMapping } from './index.js';
+import type { Arm, Ballot, Choice, PrivateMapping, RoundState } from './index.js';
+
+/** An empty round whose Round_Deadline lies far beyond every time these tests use. */
+function emptyRoundState(): RoundState {
+  const r = emptyRoundStateWith(Number.MAX_SAFE_INTEGER);
+  if (!r.ok) throw new Error('setup failed');
+  return r.value;
+}
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {

@@ -3,6 +3,9 @@ import { recordBallot } from './ballots.js';
 import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, emptyRoundState, requestSeat } from './index.js';
 import type { RoundPlan, RoundState, SeatSchedule } from './index.js';
 
+/** A Round_Deadline far beyond every time these tests use, so no round closes. */
+const FAR_DEADLINE = Number.MAX_SAFE_INTEGER;
+
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     Object.values(value).forEach(deepFreeze);
@@ -24,13 +27,13 @@ function schedule(): SeatSchedule {
 }
 
 function seeded(): RoundState {
-  const state = createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS);
+  const state = createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS, FAR_DEADLINE);
   if (!state.ok) throw new Error('setup failed');
   return state.value;
 }
 
 function request(state: RoundState, id: string, now = 1) {
-  const r = requestSeat(state, id, now);
+  const r = requestSeat(state, id, now, 1_000_000);
   if (!r.ok) throw new Error('request failed');
   return r.value;
 }
@@ -45,11 +48,11 @@ describe('createRoundState', () => {
   });
 
   it('keeps emptyRoundState valid with no seats', () => {
-    expect(emptyRoundState()).toEqual({ ballots: [], seats: [] });
+    expect(emptyRoundState(FAR_DEADLINE)).toEqual({ ok: true, value: { ballots: [], seats: [], roundDeadline: FAR_DEADLINE } });
   });
 
   function rejects(plan: RoundPlan, s: SeatSchedule, reason: string): void {
-    const r = createRoundState(plan, s, WORKFLOW_IDS, TASK_IDS);
+    const r = createRoundState(plan, s, WORKFLOW_IDS, TASK_IDS, FAR_DEADLINE);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
@@ -110,7 +113,7 @@ describe('createRoundState', () => {
   });
 
   it('returns the PlanError of an invalid plan', () => {
-    const r = createRoundState({ ...PLAN, seats: 39 }, schedule(), WORKFLOW_IDS, TASK_IDS);
+    const r = createRoundState({ ...PLAN, seats: 39 }, schedule(), WORKFLOW_IDS, TASK_IDS, FAR_DEADLINE);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe('PlanError');
   });
@@ -130,7 +133,7 @@ describe('createRoundState', () => {
         { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 0 }] },
       ],
     };
-    const r = createRoundState(plan, bad, ['wf-0'], ['task-0', 'task-1']);
+    const r = createRoundState(plan, bad, ['wf-0'], ['task-0', 'task-1'], FAR_DEADLINE);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
@@ -142,7 +145,7 @@ describe('createRoundState', () => {
         { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }] },
       ],
     };
-    expect(createRoundState(plan, good, ['wf-0'], ['task-0', 'task-1']).ok).toBe(true);
+    expect(createRoundState(plan, good, ['wf-0'], ['task-0', 'task-1'], FAR_DEADLINE).ok).toBe(true);
   });
 
   it('rejects a seat that holds the same task for two workflows', () => {
@@ -160,7 +163,7 @@ describe('createRoundState', () => {
         { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }, { workflowIndex: 1, taskIndex: 1 }] },
       ],
     };
-    const r = createRoundState(plan, bad, ['wf-0', 'wf-1'], ['task-0', 'task-1']);
+    const r = createRoundState(plan, bad, ['wf-0', 'wf-1'], ['task-0', 'task-1'], FAR_DEADLINE);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
@@ -172,11 +175,11 @@ describe('createRoundState', () => {
         { seatIndex: 1, ballots: [{ workflowIndex: 0, taskIndex: 1 }, { workflowIndex: 1, taskIndex: 0 }] },
       ],
     };
-    expect(createRoundState(plan, good, ['wf-0', 'wf-1'], ['task-0', 'task-1']).ok).toBe(true);
+    expect(createRoundState(plan, good, ['wf-0', 'wf-1'], ['task-0', 'task-1'], FAR_DEADLINE).ok).toBe(true);
   });
 
   it('accepts the schedule that buildSchedule makes for the default plan', () => {
-    expect(createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS).ok).toBe(true);
+    expect(createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS, FAR_DEADLINE).ok).toBe(true);
   });
 });
 
@@ -212,14 +215,14 @@ describe('requestSeat', () => {
   it('returns a SeatError without the identity once every seat is held', () => {
     let state = seeded();
     for (let i = 0; i < 40; i++) state = request(state, `person-${i}`).state;
-    const r = requestSeat(state, 'secret-newcomer', 1);
+    const r = requestSeat(state, 'secret-newcomer', 1, 1_000_000);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('SeatError');
     expect(r.error.details).toEqual({ field: 'seat', reason: 'no-seat-available' });
     expect(JSON.stringify(r.error)).not.toContain('secret-newcomer');
     // A holder can still get their seat back when the round is full.
-    expect(requestSeat(state, 'person-3', 1).ok).toBe(true);
+    expect(requestSeat(state, 'person-3', 1, 1_000_000).ok).toBe(true);
   });
 
   it.each([
@@ -229,7 +232,7 @@ describe('requestSeat', () => {
     ['infinite now', 'person-a', Number.POSITIVE_INFINITY, 'now'],
     ['string now', 'person-a', '1' as unknown as number, 'now'],
   ])('rejects %s and names the field', (_name, id, now, field) => {
-    const r = requestSeat(seeded(), id, now);
+    const r = requestSeat(seeded(), id, now, 1_000_000);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');

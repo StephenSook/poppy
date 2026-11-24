@@ -56,7 +56,9 @@ const recordedCaseArb: fc.Arbitrary<RecordedCase> = fc
     { minLength: 1, maxLength: 12 },
   )
   .map((rows) => {
-    let state = emptyRoundState();
+    const start = emptyRoundState(Number.MAX_VALUE);
+    if (!start.ok) throw new Error('generator built an invalid round');
+    let state = start.value;
     const entries: RecordedCase['entries'] = [];
     rows.forEach((row, i) => {
       const ballot: Ballot = {

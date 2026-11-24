@@ -23,6 +23,10 @@
     "20. Write the property test for Property 7: seat rules": {
       "status": "passed",
       "lastRunTimestamp": 1795499574421
+    },
+    "26. Write the property test for Property 3: ballots and tally": {
+      "status": "passed",
+      "lastRunTimestamp": 1795503851658
     }
   },
   "executionHistory": {
@@ -529,6 +533,166 @@
         "executionId": "4579d6b0-986f-4829-bfe1-01b3fb51c2b5",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795499605814
+      }
+    ],
+    "21. Add the frozen Exclusion_Rules and the exclusion decision": [
+      {
+        "executionId": "ef98ed99-00cc-4633-976f-a44c74e1c824",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502403718
+      },
+      {
+        "executionId": "ef98ed99-00cc-4633-976f-a44c74e1c824",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502541075
+      }
+    ],
+    "22. Mark seats at Seat_Close": [
+      {
+        "executionId": "e320639d-0619-4a44-b059-4daa50dd285c",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502593907
+      },
+      {
+        "executionId": "e320639d-0619-4a44-b059-4daa50dd285c",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502691895
+      }
+    ],
+    "23. Release seats and create replacements": [
+      {
+        "executionId": "add5803d-988b-4827-93bf-bc94bef82e15",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502743490
+      },
+      {
+        "executionId": "add5803d-988b-4827-93bf-bc94bef82e15",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503078720
+      },
+      {
+        "executionId": "630155cc-7c0f-43af-b91b-199259d15cad",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503118037
+      },
+      {
+        "executionId": "630155cc-7c0f-43af-b91b-199259d15cad",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503294850
+      }
+    ],
+    "24. Filter the Verdict input by evidence class": [
+      {
+        "executionId": "6a42ea11-fd19-478b-b149-ca879fa51a19",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503352951
+      },
+      {
+        "executionId": "6a42ea11-fd19-478b-b149-ca879fa51a19",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503448250
+      }
+    ],
+    "25. Compute tallies from the full history": [
+      {
+        "executionId": "28326cfa-0cbd-4d72-ad55-c5009fd06749",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503493704
+      },
+      {
+        "executionId": "28326cfa-0cbd-4d72-ad55-c5009fd06749",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503602049
+      },
+      {
+        "executionId": "df2bf1e0-67e9-4360-a7f8-5a785e722b0d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503642920
+      },
+      {
+        "executionId": "df2bf1e0-67e9-4360-a7f8-5a785e722b0d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503671859
+      }
+    ],
+    "26. Write the property test for Property 3: ballots and tally": [
+      {
+        "executionId": "12ebe79b-b5e7-4774-80ae-da27fa431fc0",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503707361
+      },
+      {
+        "executionId": "12ebe79b-b5e7-4774-80ae-da27fa431fc0",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503876778
+      }
+    ],
+    "27. Write the property test for Property 5: practice isolation": [
+      {
+        "executionId": "9cd0af39-ca36-407e-bcaf-97df9c9ffac4",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503944185
+      },
+      {
+        "executionId": "9cd0af39-ca36-407e-bcaf-97df9c9ffac4",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795504093518
+      }
+    ],
+    "28. Derive the round status and close the round": [
+      {
+        "executionId": "c7679a38-df90-437f-a384-4143c691d54d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795504164159
+      },
+      {
+        "executionId": "c7679a38-df90-437f-a384-4143c691d54d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795504287427
+      },
+      {
+        "executionId": "902d6f66-cb34-43fa-80d2-ef3a2977cd9c",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795504332606
+      },
+      {
+        "executionId": "71c03135-2e51-46ea-924a-caf84c535fb0",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795504919881
+      }
+    ],
+    "29. Make a complete or closed round final": [
+      {
+        "executionId": "b809780b-ff8c-4772-bcc5-05861007e520",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529333507
+      },
+      {
+        "executionId": "b809780b-ff8c-4772-bcc5-05861007e520",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529502608
+      }
+    ],
+    "30. Add the Verdict gate": [
+      {
+        "executionId": "f09c1cf5-02b6-497b-9f4c-bc472d5356ce",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529604309
+      },
+      {
+        "executionId": "f09c1cf5-02b6-497b-9f4c-bc472d5356ce",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529697713
+      },
+      {
+        "executionId": "d486c891-78f3-4ae0-b4e2-96d6518e503d",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529767726
+      },
+      {
+        "executionId": "d486c891-78f3-4ae0-b4e2-96d6518e503d",
+        "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
+        "timestamp": 1795529819831
       }
     ]
   }

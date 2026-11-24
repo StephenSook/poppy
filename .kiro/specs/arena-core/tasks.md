@@ -113,7 +113,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Validates: Requirements 5.6, 5.7**
 
 - [x] 18. Request a seat
-  - Implement `requestSeat(state, studyIdentity, now)`: a second request by the same identity returns the existing seat, at most one seat per identity per round, and an error when no seat is available.
+  - Implement `requestSeat(state, studyIdentity, now, seatDeadline)`: the seat deadline is required and stored on the seat, a second request by the same identity returns the existing seat, at most one seat per identity per round, and an error when no seat is available.
   - Example tests for each case.
   - _Requirements: 4.1, 4.2, 4.8_
 
@@ -129,36 +129,36 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 7: Seat rules**
   - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7**
 
-- [ ] 21. Add the frozen Exclusion_Rules and the exclusion decision
+- [x] 21. Add the frozen Exclusion_Rules and the exclusion decision
   - Accept the rule list before the round starts and freeze it when the round starts.
   - Reject a reason that is not in the frozen list.
   - Evaluate each rule on inputs that hold no Choice and no Arm result. Exclude whole seats only, and record the seat id and the rule that applied.
   - Example tests for freezing, rejection and the record.
   - _Requirements: 7.1, 7.2, 7.3, 7.5, 7.7, 7.8_
 
-- [ ] 22. Mark seats at Seat_Close
+- [x] 22. Mark seats at Seat_Close
   - A seat reaches Seat_Close when all its ballots are cast or its Seat_Deadline passes. Decide its exclusion first, then mark it Filled_Seat only if it is not excluded and was filled before the deadline.
   - An excluded seat leaves all its ballots out of the Verdict input. Time comes in as an argument.
   - Example tests for the order of decision, a late seat and an excluded seat.
   - _Requirements: 4.9, 4.10, 4.11, 7.4, 7.9_
 
-- [ ] 23. Release seats and create replacements
+- [x] 23. Release seats and create replacements
   - Add the `advance(state, now)` sweep that releases a seat whose Seat_Deadline passed before all its ballots were cast. Release an excluded seat too.
   - Give a released seat's ballot schedule to exactly one Replacement_Seat with the same planned ballots. The caller supplies the new Study_Identity and Seat_Deadline.
   - Reject a Study_Identity that holds or held any seat in the round. Reject a ballot for a released seat. A released seat is never a Filled_Seat.
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.10_
 
-- [ ] 24. Filter the Verdict input by evidence class
+- [x] 24. Filter the Verdict input by evidence class
   - Build the Verdict input from Counted_Ballots in Filled_Seats only, leaving out judge and guest ballots and all ballots of released or excluded seats.
   - No judge or guest ballot changes a listing.
   - Example tests for each exclusion path.
   - _Requirements: 6.2, 6.3, 6.4, 12.9_
 
-- [ ] 25. Compute tallies from the full history
+- [x] 25. Compute tallies from the full history
   - Implement `tally(history, state)` with no running total, per workflow and per task, with the plain-model and workflow results separated.
   - _Requirements: 9.1, 9.2, 9.7_
 
-- [ ] 26. Write the property test for Property 3: ballots and tally
+- [x] 26. Write the property test for Property 3: ballots and tally
   - Recording any ballot twice gives the same state as recording it once.
   - The counted tally equals a recount from the full history, in any order, with or without duplicates.
   - Per workflow, left, right and tie counts sum to the Counted_Ballots from Filled_Seats.
@@ -166,25 +166,25 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 3: Ballots and tally**
   - **Validates: Requirements 5.3, 5.4, 9.1, 9.3, 9.4, 9.5, 9.6**
 
-- [ ] 27. Write the property test for Property 5: practice isolation
+- [x] 27. Write the property test for Property 5: practice isolation
   - Adding or removing any number of judge or guest ballots leaves the counted tally, the Verdict input and every listing unchanged.
   - Adding Counted_Ballots from a seat that is not a Filled_Seat leaves the Verdict input unchanged.
   - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6_
   - **Property 5: Practice isolation**
   - **Validates: Requirements 6.2, 6.3, 6.4, 6.5, 6.6**
 
-- [ ] 28. Derive the round status and close the round
+- [x] 28. Derive the round status and close the round
   - Implement `roundStatus(state, now)` returning `'open'`, `'complete'` or `'closed'`. It is `complete` when every Active_Seat is a Filled_Seat, and `open` while at least one is not and the Round_Deadline has not passed.
   - When the Round_Deadline passes and the round is not complete, it is `closed`. A round that completed earlier stays `complete`. Neither `open` nor `closed` is recorded as a loss.
   - The Round_Deadline is an argument, with no clock read. Extend `advance` to apply the close.
   - _Requirements: 8.1, 8.2, 8.3, 8.9, 8.10, 8.11, 8.13_
 
-- [ ] 29. Make a complete or closed round final
+- [x] 29. Make a complete or closed round final
   - After a round is `complete` or `closed`, reject any later exclusion, release, replacement or ballot that would change its status or Verdict input.
   - An exclusion on a complete round returns an error and changes no seat, no status and no verdict.
   - _Requirements: 7.10, 8.7, 8.14, 12.11_
 
-- [ ] 30. Add the Verdict gate
+- [x] 30. Add the Verdict gate
   - Implement `requestVerdictInput(state, now)`: exactly one request on a `complete` round returns the Verdict input and stores the request record. A later request returns that record and computes nothing new.
   - A request on an `open` or `closed` round returns a `VerdictGateError` carrying the status code, now or later.
   - _Requirements: 8.4, 8.5, 8.6, 8.8, 8.12_

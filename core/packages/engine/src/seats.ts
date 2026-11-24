@@ -1,9 +1,13 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
-import { recordBallot } from './ballots.js';
+import { checkRoundDeadline, recordBallot } from './ballots.js';
+import { finalRoundStatus } from './complete.js';
+import { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
+import type { ExclusionRule } from './exclusion.js';
 import type { RoundState } from './ballots.js';
+import { advance } from './release.js';
 import { MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
-import { checkFrozenState, markVerified } from './restore.js';
+import { markVerified } from './verified.js';
 import type { ScheduledBallot, SeatSchedule } from './schedule.js';
 import type { Ballot, Result, RoundPlan } from './types.js';
 
@@ -16,8 +20,8 @@ export interface SeatScheduleEntry extends Readonly<ScheduledBallot> {
 }
 
 /**
- * One seat of a round. Only the fields the seat-request task needs are here. The seat deadline,
- * `replacesSeatId` and every status change other than `open` belong to later tasks.
+ * One seat of a round. `seatDeadline` is set when the seat is assigned and is absent only on an
+ * unassigned seat. `replacesSeatId` is set only on a Replacement_Seat.
  */
 export interface SeatState {
   /** Server-side id, derived from the schedule index. It is not a voter-facing id. */
@@ -29,6 +33,13 @@ export interface SeatState {
   readonly status: SeatStatus;
   /** The `now` argument of the request that assigned the seat, or null while unassigned. */
   readonly assignedAt: number | null;
+  /**
+   * The Seat_Deadline, passed in by the caller when the seat is assigned and then fixed. Every
+   * assigned seat has one. `advance` and `closeSeat` use only this stored value.
+   */
+  readonly seatDeadline?: number;
+  /** The id of the Released_Seat whose schedule this Replacement_Seat took over. */
+  readonly replacesSeatId?: string;
 }
 
 /** The state after a seat request and the seat that the identity holds. */
@@ -186,6 +197,14 @@ function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string 
  * also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable. A bad list is
  * a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }` and never an id.
  *
+ * The required `roundDeadline` is the Round_Deadline (Requirement 8.9). It is stored in the
+ * state, and `advance` closes the round at or after it. A missing value is a ValidationError with
+ * details `{ field: 'roundDeadline', reason: 'missing' }`, and a value that is not a finite number
+ * one with reason `invalid`. It is checked after the plan and before everything else.
+ *
+ * The optional `exclusionRules` list is checked with `validateExclusionRules` and frozen into the
+ * state (Requirements 7.1, 7.2). A bad list is a ValidationError with field `exclusionRules...`.
+ *
  * The schedule and both id lists are read once, at entry, into one plain snapshot: each array
  * slot and each `seatIndex`, `ballots`, `workflowIndex` and `taskIndex` field is read exactly
  * once. Every check above runs on that snapshot, and the state is built from the same snapshot,
@@ -197,10 +216,22 @@ export function createRoundState(
   schedule: SeatSchedule,
   workflowIds: readonly string[],
   taskIds: readonly string[],
+  roundDeadline: number,
+  exclusionRules?: readonly ExclusionRule[],
 ): Result<RoundState, EngineError> {
   const validated = validatePlan(plan);
   if (!validated.ok) return validated;
   const p = validated.value;
+  const badDeadline = checkRoundDeadline(roundDeadline);
+  if (badDeadline !== null) return badDeadline;
+  // The rule list is fixed here, before the round starts, and frozen into the state
+  // (Requirements 7.1, 7.2). No later call can add, remove or change a rule.
+  let rules: readonly ExclusionRule[] | undefined;
+  if (exclusionRules !== undefined) {
+    const checked = validateExclusionRules(exclusionRules);
+    if (!checked.ok) return checked;
+    rules = checked.value;
+  }
 
   // One read of each caller value. Every check below and the built state use these snapshots,
   // so a getter cannot pass the checks with one value and build the state with another.
@@ -242,7 +273,12 @@ export function createRoundState(
       }),
     ),
   );
-  return { ok: true, value: markVerified(Object.freeze({ ballots: Object.freeze([]), seats })) };
+  const base = { ballots: Object.freeze([]), seats };
+  const withRules = rules === undefined ? base : { ...base, exclusionRules: rules };
+  return {
+    ok: true,
+    value: markVerified(Object.freeze({ ...withRules, roundDeadline })),
+  };
 }
 
 /**
@@ -258,26 +294,41 @@ export function createRoundState(
  *   names the field and never the value.
  *
  * The input state is never changed. The new seat, the seats array and the new state are frozen.
- * No clock is read, and no seat deadline is set here. The state must come from the engine or from
+ * No clock is read. The required `seatDeadline` is the Seat_Deadline of a newly assigned seat and
+ * is stored on it. A missing value is a ValidationError with details `{ field: 'seatDeadline',
+ * reason: 'missing' }`, and a value that is not a finite number one with reason `invalid`. It is
+ * checked after the identity and before the seat lookup, so it is required on a repeat request
+ * too, but a repeat request by the holder ignores its value and returns the held seat
+ * unchanged. The state must come from the engine or from
  * `restoreRoundState`; any other state, even a deeply frozen one, is a ValidationError with
- * details `{ field: 'state', reason: 'state-not-frozen' }`, checked first.
+ * details `{ field: 'state', reason: 'state-not-frozen' }`, checked first. `advance(state, now)`
+ * runs first, so every later step works on its result and the returned state includes any
+ * release it made. An identity that holds a seat gets it back as it stands after that sweep.
  */
 export function requestSeat(
-  state: RoundState,
+  input: RoundState,
   studyIdentity: string,
   now: number,
+  seatDeadline: number,
 ): Result<SeatRequestResult, EngineError> {
-  const notFrozen = checkFrozenState(state);
-  if (notFrozen !== null) return notFrozen;
+  // advance runs first (state-not-frozen, then a non-finite now), and the rest works on its result.
+  const advanced = advance(input, now);
+  if (!advanced.ok) return advanced;
+  const state = advanced.value;
   if (typeof studyIdentity !== 'string' || studyIdentity.length === 0) {
     return invalid('studyIdentity must be a non-empty string.', 'studyIdentity', 'invalid');
   }
-  if (typeof now !== 'number' || !Number.isFinite(now)) {
-    return invalid('now must be a finite number.', 'now', 'invalid');
+  if (seatDeadline === undefined) return invalid('seatDeadline is required.', 'seatDeadline', 'missing');
+  if (typeof seatDeadline !== 'number' || !Number.isFinite(seatDeadline)) {
+    return invalid('seatDeadline must be a finite number.', 'seatDeadline', 'invalid');
   }
 
   const held = state.seats.find((s) => s.studyIdentity === studyIdentity);
   if (held !== undefined) return { ok: true, value: { state, seat: held } };
+
+  // Requirements 8.14, 12.11: a complete or closed round assigns no new seat.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
 
   const index = state.seats.findIndex((s) => s.studyIdentity === null && s.status === 'open');
   if (index < 0) {
@@ -290,13 +341,17 @@ export function requestSeat(
     };
   }
   const free = state.seats[index] as SeatState;
-  const seat: SeatState = Object.freeze({ ...free, studyIdentity, assignedAt: now });
+  const seat: SeatState = Object.freeze({ ...free, studyIdentity, assignedAt: now, seatDeadline });
   const seats = Object.freeze(state.seats.map((s, i) => (i === index ? seat : s)));
   return { ok: true, value: { state: markVerified(Object.freeze({ ...state, seats })), seat } };
 }
 
 function seatError(message: string, field: string, reason: string): { ok: false; error: EngineError } {
   return { ok: false, error: engineError('SeatError', message, { field, reason }) };
+}
+
+function roundFinal(final: 'complete' | 'closed'): { ok: false; error: EngineError } {
+  return seatError('The round is final.', 'round', final === 'complete' ? 'round-complete' : 'round-closed');
 }
 
 /**
@@ -334,15 +389,18 @@ function seatError(message: string, field: string, reason: string): { ok: false;
  *
  * The state must come from the engine or from `restoreRoundState`. Any other state, even a
  * deeply frozen one, is a ValidationError with details `{ field: 'state', reason:
- * 'state-not-frozen' }`, checked before the ballot is read.
+ * 'state-not-frozen' }`, checked before the ballot is read. `advance(state, now)` runs next, so a
+ * counted ballot recorded at or after its seat's stored deadline finds the seat released and is
+ * rejected with `seat-not-open`. The returned state includes any release it made.
  */
 export function recordSeatBallot(
-  state: RoundState,
+  input: RoundState,
   ballot: Ballot,
   now: number,
 ): Result<RoundState, EngineError> {
-  const notFrozen = checkFrozenState(state);
-  if (notFrozen !== null) return notFrozen;
+  const advanced = advance(input, now);
+  if (!advanced.ok) return advanced;
+  const state = advanced.value;
   if (typeof ballot !== 'object' || ballot === null) return recordBallot(state, ballot, now);
   const snapshot: Ballot = {
     ballotToken: ballot.ballotToken,
@@ -369,6 +427,12 @@ function recordSnapshot(state: RoundState, ballot: Ballot, now: number): Result<
   if (seat.studyIdentity === null) return seatError('The seat is not assigned.', 'seat', 'seat-not-assigned');
   if (seat.status !== 'open') return seatError('The seat is not open.', 'seat', 'seat-not-open');
 
+  // Requirements 8.7, 8.14: a counted ballot can reach the Verdict input, so a complete or closed
+  // round refuses it. Checked after the seat checks, so a ballot for a filled, excluded or
+  // released seat keeps its own reason, and before the schedule rules.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
+
   const inSeat = state.ballots.filter(
     (r) => r.ballot.seatId === ballot.seatId && r.ballot.evidenceClass === 'counted',
   );
@@ -388,4 +452,97 @@ function recordSnapshot(state: RoundState, ballot: Ballot, now: number): Result<
     return seatError('The ballot is not in the seat schedule.', 'schedule', 'not-in-seat-schedule');
   }
   return recorded;
+}
+
+/**
+ * What happened to a seat at Seat_Close.
+ * - `filled`: all ballots cast before the deadline and not excluded. Status is now `filled`.
+ * - `excluded`: an Exclusion_Rule applied. Status is now `excluded`.
+ * - `not-filled`: the last ballot was cast at or after the deadline. The seat is not a Filled_Seat
+ *   and its status is unchanged.
+ * - `released`: the seat was open, but `advance` released it first because its deadline passed
+ *   before all its ballots were cast in time. It is not a Filled_Seat. Status is now `released`.
+ * - `already-closed`: the seat was not open. The state is returned unchanged.
+ */
+export type SeatCloseOutcome = 'filled' | 'excluded' | 'not-filled' | 'released' | 'already-closed';
+
+export interface SeatCloseResult {
+  readonly state: RoundState;
+  readonly outcome: SeatCloseOutcome;
+}
+
+/**
+ * Closes one seat at Seat_Close (Requirements 4.9, 4.10, 4.11, 7.9).
+ *
+ * A seat is at Seat_Close when all its scheduled ballots are cast as counted ballots, or when
+ * `now >= seatDeadline`. Before that, a SeatError with reason `seat-not-closed`. `now` must be a
+ * finite number and is an argument, so no clock is read.
+ *
+ * `advance(state, now)` runs first and the rest works on its result. The deadline used is only
+ * the seat's stored `seatDeadline`, fixed when the seat was assigned. No caller can pass another,
+ * so a late ballot cannot be made timely by a later call. A seat that `advance` released for
+ * lateness is reported with outcome `released`, never `filled`.
+ *
+ * The exclusion is decided first, with `decideSeatExclusion`. When a rule applies the seat is
+ * excluded with `excludeSeat` and is never filled, whatever its timing. Only then is the seat
+ * marked `filled`, and only when all its ballots are cast and the last one was recorded before
+ * the deadline. A seat that closes late stays as it was.
+ *
+ * An excluded seat has status `excluded`, so none of its ballots belong to a Filled_Seat and
+ * none reach the Verdict input (Requirement 7.4). Its ballots are not changed or removed.
+ *
+ * Errors, each a SeatError with `{ field: 'seat', reason }`: `seat-not-found`,
+ * `seat-not-assigned`. A seat that is not `open` returns the state with `already-closed`.
+ * The input state is never changed.
+ */
+export function closeSeat(
+  input: RoundState,
+  seatId: string,
+  now: number,
+): Result<SeatCloseResult, EngineError> {
+  const advanced = advance(input, now);
+  if (!advanced.ok) return advanced;
+  const state = advanced.value;
+  const seat = state.seats.find((s) => s.seatId === seatId);
+  if (seat === undefined) return seatError('The seat does not exist.', 'seat', 'seat-not-found');
+  if (seat.studyIdentity === null) return seatError('The seat is not assigned.', 'seat', 'seat-not-assigned');
+  if (seat.status !== 'open') {
+    const wasOpen = input.seats.find((s) => s.seatId === seatId)?.status === 'open';
+    const outcome = wasOpen && seat.status === 'released' ? 'released' : 'already-closed';
+    return { ok: true, value: { state, outcome } };
+  }
+  // Every assigned seat of an engine or restored state has a stored deadline; this guards the type.
+  const deadline = seat.seatDeadline;
+  if (deadline === undefined) return invalid('The seat has no stored deadline.', 'seatDeadline', 'missing');
+
+  // Requirements 8.14, 12.11: closing an open seat could fill it and change the Verdict input.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
+
+  const counted = state.ballots.filter(
+    (r) => r.ballot.seatId === seatId && r.ballot.evidenceClass === 'counted',
+  );
+  const allCast = counted.length >= seat.ballots.length;
+  if (!allCast && now < deadline) {
+    return seatError('The seat has not reached Seat_Close.', 'seat', 'seat-not-closed');
+  }
+
+  // Requirement 7.9: the exclusion is decided before the seat can be marked filled.
+  const decided = decideSeatExclusion(state, seatId);
+  if (!decided.ok) return decided;
+  if (decided.value !== null) {
+    const excluded = excludeSeat(state, seatId, decided.value.id, now);
+    if (!excluded.ok) return excluded;
+    return { ok: true, value: { state: excluded.value, outcome: 'excluded' } };
+  }
+
+  const lastAt = counted.reduce((m, r) => Math.max(m, r.recordedAt), Number.NEGATIVE_INFINITY);
+  if (!allCast || lastAt >= deadline) return { ok: true, value: { state, outcome: 'not-filled' } };
+
+  const filled: SeatState = Object.freeze({ ...seat, status: 'filled' as const });
+  const seats = Object.freeze(state.seats.map((s) => (s.seatId === seatId ? filled : s)));
+  return {
+    ok: true,
+    value: { state: markVerified(Object.freeze({ ...state, seats })), outcome: 'filled' },
+  };
 }
