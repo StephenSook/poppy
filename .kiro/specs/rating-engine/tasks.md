@@ -166,7 +166,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 9: Same function, same bytes across entry points**
   - **Validates: Requirements 9.1, 9.2, 9.7**
 
-- [ ] 24. Add the module-graph test
+- [x] 24. Add the module-graph test
   - Add `src/rating/moduleGraph.test.ts`. Bundle the file `package.json` exports as `./browser` with esbuild (`bundle`, `platform: 'browser'`, `format: 'esm'`, `write: false`, `metafile: true`, `logLevel: 'silent'`), as `browserBundle.test.ts` does.
   - Normalise the `metafile.inputs` keys to forward slashes. Assert the rating modules are present, `src/random.ts` is present and imported only by `src/rating/compute.ts`, and none of `seeds.ts`, `sides.ts`, `tally.ts`, `translate.ts`, `heldout.ts`, `restore.ts`, `seats.ts` and `ballots.ts` is present.
   - _Requirements: 9.3, 9.6_
