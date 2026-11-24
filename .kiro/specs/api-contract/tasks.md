@@ -51,9 +51,9 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add problem registry and problemResponses`.
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 9.2_
 
-- [ ] 5. Write the property test for Property 4: problem registry consistent
+- [x] 5. Write the property test for Property 4: problem registry consistent
   - File: `core/packages/contract/test/problems.property.test.ts`.
-  - For all registry entries: type URIs are unique, status is 400 to 599, every name a route uses exists, each type is returned by a shipped route or is marked `reserved`, and a reserved entry has no shipped route. `insufficient-credits` and `budget-exhausted` are distinct and share status 402. Until routes exist (task 12), the shipped-route check reads the routes the registry records, and tasks 12 and 13 extend the same test through `problemResponses`.
+  - For all registry entries: type URIs are unique, status is 400 to 599, every name a route uses exists, each type is returned by a shipped route or is marked `reserved`, and a reserved entry has no shipped route. `insufficient-credits` and `budget-exhausted` are distinct and share status 402. Until routes exist (task 12), the shipped-route check reads the routes the registry records, and tasks 12 and 13 extend the same test through `problemResponses`. The unconditional shipped-route check is added in task 14.
   - Generate arbitrary name lists with `fast-check` to prove `problemResponses` accepts registered names only.
   - _Requirements: 7.2, 7.3, 7.4, 7.5, 7.6_
   - **Property 4: The problem registry is consistent**
@@ -143,6 +143,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - `registry.shippedGroups` lists the public and voter groups and nothing else. Each route is assigned exactly one caller class, and the registry records it. The practice, creator, buyer and webhook groups are not exported as shipped, and are labelled PLANNED in a comment.
   - `src/index.ts` exports the schemas, route values, registry, guard and `toProblem`, and nothing from the engine server entry.
   - Tests: the shipped set is exactly the ten public routes and five voter routes, every route path starts with `/v1`, every route has exactly one caller class, and no PLANNED route (P5, P12, practice, creator, buyer, webhook) is present.
+  - Add the unconditional Property 4 test "every non-reserved problem type is returned by at least one shipped route", run against the registry after the public and voter route groups are registered, with `numRuns` of at least 100. It fails if any used type has no route. It has no condition, no skip and no todo. It lives in `test/problems.property.test.ts`, the file of task 5 (the only edit to a task 5 file besides tasks 12 and 13).
   - Proves: the registry lists only routes that exist and ran.
   - Suggested subject: `feat(contract): add route registry and package index`.
   - _Requirements: 2.4, 2.5, 3.1, 4.1, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
