@@ -240,6 +240,32 @@ describe('serializePairView and parsePairView', () => {
     });
   });
 
+  it('rejects an empty id in each of the three id fields, naming the field only', () => {
+    const secret = `SECRET-${randomUUID()}`;
+    for (const field of ['pairId', 'leftOutputId', 'rightOutputId'] as const) {
+      const text = JSON.stringify({ ...view, leftOutput: secret, [field]: '' });
+      const r = parsePairView(text);
+      expect(r).toMatchObject({
+        ok: false,
+        error: { code: 'ValidationError', details: { field, reason: 'empty-id' } },
+      });
+      if (!r.ok) {
+        const shown = r.error.message + JSON.stringify(r.error.details);
+        expect(shown).not.toContain(secret);
+        expect(shown).not.toContain(text);
+        for (const v of [view.pairId, view.leftOutputId, view.rightOutputId]) {
+          expect(shown).not.toContain(`"${v}"`);
+        }
+        expect(r.error.details).toEqual({ field, reason: 'empty-id' });
+      }
+    }
+  });
+
+  it('still parses a view with empty leftOutput and rightOutput', () => {
+    const empty: PairView = { ...view, leftOutput: '', rightOutput: '' };
+    expect(parsePairView(serializePairView(empty))).toEqual({ ok: true, value: empty });
+  });
+
   it('rejects a field of the wrong type', () => {
     expect(parsePairView(JSON.stringify({ ...view, pairId: 5 }))).toMatchObject({
       ok: false,

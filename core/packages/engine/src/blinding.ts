@@ -141,8 +141,9 @@ const VIEW_KEYS = ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rig
 
 /**
  * Parses text written by serializePairView. Rejects invalid JSON, a non-object, a missing field,
- * a field of the wrong type and any extra field. The error never holds the input text or a
- * parser message.
+ * a field of the wrong type, any extra field, and an empty pairId, leftOutputId or rightOutputId
+ * (reason 'empty-id', the same length-0 test buildPairView applies). The two output texts may be
+ * empty. The error never holds the input text or a parser message.
  */
 export function parsePairView(text: string): Result<PairView, EngineError> {
   let raw: unknown;
@@ -166,6 +167,12 @@ export function parsePairView(text: string): Result<PairView, EngineError> {
     }
     if (typeof record[key] !== 'string') {
       return invalid('pair view field has the wrong type', { field: key, reason: 'wrong-type' });
+    }
+  }
+  // Same definition as buildPairView: empty means length 0. A whitespace-only id is not empty.
+  for (const key of ID_FIELDS) {
+    if ((record[key] as string).length === 0) {
+      return invalid('pair view id must not be empty', { field: key, reason: 'empty-id' });
     }
   }
   return {

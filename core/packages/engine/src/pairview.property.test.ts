@@ -10,9 +10,8 @@ const VIEW_KEYS = ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rig
 // ---------------------------------------------------------------------------------------------
 // Generated inputs
 //
-// Finding: parsePairView accepts an empty string in every field (it only checks the type), and
-// buildPairView rejects empty ids from the id source. So the PairView arbitrary includes empty
-// strings in all five fields, and the built-view arbitrary uses non-empty ids and any output text.
+// parsePairView and buildPairView both reject an empty id (length 0). So the PairView arbitrary
+// uses non-empty ids and any output text, empty included, and the built-view arbitrary does too.
 // ---------------------------------------------------------------------------------------------
 
 const MAX_LEN = 300;
@@ -58,13 +57,18 @@ const text: fc.Arbitrary<string> = fc.oneof(
   { arbitrary: fc.string({ unit: 'binary', minLength: 5_000, maxLength: LONG_LEN }), weight: 1 },
 );
 
+/** Non-empty by the same test as the parser and buildPairView: length greater than 0. */
+const idText: fc.Arbitrary<string> = text.filter((s) => s.length > 0);
+
 const pairViewArb: fc.Arbitrary<PairView> = fc.record({
-  pairId: text,
-  leftOutputId: text,
-  rightOutputId: text,
+  pairId: idText,
+  leftOutputId: idText,
+  rightOutputId: idText,
   leftOutput: text,
   rightOutput: text,
 });
+
+const ID_KEYS = ['pairId', 'leftOutputId', 'rightOutputId'] as const;
 
 /** Three distinct non-empty ids, handed out in order by an id source. */
 const idTriple: fc.Arbitrary<string[]> = fc.uniqueArray(
@@ -137,6 +141,22 @@ describe('pair view round trip', () => {
   it('Feature: arena-core, Property 9: serializing, parsing and serializing again gives the same text and a fixed key order', () => {
     // Validates: Requirement 1.6
     fc.assert(fc.property(pairViewArb, checkStable), { numRuns: NUM_RUNS });
+  });
+
+  // Feature: arena-core, Property 9
+  it('Feature: arena-core, Property 9: a view with one empty id field is rejected, naming that field', () => {
+    // Validates: Requirement 1.6
+    fc.assert(
+      fc.property(pairViewArb, fc.constantFrom(...ID_KEYS), (view, key) => {
+        const parsed = parsePairView(serializePairView({ ...view, [key]: '' }));
+        expect(parsed.ok).toBe(false);
+        if (!parsed.ok) {
+          expect(parsed.error.code).toBe('ValidationError');
+          expect(parsed.error.details).toEqual({ field: key, reason: 'empty-id' });
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
   });
 
   // Feature: arena-core, Property 9
