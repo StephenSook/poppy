@@ -230,7 +230,8 @@ describe('plan arithmetic and schedule', () => {
     fc.assert(
       fc.property(
         fc.record({
-          workflowsPerArena: pos,
+          // Within PLAN_SIZE_LIMITS (50): per-field limits now run before per-seat-cap.
+          workflowsPerArena: fc.integer({ min: 1, max: 50 }),
           tasksPerWorkflow: pos,
           countedBallotsPerTaskPerWorkflow: pos,
           seats: pos,
@@ -283,6 +284,7 @@ describe('plan arithmetic and schedule', () => {
       .filter(
         (p) =>
           p.tasksPerWorkflowPerSeat <= 4 &&
+          p.workflowsPerArena <= 50 &&
           p.workflowsPerArena * p.tasksPerWorkflowPerSeat <= p.tasksPerWorkflow &&
           failedByEquations(p).length > 0,
       );

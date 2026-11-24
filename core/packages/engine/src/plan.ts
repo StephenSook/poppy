@@ -56,8 +56,14 @@ function describeType(value: unknown): string {
 }
 
 /**
- * Applies the defaults, then checks every field is a positive integer, the per-seat cap,
- * distinct tasks per seat, and the three arithmetic checks. Returns the full plan or a PlanError.
+ * Applies the defaults, then runs the checks in this order. Each pre-check returns early.
+ *  1. positive-integer: every field is a positive safe integer.
+ *  2. plan-size, per field: each of the five size-limited fields is within its limit.
+ *  3. per-seat-cap: tasksPerWorkflowPerSeat is at most 4.
+ *  4. distinct-tasks-per-seat: workflowsPerArena x tasksPerWorkflowPerSeat <= tasksPerWorkflow.
+ *  5. plan-size, field 'totalBallots': both ballot totals are within the total limit.
+ *  6. The three arithmetic equations, all failures reported together.
+ * Returns the full plan or a PlanError.
  */
 export function validatePlan(partial: PartialRoundPlan = {}): Result<RoundPlan, EngineError> {
   const plan: Record<string, number> = {};
@@ -79,22 +85,6 @@ export function validatePlan(partial: PartialRoundPlan = {}): Result<RoundPlan, 
   }
   const p = plan as unknown as RoundPlan;
 
-  if (p.tasksPerWorkflowPerSeat > MAX_TASKS_PER_WORKFLOW_PER_SEAT) {
-    return {
-      ok: false,
-      error: engineError(
-        'PlanError',
-        `tasksPerWorkflowPerSeat ${p.tasksPerWorkflowPerSeat} is above the cap of ${MAX_TASKS_PER_WORKFLOW_PER_SEAT}`,
-        {
-          check: 'per-seat-cap',
-          field: 'tasksPerWorkflowPerSeat',
-          value: p.tasksPerWorkflowPerSeat,
-          cap: MAX_TASKS_PER_WORKFLOW_PER_SEAT,
-        },
-      ),
-    };
-  }
-
   for (const field of SIZE_LIMITED_FIELDS) {
     const limit = PLAN_SIZE_LIMITS[field];
     if (p[field] > limit) {
@@ -109,25 +99,18 @@ export function validatePlan(partial: PartialRoundPlan = {}): Result<RoundPlan, 
       };
     }
   }
-  const bigSeatsTotal = BigInt(p.seats) * BigInt(p.ballotsPerSeat);
-  const bigTasksTotal =
-    BigInt(p.workflowsPerArena) * BigInt(p.tasksPerWorkflow) * BigInt(p.countedBallotsPerTaskPerWorkflow);
-  const totalLimit = BigInt(PLAN_SIZE_LIMITS.totalBallots);
-  if (bigSeatsTotal > totalLimit || bigTasksTotal > totalLimit) {
-    const left = Number(bigSeatsTotal);
-    const right = Number(bigTasksTotal);
+
+  if (p.tasksPerWorkflowPerSeat > MAX_TASKS_PER_WORKFLOW_PER_SEAT) {
     return {
       ok: false,
       error: engineError(
         'PlanError',
-        `plan-size: totalBallots (seats x ballotsPerSeat = ${left}, workflowsPerArena x tasksPerWorkflow x countedBallotsPerTaskPerWorkflow = ${right}) is above the limit of ${PLAN_SIZE_LIMITS.totalBallots}`,
+        `tasksPerWorkflowPerSeat ${p.tasksPerWorkflowPerSeat} is above the cap of ${MAX_TASKS_PER_WORKFLOW_PER_SEAT}`,
         {
-          check: 'plan-size',
-          field: 'totalBallots',
-          limit: PLAN_SIZE_LIMITS.totalBallots,
-          value: Math.max(left, right),
-          left,
-          right,
+          check: 'per-seat-cap',
+          field: 'tasksPerWorkflowPerSeat',
+          value: p.tasksPerWorkflowPerSeat,
+          cap: MAX_TASKS_PER_WORKFLOW_PER_SEAT,
         },
       ),
     };
@@ -154,6 +137,30 @@ export function validatePlan(partial: PartialRoundPlan = {}): Result<RoundPlan, 
           product: distinctTasksNeeded,
           tasksPerWorkflow: p.tasksPerWorkflow,
           plan: { ...p },
+        },
+      ),
+    };
+  }
+
+  const bigSeatsTotal = BigInt(p.seats) * BigInt(p.ballotsPerSeat);
+  const bigTasksTotal =
+    BigInt(p.workflowsPerArena) * BigInt(p.tasksPerWorkflow) * BigInt(p.countedBallotsPerTaskPerWorkflow);
+  const totalLimit = BigInt(PLAN_SIZE_LIMITS.totalBallots);
+  if (bigSeatsTotal > totalLimit || bigTasksTotal > totalLimit) {
+    const left = Number(bigSeatsTotal);
+    const right = Number(bigTasksTotal);
+    return {
+      ok: false,
+      error: engineError(
+        'PlanError',
+        `plan-size: totalBallots (seats x ballotsPerSeat = ${left}, workflowsPerArena x tasksPerWorkflow x countedBallotsPerTaskPerWorkflow = ${right}) is above the limit of ${PLAN_SIZE_LIMITS.totalBallots}`,
+        {
+          check: 'plan-size',
+          field: 'totalBallots',
+          limit: PLAN_SIZE_LIMITS.totalBallots,
+          value: Math.max(left, right),
+          left,
+          right,
         },
       ),
     };

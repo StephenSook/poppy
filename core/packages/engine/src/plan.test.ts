@@ -242,6 +242,33 @@ describe('validatePlan size limits', () => {
   });
 });
 
+describe('validatePlan check order', () => {
+  it('reports distinct-tasks-per-seat, not plan-size, when the total is also too large', () => {
+    // Totals 15000 x 80 = 1,200,000 and 20 x 60 x 1000 = 1,200,000 exceed the limit,
+    // but 20 x 4 = 80 distinct tasks are needed from 60.
+    const e = fail({
+      workflowsPerArena: 20,
+      tasksPerWorkflow: 60,
+      countedBallotsPerTaskPerWorkflow: 1000,
+      seats: 15000,
+      ballotsPerSeat: 80,
+      tasksPerWorkflowPerSeat: 4,
+    });
+    expect(e.code).toBe('PlanError');
+    expect(e.details).toMatchObject({
+      check: 'distinct-tasks-per-seat',
+      product: 80,
+      tasksPerWorkflow: 60,
+    });
+  });
+
+  it('runs a per-field size limit before per-seat-cap', () => {
+    const e = fail({ seats: 100001, tasksPerWorkflowPerSeat: 5 });
+    expect(e.code).toBe('PlanError');
+    expect(e.details).toMatchObject({ check: 'plan-size', field: 'seats', limit: 100000, value: 100001 });
+  });
+});
+
 describe('validatePlan with a hostile field value', () => {
   it('describes an object by type without coercing it', () => {
     const input = { seats: { toString: null, valueOf: null } } as unknown as PartialRoundPlan;
