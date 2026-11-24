@@ -184,7 +184,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - An exclusion on a complete round returns an error and changes no seat, no status and no verdict.
   - _Requirements: 7.10, 8.7, 8.14, 12.11_
 
-- [ ] 30. Add the Verdict gate
+- [x] 30. Add the Verdict gate
   - Implement `requestVerdictInput(state, now)`: exactly one request on a `complete` round returns the Verdict input and stores the request record. A later request returns that record and computes nothing new.
   - A request on an `open` or `closed` round returns a `VerdictGateError` carrying the status code, now or later.
   - _Requirements: 8.4, 8.5, 8.6, 8.8, 8.12_

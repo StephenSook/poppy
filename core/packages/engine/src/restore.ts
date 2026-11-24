@@ -1,6 +1,8 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
-import type { RecordedBallot, RoundState } from './ballots.js';
+import type { RecordedBallot, RoundState, VerdictRequestRecord } from './ballots.js';
+import { isRoundComplete } from './complete.js';
+import { selectVerdictBallots } from './evidence.js';
 import { validateExclusionRules } from './exclusion.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import type { SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
@@ -117,6 +119,19 @@ function copyEntry(value: unknown): SeatScheduleEntry {
   });
 }
 
+function sameRecorded(a: RecordedBallot, b: RecordedBallot | undefined): boolean {
+  if (b === undefined || a.recordedAt !== b.recordedAt) return false;
+  return (
+    a.ballot.ballotToken === b.ballot.ballotToken &&
+    a.ballot.pairId === b.ballot.pairId &&
+    a.ballot.choice === b.ballot.choice &&
+    a.ballot.seatId === b.ballot.seatId &&
+    a.ballot.evidenceClass === b.ballot.evidenceClass &&
+    a.ballot.taskId === b.ballot.taskId &&
+    a.ballot.workflowId === b.ballot.workflowId
+  );
+}
+
 function copySeat(value: unknown): SeatState {
   const raw = object(value, 'seats');
   const read = (key: string): unknown => dataValue(raw, key, `seats.${key}`);
@@ -158,6 +173,11 @@ function copySeat(value: unknown): SeatState {
  * is refused with reason `missing-array-slot`. Two seats with the same seatId are refused with
  * details `{ field: 'seats.seatId', reason: 'duplicate-seat-id' }`.
  *
+ * A stored `verdictRequest` is accepted only for the restored state itself: the round must be
+ * complete and not closed, else `{ field: 'verdictRequest', reason: 'round-not-complete' }`, and
+ * its `input.ballots` must equal `selectVerdictBallots(state)` (same records, same order), else
+ * `{ field: 'verdictRequest.input', reason: 'input-mismatch' }` (Requirement 8.8).
+ *
  * The result is a deep copy that holds only the known fields, and every record and array in it
  * is frozen. The input is never kept or changed.
  *
@@ -178,6 +198,7 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
       exclusionRules?: readonly ExclusionRule[];
       exclusions?: readonly ExclusionRecord[];
       closed?: true;
+      verdictRequest?: VerdictRequestRecord;
     } = {};
     // The Round_Deadline is required, so a missing or non-finite value is refused.
     const roundDeadline = finiteNumber(dataValue(raw, 'roundDeadline', 'roundDeadline'), 'roundDeadline');
@@ -185,6 +206,21 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
     if (closedRaw !== undefined) {
       if (closedRaw !== true) throw new Invalid('closed', 'unknown');
       extra.closed = true;
+    }
+    const requestRaw = dataValue(raw, 'verdictRequest', 'verdictRequest');
+    if (requestRaw !== undefined) {
+      const rec = object(requestRaw, 'verdictRequest');
+      const requestedAt = finiteNumber(
+        dataValue(rec, 'requestedAt', 'verdictRequest.requestedAt'),
+        'verdictRequest.requestedAt',
+      );
+      const input = object(dataValue(rec, 'input', 'verdictRequest.input'), 'verdictRequest.input');
+      const inputBallots = copyArray(
+        dataValue(input, 'ballots', 'verdictRequest.input.ballots'),
+        'verdictRequest.input.ballots',
+        copyRecorded,
+      );
+      extra.verdictRequest = Object.freeze({ requestedAt, input: Object.freeze({ ballots: inputBallots }) });
     }
     if (rulesRaw !== undefined) {
       const checked = validateExclusionRules(copyArray(rulesRaw, 'exclusionRules', (r) => r));
@@ -202,7 +238,22 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
         });
       });
     }
-    return { ok: true, value: markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra })) };
+    const restored = markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra }));
+    if (extra.verdictRequest !== undefined) {
+      // A stored request must belong to this state: the round is complete and not closed, and
+      // its input is exactly the Counted_Ballots that the state selects (Requirement 8.8).
+      if (restored.closed === true || !isRoundComplete(restored)) {
+        throw new Invalid('verdictRequest', 'round-not-complete');
+      }
+      const selected = selectVerdictBallots(restored);
+      if (!selected.ok) throw new Invalid('verdictRequest.input', 'input-mismatch');
+      const stored = extra.verdictRequest.input.ballots;
+      const expected = selected.value.ballots;
+      if (stored.length !== expected.length || !stored.every((r, i) => sameRecorded(r, expected[i]))) {
+        throw new Invalid('verdictRequest.input', 'input-mismatch');
+      }
+    }
+    return { ok: true, value: restored };
   } catch (e) {
     if (!(e instanceof Invalid)) throw e;
     return {

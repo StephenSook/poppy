@@ -37,6 +37,17 @@ export interface RoundState {
   readonly roundDeadline: number;
   /** Set by `advance` when the Round_Deadline passed while the round was not complete. Final status `closed`. */
   readonly closed?: true;
+  /** The one Verdict request of a complete round (Requirements 8.4, 8.6). Set by `requestVerdictInput`. */
+  readonly verdictRequest?: VerdictRequestRecord;
+}
+
+/**
+ * The stored Verdict request: the `now` of the request and the Verdict input it returned. A later
+ * request returns this record and computes nothing new.
+ */
+export interface VerdictRequestRecord {
+  readonly requestedAt: number;
+  readonly input: { readonly ballots: readonly RecordedBallot[] };
 }
 
 /**
