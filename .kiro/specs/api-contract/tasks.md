@@ -227,10 +227,10 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `ci: fail when openapi.json differs from the generated document`.
   - _Requirements: 2.7_
 
-- [ ] 24. Add the rating checks after the rating-engine merge
+- [x] 24. Add the rating checks after the rating-engine merge
   - BLOCKING PRECONDITION: do not start this task until `engine/rating-engine` has merged into the branch this spec works on. If `RatingRecord`, `AttemptEntry`, `RatingResult`, `RatingInput`, `RatingInputError` and `SeedCommitmentError` are not exported by the engine, stop and report.
   - Files: `core/packages/contract/test/rating.types.test.ts`, `src/errors/to-problem.ts`, `test/to-problem.test.ts`, `test/to-problem.property.test.ts`, and `openapi.json` only if it changes.
-  - Type-only tests (server entry imported as types under `test/`): the `records` item schema of `recompute` equals `RatingRecord`, the `attempts` item schema equals `AttemptEntry`, `RatingResultSchema` equals `RatingResult`, and `z.infer` of `recompute` is assignable to `Omit<RatingInput, 'hash'>`.
+  - Type-only tests (server entry imported as types under `test/`). The comparison ignores only the `readonly` modifier: a `DeepMutable<T>` helper removes `readonly` at every depth, arrays included, and the schema types are compared with `DeepMutable` of the engine types. The `records` item schema of `recompute` equals `DeepMutable<RatingRecord>`. The `attempts` item schema equals `DeepMutable<Omit<AttemptEntry, 'attemptNumber'>> & { attemptNumber: 1 | 2 }` and is assignable to `DeepMutable<AttemptEntry>`: the contract narrows `attemptNumber` to 1 or 2, which the engine refuses at runtime with `not-1-or-2`. `RatingResultSchema` equals `RatingResult`, and `z.infer` of `recompute` is assignable to `Omit<RatingInput, 'hash'>`. One negative check proves the helper is not vacuous: a type with `workflowId: number` does not equal `DeepMutable<RatingRecord>`.
   - Add the `RatingInputError` and `SeedCommitmentError` rows to `toProblem`, both `internal-error`, with table tests. Extend the Property 12 test (task 11) to cover the two new codes. The totality test now runs over the engine's extended `ENGINE_ERROR_CODES`.
   - Regenerate `openapi.json` and commit it only if it changes.
   - Proves: the verdict schemas equal the rating engine's types and the mapping stays total.

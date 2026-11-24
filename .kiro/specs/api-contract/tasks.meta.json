@@ -316,6 +316,28 @@
         "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
         "timestamp": 1795556392580
       }
+    ],
+    "24. Add the rating checks after the rating-engine merge": [
+      {
+        "executionId": "f9d9492b-170b-49d2-b312-23e08a71589a",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795558961063
+      },
+      {
+        "executionId": "1d8c5e99-ea4f-4b81-a2fa-febee419a65d",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795559177601
+      },
+      {
+        "executionId": "1d8c5e99-ea4f-4b81-a2fa-febee419a65d",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795559180072
+      },
+      {
+        "executionId": "5eae373e-e591-47d4-ae32-7b771262c3e9",
+        "chatSessionId": "sess_3f2f49d3-ec73-4751-8bf1-a2f1de29ab0e",
+        "timestamp": 1795559444594
+      }
     ]
   }
 }
