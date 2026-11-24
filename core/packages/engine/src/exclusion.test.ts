@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_ROUND_PLAN,
   buildSchedule,
+  closeSeat,
   createGenerator,
   createRoundState,
   decideSeatExclusion,
@@ -51,6 +52,31 @@ function withBallot(state: RoundState, at: number, choice: Choice = 'left'): Rou
   );
   if (!rec.ok) throw new Error('setup failed');
   return rec.value;
+}
+
+/** A seat assigned at time 0 with every scheduled counted ballot recorded at `at`. */
+function withFullSeat(state: RoundState, at: number): RoundState {
+  const taken = requestSeat(state, 'voter-1', 0, 1_000_000);
+  if (!taken.ok) throw new Error('setup failed');
+  let current = taken.value.state;
+  taken.value.seat.ballots.forEach((entry, i) => {
+    const rec = recordSeatBallot(
+      current,
+      {
+        ballotToken: `tok-${i}`,
+        pairId: `pair-${i}`,
+        choice: 'left',
+        seatId: taken.value.seat.seatId,
+        evidenceClass: 'counted',
+        taskId: entry.taskId,
+        workflowId: entry.workflowId,
+      },
+      at,
+    );
+    if (!rec.ok) throw new Error('setup failed');
+    current = rec.value;
+  });
+  return current;
 }
 
 describe('Exclusion_Rules freezing', () => {
@@ -109,8 +135,23 @@ describe('excludeSeat', () => {
     if (!r.ok) expect(r.error.details).toEqual({ field: 'reason', reason: 'reason-not-in-frozen-list' });
   });
 
-  it('excludes the whole seat and records the seat id and the rule', () => {
+  it('refuses a seat that has not cast all its ballots and changes nothing (7.9)', () => {
     const state = withBallot(round([FAST]), 10);
+    const seatId = state.ballots[0]?.ballot.seatId as string;
+    const before = JSON.stringify(state);
+    const r = excludeSeat(state, seatId, 'too-fast', 20);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.code).toBe('ExclusionError');
+      expect(r.error.details).toEqual({ field: 'seat', reason: 'seat-not-complete' });
+    }
+    expect(JSON.stringify(state)).toBe(before);
+    expect(state.exclusions).toBeUndefined();
+    expect(state.seats.find((s) => s.seatId === seatId)?.status).toBe('open');
+  });
+
+  it('excludes the whole seat and records the seat id and the rule', () => {
+    const state = withFullSeat(round([FAST]), 10);
     const seatId = state.ballots[0]?.ballot.seatId as string;
     const r = excludeSeat(state, seatId, 'too-fast', 20);
     expect(r.ok).toBe(true);
@@ -124,8 +165,40 @@ describe('excludeSeat', () => {
     expect(Object.isFrozen(r.value.exclusions)).toBe(true);
   });
 
+  it('does not exclude a fast first ballot early: a slower, valid finish closes the seat filled', () => {
+    const first = withBallot(round([FAST]), 10);
+    const seat = first.seats.find((s) => s.studyIdentity === 'voter-1');
+    if (seat === undefined) throw new Error('setup failed');
+    const early = excludeSeat(first, seat.seatId, 'too-fast', 20);
+    expect(!early.ok && early.error.details).toEqual({ field: 'seat', reason: 'seat-not-complete' });
+
+    let state = first;
+    seat.ballots.forEach((entry, i) => {
+      if (i === 0) return;
+      const rec = recordSeatBallot(
+        state,
+        {
+          ballotToken: `tok-more-${i}`,
+          pairId: `pair-more-${i}`,
+          choice: 'left',
+          seatId: seat.seatId,
+          evidenceClass: 'counted',
+          taskId: entry.taskId,
+          workflowId: entry.workflowId,
+        },
+        2000,
+      );
+      if (!rec.ok) throw new Error('setup failed');
+      state = rec.value;
+    });
+    const closed = closeSeat(state, seat.seatId, 2000);
+    expect(closed.ok && closed.value.outcome).toBe('filled');
+    expect(closed.ok && closed.value.state.seats.find((s) => s.seatId === seat.seatId)?.status).toBe('filled');
+    expect(closed.ok && closed.value.state.exclusions).toBeUndefined();
+  });
+
   it('survives a restore of the excluded state', () => {
-    const state = withBallot(round([FAST]), 10);
+    const state = withFullSeat(round([FAST]), 10);
     const seatId = state.ballots[0]?.ballot.seatId as string;
     const r = excludeSeat(state, seatId, 'too-fast', 20);
     if (!r.ok) throw new Error('setup failed');
@@ -134,12 +207,12 @@ describe('excludeSeat', () => {
   });
 
   it('refuses a rule that does not apply, a missing seat and a repeat', () => {
-    const slow = withBallot(round([FAST]), 5000);
+    const slow = withFullSeat(round([FAST]), 5000);
     const seatId = slow.ballots[0]?.ballot.seatId as string;
     const notApplied = excludeSeat(slow, seatId, 'too-fast', 6000);
     expect(!notApplied.ok && notApplied.error.details).toEqual({ field: 'reason', reason: 'rule-does-not-apply' });
 
-    const fast = withBallot(round([FAST]), 10);
+    const fast = withFullSeat(round([FAST]), 10);
     const missing = excludeSeat(fast, 'seat-999', 'too-fast', 20);
     expect(!missing.ok && missing.error.details).toEqual({ field: 'seat', reason: 'seat-not-found' });
 

@@ -129,7 +129,10 @@ export function decideSeatExclusion(
  * `{ field: 'reason', reason: 'reason-not-in-frozen-list' }` and the value is never echoed. The
  * rule must also apply to the seat when it is evaluated on the choice-free input
  * (`rule-does-not-apply`). A seat that is not found is `seat-not-found`, and one already
- * excluded is `already-excluded`. `now` must be a finite number.
+ * excluded is `already-excluded`. A seat whose counted ballots do not cover its whole schedule is
+ * refused with `{ field: 'seat', reason: 'seat-not-complete' }` and nothing changes, because
+ * exclusion is decided at Seat_Close (Requirement 7.9). That check runs after the seat status
+ * checks and before the rule check. `now` must be a finite number.
  *
  * `advance(state, now)` runs first and the rest works on its result, so a seat past its stored
  * deadline is already released. A released seat is not excluded: one that was excluded earlier is
@@ -172,6 +175,11 @@ export function excludeSeat(
     return (current.exclusions ?? []).some((e) => e.seatId === seatId)
       ? exclusionError('The seat is already excluded.', 'seat', 'already-excluded')
       : exclusionError('The seat was released.', 'seat', 'seat-released');
+  }
+  // Requirement 7.9: exclusion is decided at Seat_Close, when every ballot is cast. A seat whose
+  // counted ballots do not cover its schedule could still finish, so it is not excluded early.
+  if (input.countedBallotCount < seat.ballots.length) {
+    return exclusionError('The seat has not cast all its ballots.', 'seat', 'seat-not-complete');
   }
   if (!ruleApplies(rule, input)) {
     return exclusionError('The rule does not apply to the seat.', 'reason', 'rule-does-not-apply');
