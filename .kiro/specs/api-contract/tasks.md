@@ -70,7 +70,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add engine-aligned schemas with type-equality tests`.
   - _Requirements: 3.6, 8.2, 10.3, 10.15, 17.1_
 
-- [ ] 7. Write the property test for Property 6: ballot request accepts exactly three fields
+- [x] 7. Write the property test for Property 6: ballot request accepts exactly three fields
   - File: `core/packages/contract/test/ballot-request.property.test.ts`.
   - For any `pairId`, `ballotToken` and `choice` in `left`, `right`, `tie`, the three-field object is accepted. An object missing one field, with any extra generated key, or with a `choice` outside the enum is rejected. The check on the V4 route declaration (no `Idempotency-Key` header) is added to this same test file in task 13 through the route registry.
   - _Requirements: 6.1, 10.3, 13.7_
