@@ -1,0 +1,9 @@
+# Hide env files from the agent. The example file stays visible.
+.env
+.env.*
+*.env
+!.env.example
+
+# Hide sealed and private folders from the agent.
+sealed/
+private/
