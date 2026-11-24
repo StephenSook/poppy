@@ -1,0 +1,36 @@
+{
+  "info": {
+    "engine": "Node.js v22.23.5, V8 12.4.254.21-node.57",
+    "machine": "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz x8, win32 x64"
+  },
+  "entries": [
+    {
+      "plan": "default",
+      "planFields": {
+        "workflowsPerArena": 3,
+        "tasksPerWorkflow": 20,
+        "countedBallotsPerTaskPerWorkflow": 8,
+        "seats": 40,
+        "ballotsPerSeat": 12,
+        "tasksPerWorkflowPerSeat": 4
+      },
+      "resampleCount": 1000,
+      "elapsedMs": 5.997000000000014,
+      "date": "2026-11-24"
+    },
+    {
+      "plan": "six-workflow",
+      "planFields": {
+        "workflowsPerArena": 6,
+        "tasksPerWorkflow": 20,
+        "countedBallotsPerTaskPerWorkflow": 8,
+        "seats": 80,
+        "ballotsPerSeat": 12,
+        "tasksPerWorkflowPerSeat": 2
+      },
+      "resampleCount": 1000,
+      "elapsedMs": 3.193399999999997,
+      "date": "2026-11-24"
+    }
+  ]
+}
