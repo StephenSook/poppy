@@ -117,7 +117,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add the byte-for-byte test of the design.md example (seed `"abc"`, SHA-256 hex `ba7816bf...15ad`, three workflows, five resamples), and one unit test per parser reason.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.9_
 
-- [ ] 17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names
+- [x] 17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names
   - For any valid input, assert parse(serialize(verdict)) equals the verdict and serializing again gives identical bytes.
   - For each single mutation (remove a field, add an unknown field, swap two adjacent keys, rewrite an integer as `1.0`, `1e3`, `-0` or with a leading zero, change `version`, change `percentileMethod`, corrupt one byte to break UTF-8), assert an error naming the field (or `bytes`) and a reason code, never a verdict.
   - Tag: `Feature: rating-engine, Property 6`, `numRuns` of at least 100.

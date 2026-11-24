@@ -15,6 +15,10 @@
     "15. Write the property test for Property 5: Bounds and gate match an independent reference model": {
       "status": "passed",
       "lastRunTimestamp": 1795552262117
+    },
+    "17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552873818
     }
   },
   "executionHistory": {
@@ -218,6 +222,18 @@
         "executionId": "af1b5562-8dda-4365-a555-bbfeab9300a0",
         "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
         "timestamp": 1795552602017
+      }
+    ],
+    "17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names": [
+      {
+        "executionId": "1dac020a-a6bc-4029-9d21-a1d1147f28ac",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552775472
+      },
+      {
+        "executionId": "1dac020a-a6bc-4029-9d21-a1d1147f28ac",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552902335
       }
     ]
   }
