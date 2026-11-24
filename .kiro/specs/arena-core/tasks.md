@@ -14,7 +14,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Keep `PairView` and `PrivateMapping` as separate types.
   - _Requirements: 1.5, 5.1, 6.1_
 
-- [ ] 3. Add the Seeded_Generator and the missing-seed error
+- [x] 3. Add the Seeded_Generator and the missing-seed error
   - Build a deterministic generator from a seed with no `Math.random`.
   - Return a validation error when no generator or seed is supplied.
   - Example tests: same seed gives the same sequence, different seeds differ, a missing seed returns the error.
