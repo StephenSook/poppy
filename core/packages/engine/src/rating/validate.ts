@@ -3,7 +3,7 @@ import type { EngineError } from '../errors.js';
 import { validatePlan } from '../plan.js';
 import type { Result, RoundPlan } from '../types.js';
 import { DEFAULT_RESAMPLE_COUNT, MAX_RESAMPLE_COUNT } from './constants.js';
-import type { RatingHashFn } from './types.js';
+import type { RatingHashFn, RatingRecord, RatingResult } from './types.js';
 
 /** The six plan fields, read as own data properties before validatePlan is called. */
 const PLAN_KEYS = [
@@ -15,11 +15,13 @@ const PLAN_KEYS = [
   'tasksPerWorkflowPerSeat',
 ] as const;
 
-/** What the checks of Requirements 1 and 2 give back. Records are not read here. */
+/** What the checks of Requirements 1 and 2 give back. */
 export interface ValidatedRatingHeader {
   readonly plan: RoundPlan;
   readonly workflowIds: readonly string[];
   readonly taskIds: readonly string[];
+  /** Fresh copies of the checked records, in input order. */
+  readonly records: readonly RatingRecord[];
   /** One attempt number (1 or 2) per workflow id. */
   readonly attemptNumbers: ReadonlyMap<string, number>;
   readonly resampleCount: number;
@@ -78,7 +80,7 @@ function checkIds(
 /**
  * Runs the checks of Requirement 1 in order, then the seed commitment check of Requirement 2. It
  * returns the first failure only. Every field is read as an own data property, no getter is
- * called, and the input is never changed. The record checks come later.
+ * called, and the input is never changed. No record is read before the commitment check passes.
  */
 export function validateRatingInput(input: unknown): Result<ValidatedRatingHeader, EngineError> {
   if (!isObject(input)) return fail('input', 'not-an-object');
@@ -153,12 +155,62 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
     };
   }
 
+  // The record checks. Nothing above reads a record. Each check runs over all records in input
+  // order before the next check starts.
+  const rawRecords = own(input, 'records');
+  if (!Array.isArray(rawRecords)) return fail('record', 'not-a-list');
+  const items = elementsOf(rawRecords as unknown[]);
+  for (const item of items) {
+    if (!isObject(item)) return fail('record', 'not-an-object');
+    const keys: (string | symbol)[] = [
+      ...Object.getOwnPropertyNames(item),
+      ...Object.getOwnPropertySymbols(item),
+    ];
+    for (const key of keys) {
+      if (key !== 'taskId' && key !== 'workflowId' && key !== 'result') {
+        return fail('record', 'extra-field');
+      }
+    }
+  }
+  const workflowSet = new Set(workflows.value);
+  const taskSet = new Set(tasks.value);
+  for (const item of items) {
+    const v = own(item, 'workflowId');
+    if (typeof v !== 'string' || !workflowSet.has(v)) return fail('workflowId', 'not-in-workflow-ids');
+  }
+  for (const item of items) {
+    const v = own(item, 'taskId');
+    if (typeof v !== 'string' || !taskSet.has(v)) return fail('taskId', 'not-in-task-ids');
+  }
+  for (const item of items) {
+    const v = own(item, 'result');
+    if (v !== 'workflow' && v !== 'baseline' && v !== 'tie') return fail('result', 'unknown-result');
+  }
+  const counts = new Map<string, Map<string, number>>();
+  for (const id of workflows.value) counts.set(id, new Map());
+  const records: RatingRecord[] = [];
+  for (const item of items) {
+    const workflowId = own(item, 'workflowId') as string;
+    const taskId = own(item, 'taskId') as string;
+    const perTask = counts.get(workflowId) as Map<string, number>;
+    perTask.set(taskId, (perTask.get(taskId) ?? 0) + 1);
+    records.push({ taskId, workflowId, result: own(item, 'result') as RatingResult });
+  }
+  for (const perTask of counts.values()) {
+    for (const taskId of tasks.value) {
+      if ((perTask.get(taskId) ?? 0) !== plan.countedBallotsPerTaskPerWorkflow) {
+        return fail('countPerTaskWorkflow', 'count-mismatch');
+      }
+    }
+  }
+
   return {
     ok: true,
     value: {
       plan,
       workflowIds: workflows.value,
       taskIds: tasks.value,
+      records,
       attemptNumbers,
       resampleCount,
       seed,

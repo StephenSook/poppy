@@ -15,12 +15,20 @@ const PLAN = {
   tasksPerWorkflowPerSeat: 1,
 };
 
+function goodRecords(): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  for (const workflowId of ['wf-a', 'wf-b', 'wf-c']) {
+    for (const taskId of ['t1', 't2', 't3']) out.push({ taskId, workflowId, result: 'workflow' });
+  }
+  return out;
+}
+
 function good(): Record<string, unknown> {
   return {
     plan: { ...PLAN },
     workflowIds: ['wf-a', 'wf-b', 'wf-c'],
     taskIds: ['t1', 't2', 't3'],
-    records: [],
+    records: goodRecords(),
     attempts: [
       { workflowId: 'wf-a', attemptNumber: 1 },
       { workflowId: 'wf-b', attemptNumber: 2 },
@@ -309,5 +317,198 @@ describe('validateRatingInput seed commitment check', () => {
         'not-a-string',
       );
     });
+  });
+});
+
+describe('validateRatingInput record checks', () => {
+  // Synthetic records only. Each test breaks exactly one thing in an otherwise valid input.
+  function withRecords(records: unknown): Record<string, unknown> {
+    return mutated({ records });
+  }
+
+  it('records: not-a-list', () => {
+    for (const v of [undefined, null, 'x', {}, 3]) {
+      expectFail(withRecords(v), 'record', 'not-a-list');
+    }
+  });
+
+  it('record: not-an-object', () => {
+    for (const bad of [null, 5, 'x', undefined, [], ['t1']]) {
+      const records: unknown[] = goodRecords();
+      records[4] = bad;
+      expectFail(withRecords(records), 'record', 'not-an-object');
+    }
+  });
+
+  it.each(['side', 'ballotToken', 'seatId', 'voterId'])('record: extra-field %s', (key) => {
+    const records = goodRecords();
+    (records[2] as Record<string, unknown>)[key] = 'synthetic';
+    expectFail(withRecords(records), 'record', 'extra-field');
+  });
+
+  it('record: a non-enumerable or symbol field is an extra-field', () => {
+    const a = goodRecords();
+    Object.defineProperty(a[0], 'hidden', { value: 1, enumerable: false });
+    expectFail(withRecords(a), 'record', 'extra-field');
+    const b = goodRecords();
+    (b[0] as Record<symbol, unknown>)[Symbol('x')] = 1;
+    expectFail(withRecords(b), 'record', 'extra-field');
+  });
+
+  it('workflowId: not-in-workflow-ids', () => {
+    for (const v of ['wf-zzz', 7, undefined]) {
+      const records = goodRecords();
+      records[3] = { ...records[3], workflowId: v };
+      expectFail(withRecords(records), 'workflowId', 'not-in-workflow-ids');
+    }
+  });
+
+  it('taskId: not-in-task-ids', () => {
+    for (const v of ['t9', 7, undefined]) {
+      const records = goodRecords();
+      records[3] = { ...records[3], taskId: v };
+      expectFail(withRecords(records), 'taskId', 'not-in-task-ids');
+    }
+  });
+
+  it('result: unknown-result', () => {
+    for (const v of ['win', 'TIE', 1, undefined]) {
+      const records = goodRecords();
+      records[3] = { ...records[3], result: v };
+      expectFail(withRecords(records), 'result', 'unknown-result');
+    }
+  });
+
+  it('countPerTaskWorkflow: count-mismatch for a missing, an extra and a swapped record', () => {
+    const missing = goodRecords();
+    missing.pop();
+    expectFail(withRecords(missing), 'countPerTaskWorkflow', 'count-mismatch');
+
+    const extra = goodRecords();
+    extra.push({ taskId: 't1', workflowId: 'wf-a', result: 'tie' });
+    expectFail(withRecords(extra), 'countPerTaskWorkflow', 'count-mismatch');
+
+    // Right total, wrong spread: one pair has two records and another has none.
+    const swapped = goodRecords();
+    swapped[1] = { taskId: 't1', workflowId: 'wf-a', result: 'baseline' };
+    expectFail(withRecords(swapped), 'countPerTaskWorkflow', 'count-mismatch');
+
+    expectFail(withRecords([]), 'countPerTaskWorkflow', 'count-mismatch');
+  });
+
+  it('refuses a partial round through the count check', () => {
+    expectFail(withRecords(goodRecords().slice(0, 5)), 'countPerTaskWorkflow', 'count-mismatch');
+  });
+
+  describe('order', () => {
+    it('not-a-list comes before every per-record check', () => {
+      expectFail(withRecords('x'), 'record', 'not-a-list');
+    });
+
+    it('within the shape check the first failing record in input order decides', () => {
+      const a: unknown[] = goodRecords();
+      (a[0] as Record<string, unknown>)['side'] = 'left';
+      a[5] = null;
+      expectFail(withRecords(a), 'record', 'extra-field');
+      const b: unknown[] = goodRecords();
+      b[1] = null;
+      (b[5] as Record<string, unknown>)['side'] = 'left';
+      expectFail(withRecords(b), 'record', 'not-an-object');
+    });
+
+    it('a shape failure on a late record comes before an id failure on an early one', () => {
+      const records: unknown[] = goodRecords();
+      records[0] = { taskId: 't1', workflowId: 'wf-zzz', result: 'workflow' };
+      records[8] = { ...(records[8] as object), side: 'left' };
+      expectFail(withRecords(records), 'record', 'extra-field');
+    });
+
+    it('workflowId comes before taskId, taskId before result, result before count', () => {
+      const records: unknown[] = goodRecords();
+      records[0] = { taskId: 't1', workflowId: 'wf-a', result: 'nope' };
+      records[1] = { taskId: 't9', workflowId: 'wf-a', result: 'workflow' };
+      records[2] = { taskId: 't1', workflowId: 'wf-zzz', result: 'workflow' };
+      expectFail(withRecords(records), 'workflowId', 'not-in-workflow-ids');
+      records[2] = { taskId: 't3', workflowId: 'wf-a', result: 'workflow' };
+      expectFail(withRecords(records), 'taskId', 'not-in-task-ids');
+      records[1] = { taskId: 't2', workflowId: 'wf-a', result: 'workflow' };
+      expectFail(withRecords(records), 'result', 'unknown-result');
+      records[0] = { taskId: 't1', workflowId: 'wf-a', result: 'tie' };
+      records.pop();
+      expectFail(withRecords(records), 'countPerTaskWorkflow', 'count-mismatch');
+    });
+
+    it('within one check the first record in input order decides', () => {
+      const a = goodRecords();
+      a[2] = { ...a[2], result: 'bad' };
+      a[6] = { ...a[6], result: 'worse' };
+      expectFail(withRecords(a), 'result', 'unknown-result');
+    });
+
+    it('an earlier input failure wins over a record failure', () => {
+      expectFail(mutated({ records: 'x', hash: 1 }), 'hash', 'not-a-function');
+      const r = validateRatingInput(mutated({ records: 'x', seedCommitment: 'toy:other' }));
+      expect(!r.ok && r.error.code).toBe('SeedCommitmentError');
+    });
+  });
+
+  it('reads no record before the commitment check passes', () => {
+    const touched: string[] = [];
+    const watched = new Proxy(goodRecords(), {
+      get(target, key, receiver) {
+        touched.push(String(key));
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+      getOwnPropertyDescriptor(target, key) {
+        touched.push(String(key));
+        return Reflect.getOwnPropertyDescriptor(target, key);
+      },
+      has(target, key) {
+        touched.push(String(key));
+        return Reflect.has(target, key);
+      },
+    });
+    const bad = validateRatingInput(mutated({ records: watched, seedCommitment: 'toy:other' }));
+    expect(!bad.ok && bad.error.code).toBe('SeedCommitmentError');
+    const early = validateRatingInput(mutated({ records: watched, resampleCount: 0 }));
+    expect(!early.ok && early.error.code).toBe('RatingInputError');
+    expect(touched).toEqual([]);
+    expect(validateRatingInput(mutated({ records: watched })).ok).toBe(true);
+    expect(touched.length).toBeGreaterThan(0);
+  });
+
+  it('never echoes an id or a value from a record', () => {
+    const records = goodRecords();
+    records[0] = { taskId: 'secret-task', workflowId: 'secret-wf', result: 'secret-result' };
+    const r = validateRatingInput(withRecords(records));
+    expect(JSON.stringify(r)).not.toContain('secret');
+    expect(!r.ok && Object.keys(r.error.details).sort()).toEqual(['field', 'reason']);
+  });
+
+  it('a valid input gives workflows x tasks x counted ballots records and is left unchanged', () => {
+    const plan = { ...PLAN, countedBallotsPerTaskPerWorkflow: 2, seats: 6 };
+    const records: Record<string, unknown>[] = [];
+    const results = ['workflow', 'baseline', 'tie'];
+    let n = 0;
+    for (const workflowId of ['wf-a', 'wf-b', 'wf-c']) {
+      for (const taskId of ['t1', 't2', 't3']) {
+        for (let k = 0; k < 2; k++) records.push({ taskId, workflowId, result: results[n++ % 3] });
+      }
+    }
+    const input = mutated({ plan, records });
+    const before = JSON.stringify(input);
+    const frozen = Object.freeze(input);
+    records.forEach((rec) => Object.freeze(rec));
+    Object.freeze(records);
+    const r = validateRatingInput(frozen);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.records.length).toBe(
+      r.value.plan.workflowsPerArena *
+        r.value.plan.tasksPerWorkflow *
+        r.value.plan.countedBallotsPerTaskPerWorkflow,
+    );
+    expect(r.value.records).toEqual(records);
+    expect(JSON.stringify(frozen)).toBe(before);
   });
 });
