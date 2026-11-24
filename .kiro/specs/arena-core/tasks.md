@@ -8,7 +8,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add one smoke test that passes, so `pnpm test` and `pnpm typecheck` run clean from the repo root with no pipe on the exit path.
   - _Requirements: 11.1, 11.2, 11.3_
 
-- [ ] 2. Add the shared types, the Result type and the error codes
+- [x] 2. Add the shared types, the Result type and the error codes
   - Define `Result`, `Choice`, `EvidenceClass`, `RoundPlan`, `PairView`, `PrivateMapping`, `VoterBallotSubmission` and `Ballot` as in design.md.
   - Define `EngineError` with the codes `PlanError`, `ValidationError`, `SeatError`, `ConflictError`, `ExclusionError`, `VerdictGateError` and `HeldOutError`.
   - Keep `PairView` and `PrivateMapping` as separate types.
