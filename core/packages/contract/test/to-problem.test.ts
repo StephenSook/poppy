@@ -30,14 +30,37 @@ const CASES: Case[] = [
   { code: 'PlanError', details: { check: 'positive-integer', field: 'seats' }, ctx: { ...ctx, planSource: 'request' }, problem: 'validation-error', extra: { errors: [{ detail: 'The value is not valid.', pointer: '/seats' }] } },
   { code: 'PlanError', details: { check: 'positive-integer', field: 'seats' }, ctx: { ...ctx, planSource: 'stored' }, problem: 'internal-error' },
   { code: 'PlanError', details: {}, problem: 'internal-error' },
+  { code: 'ValidationError', details: { field: 'state', reason: 'state-not-frozen' }, problem: 'internal-error' },
   { code: 'ValidationError', details: { reason: 'state-not-frozen' }, problem: 'internal-error' },
-  ...(['choice', 'ballotToken', 'pairId', 'studyIdentity', 'seatDeadline'] as const).map((f): Case => ({
+  ...[
+    ['choice', 'missing'],
+    ['choice', 'unknown'],
+    ['ballotToken', 'missing'],
+    ['ballotToken', 'invalid'],
+    ['pairId', 'missing'],
+    ['pairId', 'invalid'],
+  ].map(([f, r]): Case => ({
     code: 'ValidationError',
-    details: { field: f, reason: 'invalid' },
+    details: { field: f, reason: r },
     problem: 'validation-error',
     extra: { errors: [{ detail: 'The value is not valid.', pointer: `/${f}` }] },
   })),
-  { code: 'ValidationError', details: { field: 'now', reason: 'invalid' }, problem: 'internal-error' },
+  // Server-owned fields and unlisted pairs are never the client's fault.
+  ...[
+    ['seatDeadline', 'invalid'],
+    ['seatDeadline', 'missing'],
+    ['studyIdentity', 'invalid'],
+    ['roundDeadline', 'invalid'],
+    ['now', 'invalid'],
+    ['pairId', 'new-engine-reason'],
+    ['pairId', 'mismatch'],
+    ['choice', 'invalid'],
+    ['ballotToken', 'not-recorded'],
+    ['seatId', 'invalid'],
+    ['taskId', 'invalid'],
+  ].map(([f, r]): Case => ({ code: 'ValidationError', details: { field: f, reason: r }, problem: 'internal-error' })),
+  { code: 'ValidationError', details: { field: 'pairId' }, problem: 'internal-error' },
+  { code: 'ValidationError', details: { reason: 'invalid' }, problem: 'internal-error' },
   { code: 'SeatError', details: { field: 'seat', reason: 'seat-not-found' }, problem: 'not-found' },
   ...[
     'no-seat-available',
@@ -72,6 +95,35 @@ const CASES: Case[] = [
   { code: 'HeldOutError', details: { reason: 'task-set-not-retired' }, problem: 'not-found' },
   { code: 'HeldOutError', details: { reason: 'task-not-in-set' }, problem: 'not-found' },
 ];
+
+describe('toProblem with real engine failures', () => {
+  it('maps the real requestSeat failure with a NaN seat deadline to internal-error (the deadline is server-built)', async () => {
+    const { emptyRoundState, requestSeat } = await import('@poppy/engine');
+    const state = emptyRoundState(1_000_000);
+    if (!state.ok) throw new Error('expected a state');
+    const r = requestSeat(state.value, 'identity-1', 1, Number.NaN);
+    if (r.ok) throw new Error('expected a ValidationError');
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toMatchObject({ field: 'seatDeadline', reason: 'invalid' });
+    const p = toProblem(r.error, ctx);
+    expect(p.name).toBe('internal-error');
+    expect(p.status).toBe(500);
+    expect(p.body['errors']).toBeUndefined();
+    expect(p.log).toEqual({ code: 'ValidationError', selector: 'seatDeadline/invalid' });
+  });
+
+  it('maps a real requestSeat failure with a missing seat deadline and a bad identity to internal-error', async () => {
+    const { emptyRoundState, requestSeat } = await import('@poppy/engine');
+    const state = emptyRoundState(1_000_000);
+    if (!state.ok) throw new Error('expected a state');
+    const missing = requestSeat(state.value, 'identity-1', 1, undefined as unknown as number);
+    const identity = requestSeat(state.value, '', 1, 5);
+    for (const r of [missing, identity]) {
+      if (r.ok) throw new Error('expected a ValidationError');
+      expect(toProblem(r.error, ctx).name).toBe('internal-error');
+    }
+  });
+});
 
 describe('toProblem table', () => {
   it.each(CASES.map((c, i) => [`${i}: ${c.code} ${JSON.stringify(c.details)} -> ${c.problem}`, c] as const))(
@@ -155,7 +207,14 @@ describe('toProblem registry', () => {
     const covered = new Set(
       CASES.flatMap((c) => {
         const d = c.details;
-        return [c.code === 'PlanError' ? '*' : undefined, d.reason, d.status, c.code === 'ValidationError' ? d.field : undefined]
+        return [
+          c.code === 'PlanError' ? '*' : undefined,
+          c.code === 'ValidationError' ? undefined : d.reason,
+          d.status,
+          c.code === 'ValidationError' && typeof d.field === 'string' && typeof d.reason === 'string'
+            ? `${d.field}/${d.reason}`
+            : undefined,
+        ]
           .filter((s): s is string => typeof s === 'string')
           .map((s) => `${c.code}/${s}`);
       }),

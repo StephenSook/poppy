@@ -578,9 +578,9 @@ One function, `toProblem(error: EngineError, ctx)`, maps every engine error. It 
 |---|---|---|---|
 | PlanError | any, from a request body | validation-error 422 | pointer is the field name, no value |
 | PlanError | any, from stored or configured plan | internal-error 500 | server fault |
-| ValidationError | `state-not-frozen` | internal-error 500 | a state the engine did not build: server bug |
-| ValidationError | field in `choice`, `ballotToken`, `pairId`, `studyIdentity`, `seatDeadline` | validation-error 422 | pointer only; `seatDeadline` is server-built so it is internal-error in practice |
-| ValidationError | other field or reason | internal-error 500 | log the field name and reason |
+| ValidationError | `state/state-not-frozen` | internal-error 500 | a state the engine did not build: server bug |
+| ValidationError | exactly one of these (field, reason) pairs a client request can cause: `choice` with `missing` or `unknown`, `ballotToken` with `missing` or `invalid`, `pairId` with `missing` or `invalid` | validation-error 422 | pointer is the field name only, no value. Read from `recordBallot` and `translate` in the engine |
+| ValidationError | any server-owned field (`seatDeadline`, `roundDeadline`, `studyIdentity`, `now`, `seatId`, `taskId`, `workflowId`, `evidenceClass`, `mapping`, `state`, the pair view, the id source), or any (field, reason) pair not listed above, or a missing field or reason | internal-error 500 | log the field and reason. An unlisted pair is a server bug or a new engine reason, never a 422 |
 | SeatError | `seat-not-found` | not-found 404 | |
 | SeatError | `no-seat-available`, `seat-not-assigned`, `seat-not-open`, `seat-not-closed`, `workflow-cap-reached`, `task-already-shown`, `not-in-seat-schedule`, `round-complete`, `round-closed`, `identity-already-seated` | conflict-round-state 409 | `engineCode: 'SeatError'`, `reason` as is. `round-complete` and `round-closed` carry details field `round`, which is not copied |
 | SeatError | `seat-not-released`, `already-replaced`, `seat-id-taken` | internal-error 500 | replacement runs server-side, so a voter request cannot cause these |

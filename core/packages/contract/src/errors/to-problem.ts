@@ -61,7 +61,7 @@ type Outcome =
 /** One row of the mapping: a code, one selector value, and the single outcome. */
 export interface EngineErrorRow {
   readonly code: EngineErrorCode;
-  /** `details.reason`, `details.status` for VerdictGateError, `details.field` for the ValidationError field rows, or `*`. */
+  /** `details.reason`, `details.status` for VerdictGateError, `field/reason` for ValidationError, or `*`. */
   readonly selector: string;
   readonly outcome: Outcome;
 }
@@ -84,8 +84,25 @@ const SEAT_CONFLICT_REASONS = [
   'identity-already-seated',
 ] as const satisfies readonly ConflictRoundStateReason[];
 
-/** Request fields a ValidationError names that map to a 422 with a pointer. */
-export const VALIDATION_FIELDS = ['choice', 'ballotToken', 'pairId', 'studyIdentity', 'seatDeadline'] as const;
+/**
+ * The ValidationError pairs a client request can cause, as [field, reason] taken from the engine
+ * (ballots.ts recordBallot, translate.ts). A client sends only pairId, ballotToken and choice, and
+ * only these pairs map to a 422 with a pointer. Every other ValidationError is internal-error:
+ * the server-built values (seatDeadline, roundDeadline, studyIdentity, now, seatId, taskId,
+ * workflowId, evidenceClass, mapping, state, and the pair view and id source) are never the
+ * client's fault, and so is any pair that is not listed here, whatever its field.
+ */
+export const CLIENT_VALIDATION_PAIRS = [
+  ['choice', 'missing'],
+  ['choice', 'unknown'],
+  ['ballotToken', 'missing'],
+  ['ballotToken', 'invalid'],
+  ['pairId', 'missing'],
+  ['pairId', 'invalid'],
+] as const satisfies readonly (readonly [string, string])[];
+
+/** The row selector of a ValidationError: the field and the reason, joined. */
+export const validationSelector = (field: string, reason: string): string => `${field}/${reason}`;
 
 /** PlanError fields that may become a pointer. Any other name gives the pointer of the whole body. */
 const PLAN_POINTER_FIELDS: readonly string[] = [
@@ -101,8 +118,14 @@ const PLAN_POINTER_FIELDS: readonly string[] = [
 export const ENGINE_ERROR_ROWS: readonly EngineErrorRow[] = [
   { code: 'PlanError', selector: SELECTOR_ANY, outcome: { kind: 'plan' } },
 
-  { code: 'ValidationError', selector: 'state-not-frozen', outcome: internal },
-  ...VALIDATION_FIELDS.map((f): EngineErrorRow => ({ code: 'ValidationError', selector: f, outcome: invalidField(f) })),
+  { code: 'ValidationError', selector: validationSelector('state', 'state-not-frozen'), outcome: internal },
+  ...CLIENT_VALIDATION_PAIRS.map(
+    ([field, reason]): EngineErrorRow => ({
+      code: 'ValidationError',
+      selector: validationSelector(field, reason),
+      outcome: invalidField(field),
+    }),
+  ),
 
   { code: 'SeatError', selector: 'seat-not-found', outcome: notFound },
   ...SEAT_CONFLICT_REASONS.map((r): EngineErrorRow => ({ code: 'SeatError', selector: r, outcome: conflict(r) })),
@@ -210,15 +233,21 @@ export function toProblem(error: unknown, ctx: ToProblemContext): ToProblemResul
 
   const reasonValue = ownValue(details, code === 'VerdictGateError' ? 'status' : 'reason');
   const reason = typeof reasonValue === 'string' ? reasonValue : undefined;
-  // ValidationError rows without a reason match are selected by the failing field (a request field name).
-  const fieldValue = code === 'ValidationError' ? ownValue(details, 'field') : undefined;
-  const field = typeof fieldValue === 'string' ? fieldValue : undefined;
 
-  const candidates = [reason, field].filter((s): s is string => s !== undefined);
-  for (const selector of candidates) {
+  if (code === 'ValidationError') {
+    // Selected by the exact (field, reason) pair. A missing, non-string or unlisted pair is internal-error.
+    const fieldValue = ownValue(details, 'field');
+    const field = typeof fieldValue === 'string' ? fieldValue : undefined;
+    if (field === undefined || reason === undefined) return finish(build('internal-error', ctx.requestId), SELECTOR_ABSENT);
+    const selector = validationSelector(field, reason);
     const row = ROW_INDEX.get(rowKey(code, selector));
     if (row !== undefined) return finish(resolve(row.outcome, ctx), selector);
+    const safe = SAFE_SELECTOR.test(field) && SAFE_SELECTOR.test(reason);
+    return finish(build('internal-error', ctx.requestId), safe ? selector : SELECTOR_UNLISTED);
   }
+
+  const row = reason === undefined ? undefined : ROW_INDEX.get(rowKey(code, reason));
+  if (row !== undefined && reason !== undefined) return finish(resolve(row.outcome, ctx), reason);
 
   const logged =
     reason === undefined ? SELECTOR_ABSENT : SAFE_SELECTOR.test(reason) ? reason : SELECTOR_UNLISTED;

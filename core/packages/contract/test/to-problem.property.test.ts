@@ -3,9 +3,9 @@ import fc from 'fast-check';
 import { ENGINE_ERROR_CODES, engineError, type EngineErrorCode } from '@poppy/engine/browser';
 import { PROBLEMS } from '../src/index.js';
 import {
+  CLIENT_VALIDATION_PAIRS,
   ENGINE_ERROR_ROWS,
   SELECTOR_ANY,
-  VALIDATION_FIELDS,
   VERDICT_ROUTE_IDS,
   toProblem,
   type EngineErrorRow,
@@ -36,8 +36,9 @@ const extraDetails = fc.dictionary(fc.stringMatching(/^x_[a-z]{1,8}$/), sentinel
 function detailsFor(row: EngineErrorRow, extra: Record<string, string>, planField: string): Record<string, unknown> {
   if (row.code === 'PlanError') return { ...extra, check: planField, field: planField };
   if (row.code === 'VerdictGateError') return { ...extra, status: row.selector };
-  if (row.code === 'ValidationError' && (VALIDATION_FIELDS as readonly string[]).includes(row.selector)) {
-    return { ...extra, field: row.selector, reason: 'invalid' };
+  if (row.code === 'ValidationError') {
+    const [field, reason] = row.selector.split('/');
+    return { ...extra, field, reason };
   }
   return { ...extra, reason: row.selector };
 }
@@ -89,6 +90,28 @@ describe('toProblem properties', () => {
           const r = toProblem(engineError(code, message, { ...extra, [key]: unlisted, ...(code === 'ValidationError' ? { field: unlisted } : {}) }), ctx);
           expect(r.name).toBe('internal-error');
           expectRegistered(r);
+          expect(JSON.stringify(r.body)).not.toContain('SENTINEL');
+        },
+      ),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  it('Feature: api-contract, Property 12: a ValidationError maps to 422 only for a listed client (field, reason) pair', () => {
+    // **Validates: Requirements 8.3, 8.5**
+    const listed = new Set(CLIENT_VALIDATION_PAIRS.map(([f, r]) => `${f}/${r}`));
+    const fields = ['choice', 'ballotToken', 'pairId', 'seatDeadline', 'studyIdentity', 'now', 'roundDeadline', 'seatId', 'taskId', 'workflowId', 'evidenceClass', 'state', 'mapping', 'seed'];
+    const reasons = ['missing', 'invalid', 'unknown', 'mismatch', 'not-recorded', 'state-not-frozen', 'new-engine-reason'];
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...fields),
+        fc.oneof(fc.constantFrom(...reasons), sentinel),
+        ctxArb,
+        (field, reason, ctx) => {
+          const r = toProblem(engineError('ValidationError', 'm', { field, reason }), ctx);
+          const isListed = listed.has(`${field}/${reason}`);
+          expect(r.name).toBe(isListed ? 'validation-error' : 'internal-error');
+          if (isListed) expect(r.body.errors).toEqual([{ detail: 'The value is not valid.', pointer: `/${field}` }]);
           expect(JSON.stringify(r.body)).not.toContain('SENTINEL');
         },
       ),
