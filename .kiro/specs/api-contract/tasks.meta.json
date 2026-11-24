@@ -127,6 +127,18 @@
         "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
         "timestamp": 1795552974456
       }
+    ],
+    "10. Add the engine error mapping": [
+      {
+        "executionId": "580145e9-8f65-41dc-834d-c87842be8b8f",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553047070
+      },
+      {
+        "executionId": "580145e9-8f65-41dc-834d-c87842be8b8f",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553222125
+      }
     ]
   }
 }

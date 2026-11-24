@@ -96,7 +96,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add forbidden-key guard`.
   - _Requirements: 10.1, 10.2, 10.4, 10.11_
 
-- [ ] 10. Add the engine error mapping
+- [x] 10. Add the engine error mapping
   - Files: `core/packages/contract/src/errors/to-problem.ts`, `test/to-problem.test.ts`.
   - `toProblem(error, ctx)` is a pure function. It selects a row by `code` and one selector only (`details.reason`, or `details.status` for `VerdictGateError`), returns a registered problem, and never copies `message` or any other `details` value. It returns the log fields (`code` and `reason`, or an explicit absent marker) for the caller to log. It does no logging itself.
   - The table covers every member of `ENGINE_ERROR_CODES` and every reason the engine pins today, as in the design mapping table: `PlanError`, `ValidationError`, `SeatError`, `ConflictError`, `ExclusionError`, `VerdictGateError` and `HeldOutError`. `VerdictGateError` with status `open` or `closed` is `not-found` on the verdict and verdict list routes (P8, P9) and `internal-error` on any other route. `ConflictError` reasons give `conflict-round-state` with `engineCode` and `reason`. `HeldOutError` `task-set-not-retired` and `task-not-in-set` give the same `not-found` body.
