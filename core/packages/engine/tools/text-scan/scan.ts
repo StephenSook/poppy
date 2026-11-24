@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-export type FindingKind = 'app-name' | 'sealed-text' | 'product-name-case';
+export type FindingKind = 'app-name' | 'sealed-text' | 'product-name-case' | 'undecodable-file';
+
+/** Fixed reasons a non-binary file cannot be read as text. Never a decoder message. */
+export type UndecodableReason = 'invalid-utf8' | 'invalid-utf16' | 'nul-byte';
 
 export interface Finding {
   readonly kind: FindingKind;
@@ -18,8 +21,16 @@ export interface ScanInput {
 
 export interface ScanFile {
   readonly path: string;
+  /** Decoded text. Empty when `undecodable` is set. */
   readonly text: string;
+  /** Set when the file is not a known binary format and cannot be decoded. The scan reports it as a finding. */
+  readonly undecodable?: UndecodableReason;
 }
+
+export type DecodeResult =
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'binary' }
+  | { readonly kind: 'undecodable'; readonly reason: UndecodableReason };
 
 const PRODUCT_NAME = 'poppy';
 /** Generated output and dependencies only. Nothing hand-written is skipped. */
@@ -37,27 +48,33 @@ export const BINARY_EXTENSIONS: readonly string[] = [
 ];
 
 /**
- * Decides whether a file is text and returns its decoded content, or null to skip it.
- * Order: known binary extension, UTF-16 BOM (LE then BE), then strict UTF-8 with no NUL.
+ * Classifies a file. Only a known binary extension is skipped ('binary').
+ * Anything else must decode: UTF-16 BOM (LE then BE), else strict UTF-8 with no NUL.
+ * A file that does not decode is 'undecodable' with a fixed reason, so the scan fails instead of skipping it.
+ * A NUL byte in a non-binary file without a UTF-16 BOM is 'nul-byte'.
  * A leading BOM is never part of the returned text.
  */
-export function decodeTextFile(path: string, bytes: Uint8Array): string | null {
+export function decodeTextFile(path: string, bytes: Uint8Array): DecodeResult {
   const dot = path.lastIndexOf('.');
   const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  if (dot > slash && BINARY_EXTENSIONS.includes(path.slice(dot + 1).toLowerCase())) return null;
+  if (dot > slash && BINARY_EXTENSIONS.includes(path.slice(dot + 1).toLowerCase())) return { kind: 'binary' };
 
+  const utf16 = bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le'
+    : bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be'
+    : null;
+  if (utf16 !== null) {
+    try {
+      return { kind: 'text', text: new TextDecoder(utf16, { fatal: true }).decode(bytes.subarray(2)) };
+    } catch {
+      return { kind: 'undecodable', reason: 'invalid-utf16' };
+    }
+  }
+  if (bytes.includes(0)) return { kind: 'undecodable', reason: 'nul-byte' };
   try {
-    if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
-      return new TextDecoder('utf-16le', { fatal: true }).decode(bytes.subarray(2));
-    }
-    if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
-      return new TextDecoder('utf-16be', { fatal: true }).decode(bytes.subarray(2));
-    }
-    if (bytes.includes(0)) return null;
     const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-    return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+    return { kind: 'text', text: text.charCodeAt(0) === 0xfeff ? text.slice(1) : text };
   } catch {
-    return null;
+    return { kind: 'undecodable', reason: 'invalid-utf8' };
   }
 }
 
@@ -118,6 +135,9 @@ function normalize(text: string): string {
 }
 
 export function scanText(file: ScanFile, input: ScanInput): Finding[] {
+  if (file.undecodable !== undefined) {
+    return [{ kind: 'undecodable-file', file: file.path, detail: `cannot decode: ${file.undecodable}` }];
+  }
   const findings: Finding[] = [];
   const haystack = normalize(file.text);
 
@@ -152,8 +172,9 @@ export function collectFiles(root: string): ScanFile[] {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRS.has(entry.name)) walk(full);
       } else if (entry.isFile() && !SKIPPED_FILE_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))) {
-        const text = decodeTextFile(full, readFileSync(full));
-        if (text !== null) out.push({ path: full, text });
+        const decoded = decodeTextFile(full, readFileSync(full));
+        if (decoded.kind === 'text') out.push({ path: full, text: decoded.text });
+        else if (decoded.kind === 'undecodable') out.push({ path: full, text: '', undecodable: decoded.reason });
       }
     }
   };

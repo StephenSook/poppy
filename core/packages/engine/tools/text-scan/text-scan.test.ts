@@ -84,7 +84,7 @@ describe('walk covers every text file', () => {
     for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  it('scans .txt and no-extension files and skips files holding a NUL byte', () => {
+  it('scans .txt and no-extension files and reports a file holding a NUL byte as undecodable', () => {
     const dir = mkdtempSync(join(tmpdir(), 'text-scan-'));
     temps.push(dir);
     const mixed = `${product.charAt(0).toUpperCase()}${product.slice(1)}`;
@@ -97,12 +97,32 @@ describe('walk covers every text file', () => {
 
     const files = collectFiles(dir);
     const names = files.map((file) => file.path.slice(dir.length + 1).replaceAll('\\', '/')).sort();
-    expect(names).toEqual(['NOTES', 'fixtures/task.txt']);
+    expect(names).toEqual(['NOTES', 'blob.bin', 'fixtures/task.txt']);
 
     const findings = scanFiles(files, input);
     expect(findings.some((f) => f.kind === 'app-name' && f.file.endsWith('task.txt'))).toBe(true);
     expect(findings.some((f) => f.kind === 'product-name-case' && f.file.endsWith('NOTES'))).toBe(true);
-    expect(findings.some((f) => f.file.endsWith('blob.bin'))).toBe(false);
+    const blob = findings.filter((f) => f.file.endsWith('blob.bin'));
+    expect(blob).toEqual([{ kind: 'undecodable-file', file: join(dir, 'blob.bin'), detail: 'cannot decode: nul-byte' }]);
+  });
+
+  it('fails the scan on a Windows-1252 file and never leaks the text after the bad byte', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'text-scan-legacy-'));
+    temps.push(dir);
+    const phrase = ['legacy', randomUUID(), 'phrase', 'after', 'bad', 'byte'].join(' ');
+    writeFileSync(
+      join(dir, 'legacy.txt'),
+      Buffer.concat([Buffer.from('plain ascii line\n'), Buffer.from([0xe9]), Buffer.from(`\n${phrase}\n`)]),
+    );
+
+    const files = collectFiles(dir);
+    const findings = scanFiles(files, { appWords, sealedTexts: [phrase] });
+    const undecodable = findings.filter((f) => f.kind === 'undecodable-file');
+    expect(undecodable).toHaveLength(1);
+    expect(undecodable[0]?.file).toBe(join(dir, 'legacy.txt'));
+    expect(undecodable[0]?.detail).toBe('cannot decode: invalid-utf8');
+    expect(findings.some((f) => f.kind === 'sealed-text')).toBe(false);
+    expect(JSON.stringify(findings)).not.toContain(phrase);
   });
 });
 
@@ -331,23 +351,27 @@ describe('text detection', () => {
   it('skips a NUL-free file with a known binary extension', () => {
     const dir = tempDir();
     writeFileSync(join(dir, 'image.png'), Buffer.from(phrase));
-    expect(decodeTextFile('image.PNG', Buffer.from(phrase))).toBeNull();
+    expect(decodeTextFile('image.PNG', Buffer.from(phrase))).toEqual({ kind: 'binary' });
     expect(collectFiles(dir)).toEqual([]);
   });
 
-  it('skips invalid UTF-8 in a non-binary file', () => {
+  it('reports invalid UTF-8 in a non-binary file as undecodable', () => {
     const dir = tempDir();
     writeFileSync(join(dir, 'bad.txt'), Buffer.from([0xc3, 0x28]));
-    expect(decodeTextFile('bad.txt', Buffer.from([0xc3, 0x28]))).toBeNull();
-    expect(collectFiles(dir)).toEqual([]);
+    expect(decodeTextFile('bad.txt', Buffer.from([0xc3, 0x28]))).toEqual({ kind: 'undecodable', reason: 'invalid-utf8' });
+    expect(collectFiles(dir)).toEqual([{ path: join(dir, 'bad.txt'), text: '', undecodable: 'invalid-utf8' }]);
   });
 
-  it('skips a UTF-16 file with an odd byte count', () => {
-    expect(decodeTextFile('odd.txt', Buffer.from([0xff, 0xfe, 0x41]))).toBeNull();
+  it('reports a NUL byte in a non-binary file as undecodable', () => {
+    expect(decodeTextFile('x.txt', Buffer.from([0x41, 0, 0x42]))).toEqual({ kind: 'undecodable', reason: 'nul-byte' });
+  });
+
+  it('reports a UTF-16 file with an odd byte count as undecodable', () => {
+    expect(decodeTextFile('odd.txt', Buffer.from([0xff, 0xfe, 0x41]))).toEqual({ kind: 'undecodable', reason: 'invalid-utf16' });
   });
 
   it('decodes a UTF-8 file with a BOM without the BOM', () => {
     const bytes = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(phrase)]);
-    expect(decodeTextFile('bom.txt', bytes)).toBe(phrase);
+    expect(decodeTextFile('bom.txt', bytes)).toEqual({ kind: 'text', text: phrase });
   });
 });
