@@ -49,10 +49,10 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests on the default and 25-seat plans.
   - _Requirements: 3.11, 3.12, 4.3, 4.4, 4.5_
 
-- [ ] 9. Write the property test for Property 8: plan arithmetic and schedule
+- [x] 9. Write the property test for Property 8: plan arithmetic and schedule
   - For any valid plan, the checks pass, the schedule meets the planned counts, and the sum of planned ballots equals the plan total.
   - For any plan that fails a check, the error names that check.
-  - _Requirements: 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12_
+  - _Requirements: 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12, 3.13_
 
 - [ ] 10. Assign sides
   - Implement `assignSides` using only the generator, balanced across left and right within a seat and within each workflow.
