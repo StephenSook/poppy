@@ -184,7 +184,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add unit tests of `measure.ts` with a fake clock and a refused plan. No test asserts a wall-clock bound, and the engine source reads no clock.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.9_
 
-- [ ] 27. Add the shared property-guard helpers and the rating guard
+- [x] 27. Add the shared property-guard helpers and the rating guard
   - Add `tools/property-guard/scan.ts` with the shared helpers: comment stripping, tag counting, `numRuns` resolution through named constants (refusing an expression), and skip, only and todo detection including next-line and bracket-access forms. Add unit tests with synthetic fixtures for each helper.
   - Add `src/rating/propertyGuard.test.ts` with the test constant `RATING_PROPERTY_COUNT = 10`. It scans `src/` recursively and asserts each `Feature: rating-engine, Property N` for N from 1 to 10 is in exactly one file, no N above 10 appears, every tagged file is under `src/rating/`, every `fc.assert` has `numRuns` of at least 100, and no skip, only or todo variant exists.
   - This task lands after Property 10 exists, so the guard passes.
