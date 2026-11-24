@@ -120,9 +120,16 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
     attemptNumbers.set(id, n);
   }
 
-  const rawCount = own(input, 'resampleCount');
+  // A key that does not exist means 1,000. A key that exists but is not an own data property (a
+  // getter, or inherited) is refused like every other field read through a getter, and so is an
+  // own property whose value is undefined.
+  const countDescriptor = Object.getOwnPropertyDescriptor(input, 'resampleCount');
   let resampleCount = DEFAULT_RESAMPLE_COUNT;
-  if (rawCount !== undefined) {
+  if (countDescriptor !== undefined || 'resampleCount' in input) {
+    if (countDescriptor === undefined || !('value' in countDescriptor)) {
+      return fail('resampleCount', 'not-an-integer');
+    }
+    const rawCount: unknown = countDescriptor.value;
     if (typeof rawCount !== 'number' || !Number.isInteger(rawCount)) {
       return fail('resampleCount', 'not-an-integer');
     }
@@ -163,6 +170,9 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
   const rawRecords = own(input, 'records');
   if (!Array.isArray(rawRecords)) return fail('record', 'not-a-list');
   const items = elementsOf(rawRecords as unknown[]);
+  // Each record's three fields are read once, here, and every check and the build use these
+  // local values. A descriptor that changes between reads cannot change the result.
+  const fields: { workflowId: unknown; taskId: unknown; result: unknown }[] = [];
   for (const item of items) {
     if (!isObject(item)) return fail('record', 'not-an-object');
     const keys: (string | symbol)[] = [
@@ -174,30 +184,35 @@ export function validateRatingInput(input: unknown): Result<ValidatedRatingHeade
         return fail('record', 'extra-field');
       }
     }
+    fields.push({
+      workflowId: own(item, 'workflowId'),
+      taskId: own(item, 'taskId'),
+      result: own(item, 'result'),
+    });
   }
   const workflowSet = new Set(workflows.value);
   const taskSet = new Set(tasks.value);
-  for (const item of items) {
-    const v = own(item, 'workflowId');
+  for (const f of fields) {
+    const v = f.workflowId;
     if (typeof v !== 'string' || !workflowSet.has(v)) return fail('workflowId', 'not-in-workflow-ids');
   }
-  for (const item of items) {
-    const v = own(item, 'taskId');
+  for (const f of fields) {
+    const v = f.taskId;
     if (typeof v !== 'string' || !taskSet.has(v)) return fail('taskId', 'not-in-task-ids');
   }
-  for (const item of items) {
-    const v = own(item, 'result');
+  for (const f of fields) {
+    const v = f.result;
     if (v !== 'workflow' && v !== 'baseline' && v !== 'tie') return fail('result', 'unknown-result');
   }
   const counts = new Map<string, Map<string, number>>();
   for (const id of workflows.value) counts.set(id, new Map());
   const records: RatingRecord[] = [];
-  for (const item of items) {
-    const workflowId = own(item, 'workflowId') as string;
-    const taskId = own(item, 'taskId') as string;
+  for (const f of fields) {
+    const workflowId = f.workflowId as string;
+    const taskId = f.taskId as string;
     const perTask = counts.get(workflowId) as Map<string, number>;
     perTask.set(taskId, (perTask.get(taskId) ?? 0) + 1);
-    records.push({ taskId, workflowId, result: own(item, 'result') as RatingResult });
+    records.push({ taskId, workflowId, result: f.result as RatingResult });
   }
   for (const perTask of counts.values()) {
     for (const taskId of tasks.value) {

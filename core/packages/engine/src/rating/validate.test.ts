@@ -71,6 +71,77 @@ describe('validateRatingInput', () => {
     expect(r.ok && r.value.resampleCount).toBe(1000);
   });
 
+  it('refuses a resampleCount that is a getter, and never calls it', () => {
+    let called = 0;
+    const input = good();
+    Object.defineProperty(input, 'resampleCount', {
+      get: () => {
+        called += 1;
+        return 5;
+      },
+      enumerable: true,
+      configurable: true,
+    });
+    expectFail(input, 'resampleCount', 'not-an-integer');
+    expect(called).toBe(0);
+  });
+
+  it('refuses an inherited resampleCount instead of using 1000', () => {
+    const input = Object.create({ resampleCount: 5 }) as Record<string, unknown>;
+    Object.assign(input, good());
+    delete input['resampleCount'];
+    expectFail(input, 'resampleCount', 'not-an-integer');
+  });
+
+  it('refuses an own resampleCount whose value is undefined', () => {
+    expectFail(mutated({ resampleCount: undefined }), 'resampleCount', 'not-an-integer');
+  });
+
+  describe('a record read once', () => {
+    /** A record whose field answers `first` on the first descriptor read and `later` after. */
+    function flipping(field: string, first: unknown, later: unknown): { rec: object; reads: () => number } {
+      const target: Record<string, unknown> = { taskId: 't1', workflowId: 'wf-a', result: 'workflow' };
+      let reads = 0;
+      const rec = new Proxy(target, {
+        getOwnPropertyDescriptor(t, key) {
+          const d = Reflect.getOwnPropertyDescriptor(t, key);
+          if (key !== field || d === undefined) return d;
+          reads += 1;
+          return { ...d, value: reads === 1 ? first : later };
+        },
+      });
+      return { rec, reads: () => reads };
+    }
+    const withFirstRecord = (rec: object): Record<string, unknown> => {
+      const input = good();
+      (input['records'] as unknown[])[0] = rec;
+      return input;
+    };
+
+    it('a result that answers workflow then bogus is counted as workflow, never NaN', () => {
+      const { rec, reads } = flipping('result', 'workflow', 'bogus');
+      const r = validateRatingInput(withFirstRecord(rec));
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value.records[0]).toEqual({ taskId: 't1', workflowId: 'wf-a', result: 'workflow' });
+      expect(reads()).toBe(1);
+    });
+
+    it('a result that answers bogus first is refused', () => {
+      const { rec } = flipping('result', 'bogus', 'workflow');
+      expectFail(withFirstRecord(rec), 'result', 'unknown-result');
+    });
+
+    it('a workflowId and a taskId that change after the first read cannot change the record', () => {
+      for (const field of ['workflowId', 'taskId']) {
+        const { rec, reads } = flipping(field, field === 'taskId' ? 't1' : 'wf-a', 'not-in-the-ids');
+        const r = validateRatingInput(withFirstRecord(rec));
+        expect(r.ok).toBe(true);
+        expect(reads()).toBe(1);
+      }
+    });
+  });
+
   it.each([null, 5, 'x', [], undefined])('input %j gives input / not-an-object', (v) => {
     expectFail(v, 'input', 'not-an-object');
   });
