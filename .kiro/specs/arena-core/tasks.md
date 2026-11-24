@@ -26,7 +26,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for both rejections. The "cannot be derived" part is a caller duty; record it as a comment on the type.
   - _Requirements: 13.3, 13.4_
 
-- [ ] 5. Add the purity guard
+- [x] 5. Add the purity guard
   - Add an ESLint rule and a test that fail on imports of network, file system, database, clock or crypto modules, and on `Date.now`, `new Date()` and `Math.random` in engine source.
   - Add a failing fixture that proves the rule fires.
   - _Requirements: 11.1, 11.2, 11.3, 11.4_
