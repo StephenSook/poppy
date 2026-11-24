@@ -5,6 +5,29 @@ import * as server from './index.js';
 
 const INTERNAL_HELPERS = ['translateChoice', 'armResultToChoice', 'translateBallotRecord', 'recordBallot', 'checkRoundDeadline'];
 
+// The only runtime values a voter page needs.
+const BROWSER_VALUES = [
+  'DEFAULT_ROUND_PLAN',
+  'ENGINE_ERROR_CODES',
+  'MAX_TASKS_PER_WORKFLOW_PER_SEAT',
+  'engineError',
+  'parsePairView',
+  'serializePairView',
+  'validatePlan',
+];
+
+// The only types a voter page needs.
+const BROWSER_TYPES = [
+  'Choice',
+  'EngineError',
+  'EngineErrorCode',
+  'PairView',
+  'PartialRoundPlan',
+  'Result',
+  'RoundPlan',
+  'VoterBallotSubmission',
+];
+
 // Exports that take or return a PrivateMapping, a seed, a seeded generator or sealed task text.
 const SERVER_ONLY_FUNCTIONS = [
   'assignSides',
@@ -23,7 +46,25 @@ const SERVER_ONLY_FUNCTIONS = [
   'translateRecordedBallot',
 ];
 
-// Types that carry a mapping, a seed or a generator.
+// Round state operations. A RoundState links every ballot to its workflow, task, pair and seat.
+const ROUND_STATE_FUNCTIONS = [
+  'advance',
+  'closeSeat',
+  'createReplacementSeat',
+  'createRoundState',
+  'decideSeatExclusion',
+  'emptyRoundState',
+  'excludeSeat',
+  'recordSeatBallot',
+  'requestSeat',
+  'requestVerdictInput',
+  'restoreRoundState',
+  'roundStatus',
+  'selectVerdictBallots',
+  'validateExclusionRules',
+];
+
+// Types that carry a mapping, a seed, a generator or round state.
 const SERVER_ONLY_TYPES = [
   'PrivateMapping',
   'BuiltPair',
@@ -36,6 +77,13 @@ const SERVER_ONLY_TYPES = [
   'CountedRoundSeed',
   'PracticeSeed',
   'ArmResult',
+  'RoundState',
+  'RecordedBallot',
+  'Ballot',
+  'VerdictRequestRecord',
+  'VerdictBallots',
+  'SeatState',
+  'SeatScheduleEntry',
 ];
 
 function names(mod: object): string[] {
@@ -48,10 +96,35 @@ function code(file: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 }
 
+/** Every name in the `export { ... }` and `export type { ... }` lists of a source file. */
+function exportedNames(src: string): string[] {
+  const out: string[] = [];
+  for (const m of src.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
+    for (const part of (m[1] as string).split(',')) {
+      const name = part.trim().split(/\s+as\s+/).pop();
+      if (name !== undefined && name.length > 0) out.push(name);
+    }
+  }
+  return out.sort();
+}
+
 describe('entry points', () => {
-  it('the browser entry exports every server function except the server-only ones', () => {
-    const expected = names(server).filter((n) => !SERVER_ONLY_FUNCTIONS.includes(n));
-    expect(names(browser)).toEqual(expected);
+  it('the browser entry exports exactly the voter page values', () => {
+    expect(names(browser)).toEqual([...BROWSER_VALUES].sort());
+    for (const name of BROWSER_VALUES) expect(Object.keys(server), name).toContain(name);
+  });
+
+  it('the browser entry source exports exactly the voter page values and types, with no export *', () => {
+    const src = code('./browser.ts');
+    expect(src).not.toMatch(/export\s*\*/);
+    expect(exportedNames(src)).toEqual([...BROWSER_VALUES, ...BROWSER_TYPES].sort());
+  });
+
+  it('the browser entry exports no round state operation', () => {
+    for (const name of ROUND_STATE_FUNCTIONS) {
+      expect(Object.keys(server), name).toContain(name);
+      expect(Object.keys(browser), name).not.toContain(name);
+    }
   });
 
   it('the browser entry does not export seeds, generators, mappings or the internal helpers', () => {
@@ -60,21 +133,37 @@ describe('entry points', () => {
     }
   });
 
-  it('no entry point exports an internal helper, and counted ballots have one writer', () => {
+  it('no entry point exports an internal helper, and counted ballots have one writer on the server', () => {
     for (const name of INTERNAL_HELPERS) {
       expect(Object.keys(server), name).not.toContain(name);
       expect(Object.keys(browser), name).not.toContain(name);
     }
-    expect(typeof browser.recordSeatBallot).toBe('function');
     expect(typeof server.recordSeatBallot).toBe('function');
   });
 
-  it('the browser entry source names no server-only type, module or helper', () => {
+  it('the browser entry source names no server-only type, round state operation, module or helper', () => {
     const src = code('./browser.ts');
-    for (const name of [...SERVER_ONLY_TYPES, ...SERVER_ONLY_FUNCTIONS, ...INTERNAL_HELPERS]) {
+    for (const name of [...SERVER_ONLY_TYPES, ...SERVER_ONLY_FUNCTIONS, ...ROUND_STATE_FUNCTIONS, ...INTERNAL_HELPERS]) {
       expect(new RegExp(`\\b${name}\\b`).test(src), `${name} in browser.ts`).toBe(false);
     }
-    for (const mod of ['./seeds.js', './random.js', './sides.js', './tally.js', './translate.js', './heldout.js']) {
+    for (const mod of [
+      './seeds.js',
+      './random.js',
+      './sides.js',
+      './tally.js',
+      './translate.js',
+      './heldout.js',
+      './ballots.js',
+      './seats.js',
+      './exclusion.js',
+      './release.js',
+      './round.js',
+      './evidence.js',
+      './restore.js',
+      './verdict.js',
+      './complete.js',
+      './schedule.js',
+    ]) {
       expect(src.includes(`'${mod}'`), `${mod} in browser.ts`).toBe(false);
     }
   });
