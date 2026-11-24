@@ -115,7 +115,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 8.1, 8.2, 8.3, 8.4, 8.5**
   - Suggested subject: `test(contract): property test for total leak-free error mapping`.
 
-- [ ] 12. Declare the public route group
+- [x] 12. Declare the public route group
   - Files: `core/packages/contract/src/routes/public.ts`, `test/routes-public.test.ts`.
   - `createRoute` values for P1 (`GET /v1/health`), P2 (`/v1/health/db`), P3 (`/v1/status`), P4 (`/v1/openapi.json`), P6 (`/v1/arenas`), P7 (`/v1/rounds/{roundId}`), P8 (`/v1/verdicts`), P9 (`/v1/rounds/{roundId}/verdict`), P10 (`/v1/exports/{releaseId}`) and P11 (`/v1/exports/{releaseId}/{fileName}`). P5 and P12 are not declared.
   - Schemas: `StatusResponse` (each row has an `evidence` string, and a numeric field is `null` when the source has no data, never a placeholder zero), `ArenaListResponse` and `RoundCardResponse` with required `seeded`, `RoundCardResponse` carries `seedCommitment` and no `seed`, `VerdictListResponse`, `VerdictResponse` (`roundStatus` fixed to `complete`, `ratingVerdictText`, `recompute` with `plan`, `workflowIds`, `taskIds`, `records`, `attempts`, `resampleCount`, `seed`, `seedCommitment`, no tally, no pair id, ballot token, seat id or side), `ExportManifestResponse`, `EXPORT_FILE_NAMES` (the seven allowlisted names), `ExportParams` (`releaseId` with no path separator, `fileName` an enum).

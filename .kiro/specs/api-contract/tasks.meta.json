@@ -155,6 +155,18 @@
         "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
         "timestamp": 1795553405492
       }
+    ],
+    "12. Declare the public route group": [
+      {
+        "executionId": "60b7aa73-9b9a-48ed-b076-55bd65d5a290",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553527490
+      },
+      {
+        "executionId": "60b7aa73-9b9a-48ed-b076-55bd65d5a290",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553651077
+      }
     ]
   }
 }
