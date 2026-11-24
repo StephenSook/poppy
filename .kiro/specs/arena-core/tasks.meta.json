@@ -47,6 +47,10 @@
     "35. Write the property test for Property 12: release and replacement": {
       "status": "passed",
       "lastRunTimestamp": 1795535510291
+    },
+    "37. Write the property test for Property 6: held-out isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795536323320
     }
   },
   "executionHistory": {
@@ -795,6 +799,18 @@
         "executionId": "3f5a8b0a-5abd-45dc-882e-4fb7212d0b52",
         "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
         "timestamp": 1795536110766
+      }
+    ],
+    "37. Write the property test for Property 6: held-out isolation": [
+      {
+        "executionId": "25bf91c8-3006-4cff-9e90-6653fe48a1ea",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795536211876
+      },
+      {
+        "executionId": "25bf91c8-3006-4cff-9e90-6653fe48a1ea",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795536359021
       }
     ]
   }

@@ -234,7 +234,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for each rule.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
 
-- [ ] 37. Write the property test for Property 6: held-out isolation
+- [x] 37. Write the property test for Property 6: held-out isolation
   - No creator-facing output contains a task body from a Task_Set that is not retired, including a set whose retirement marker cannot be validated.
   - A Practice_Pair is built only from a retired set.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
