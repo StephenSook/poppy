@@ -3,7 +3,7 @@ import type { EngineError } from './errors.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import { isVerified, markVerified } from './verified.js';
 import type { SeatState } from './seats.js';
-import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
+import type { Ballot, Choice, EvidenceClass, Result, RoundPlan } from './types.js';
 
 /** A stored ballot. The time is set once, by the call that stored it. Frozen once stored. */
 export interface RecordedBallot {
@@ -23,6 +23,12 @@ export interface RecordedBallot {
 export interface RoundState {
   readonly ballots: readonly RecordedBallot[];
   readonly seats: readonly SeatState[];
+  /**
+   * The validated Round_Plan, stored by `createRoundState` and frozen with the state. It is absent
+   * only on `emptyRoundState`, a state with no seats that no plan describes. `restoreRoundState`
+   * requires it on any state with a seat and checks the seats against it (Requirement 12.12).
+   */
+  readonly plan?: Readonly<RoundPlan>;
   /**
    * The Exclusion_Rules, fixed when the round was created and frozen with it (Requirements 7.1,
    * 7.2). Absent when the round was created without a list, and then no exclusion is accepted.

@@ -1,8 +1,8 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, emptyRoundState, recordSeatBallot, requestSeat, restoreRoundState } from './index.js';
-import type { Ballot, EngineError, RoundPlan, RoundState, SeatScheduleEntry, SeatState } from './index.js';
+import { DEFAULT_ROUND_PLAN, advance, buildSchedule, closeSeat, createGenerator, createRoundState, emptyRoundState, recordSeatBallot, requestSeat, restoreRoundState } from './index.js';
+import type { Ballot, EngineError, ExclusionRule, RoundPlan, RoundState, SeatScheduleEntry } from './index.js';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -12,42 +12,69 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-/** A hand-made schedule wide enough for the unit tests: five entries on wf-a, so the cap check can fire. */
-const HAND_TASKS = [
-  'task-1', 'task-2', 'task-3', 'task-4', 'task-5', 'task-j1', 'task-c1', 'task-x', 'shared', 'same', 'task-SECRET',
-];
-const HAND_SCHEDULE: SeatScheduleEntry[] = ['wf-a', 'wf-b'].flatMap((workflowId, workflowIndex) =>
-  HAND_TASKS.map((taskId, taskIndex) => ({ workflowIndex, taskIndex, workflowId, taskId })),
-);
-
-function seat(id: string, over: Partial<SeatState> = {}): SeatState {
-  return {
-    seatId: id,
-    studyIdentity: `who-${id}`,
-    ballots: HAND_SCHEDULE,
-    status: 'open',
-    assignedAt: 1,
-    seatDeadline: 1_000_000,
-    ...over,
-  };
-}
+/**
+ * A small valid plan: 2 workflows, 8 tasks, 2 seats of 8 ballots, 4 tasks per workflow per seat.
+ * Every state below is built by the engine from it, so a seat always holds exactly four entries
+ * on each workflow and every task once.
+ */
+const SMALL_PLAN: RoundPlan = {
+  workflowsPerArena: 2,
+  tasksPerWorkflow: 8,
+  countedBallotsPerTaskPerWorkflow: 1,
+  seats: 2,
+  ballotsPerSeat: 8,
+  tasksPerWorkflowPerSeat: 4,
+};
+const SMALL_WORKFLOWS = ['wf-a', 'wf-b'];
+const SMALL_TASKS = ['task-1', 'task-2', 'task-3', 'task-4', 'task-5', 'task-SECRET', 'same', 'shared'];
 
 /** A Round_Deadline far beyond every time these tests use, so no round closes. */
 const FAR_DEADLINE = Number.MAX_SAFE_INTEGER;
 
-function stateWith(...seats: SeatState[]): RoundState {
-  // Transitions accept only engine-built or restored states.
-  const r = restoreRoundState({ ballots: [], seats, roundDeadline: FAR_DEADLINE });
-  if (!r.ok) throw new Error('setup failed');
-  return r.value;
+/**
+ * An engine-built round of SMALL_PLAN in which the first `assigned` seats are held, by
+ * `who-seat-<n>`, with a Seat_Deadline of 1_000_000.
+ */
+function engineRound(assigned: number, exclusionRules?: readonly ExclusionRule[]): RoundState {
+  const g = createGenerator('small-plan-seed');
+  if (!g.ok) throw new Error('setup failed');
+  const schedule = buildSchedule(SMALL_PLAN, g.value);
+  if (!schedule.ok) throw new Error('setup failed');
+  const created = createRoundState(SMALL_PLAN, schedule.value, SMALL_WORKFLOWS, SMALL_TASKS, FAR_DEADLINE, exclusionRules);
+  if (!created.ok) throw new Error('setup failed');
+  let state = created.value;
+  for (let i = 0; i < assigned; i++) {
+    const r = requestSeat(state, `who-seat-${i}`, 1, 1_000_000);
+    if (!r.ok) throw new Error('setup failed');
+    state = r.value.state;
+  }
+  return state;
 }
 
-/** One counted ballot per scheduled entry of the hand-made schedule, as a filled seat holds. */
-function coveringBallots(seatId: string): { ballot: Ballot; recordedAt: number }[] {
-  return HAND_SCHEDULE.map((e, i) => ({
-    ballot: ballot(`cover-${seatId}-${i}`, { seatId, workflowId: e.workflowId, taskId: e.taskId }),
-    recordedAt: 2,
-  }));
+/** The scheduled entries of one seat on one workflow, in schedule order. */
+function scheduledOn(state: RoundState, seatId: string, workflowId: string): readonly SeatScheduleEntry[] {
+  const found = state.seats.find((s) => s.seatId === seatId);
+  if (found === undefined) throw new Error('setup failed');
+  return found.ballots.filter((e) => e.workflowId === workflowId);
+}
+
+/** The k-th scheduled task of seat-0 on wf-a, so a ballot built from it is on schedule. */
+function taskOnA(state: RoundState, k: number): string {
+  return (scheduledOn(state, 'seat-0', 'wf-a')[k] as SeatScheduleEntry).taskId;
+}
+
+/** One on-schedule counted ballot per scheduled entry of the seat, as a filled seat holds. */
+function coveringBallots(state: RoundState, seatId: string): Ballot[] {
+  const found = state.seats.find((s) => s.seatId === seatId);
+  if (found === undefined) throw new Error('setup failed');
+  return found.ballots.map((e, i) =>
+    ballot(`cover-${seatId}-${i}`, { seatId, workflowId: e.workflowId, taskId: e.taskId }),
+  );
+}
+
+/** A plain JSON copy of one seat of an engine round, as a stored value. */
+function plainSeat(i: number): Record<string, unknown> & { ballots: unknown[] } {
+  return JSON.parse(JSON.stringify(engineRound(2).seats[i])) as Record<string, unknown> & { ballots: unknown[] };
 }
 
 function ballot(token: string, over: Partial<Ballot> = {}): Ballot {
@@ -76,9 +103,29 @@ function fail(state: RoundState, b: Ballot): EngineError {
 }
 
 function full(): RoundState {
-  let s = stateWith(seat('seat-0'), seat('seat-1'));
-  for (const t of ['1', '2', '3', '4']) s = ok(s, ballot(t));
+  let s = engineRound(2);
+  for (const k of [1, 2, 3, 4]) s = ok(s, onA(s, k));
   return s;
+}
+
+/** The k-th (1 to 4) on-schedule counted ballot of seat-0 on wf-a. */
+function onA(state: RoundState, k: number): Ballot {
+  return ballot(String(k), { taskId: taskOnA(state, k - 1) });
+}
+
+/** An engine round in which seat-0 holds the given status. */
+function seatWithStatus(status: 'filled' | 'excluded' | 'released'): RoundState {
+  if (status === 'released') {
+    const advanced = advance(engineRound(2), 1_000_000);
+    if (!advanced.ok) throw new Error('setup failed');
+    return advanced.value;
+  }
+  const rules: ExclusionRule[] = [{ id: 'too-fast', kind: 'min-seat-duration', minMs: 1_000_000 }];
+  let s = engineRound(2, status === 'excluded' ? rules : undefined);
+  for (const b of coveringBallots(s, 'seat-0')) s = ok(s, b);
+  const closed = closeSeat(s, 'seat-0', 2);
+  if (!closed.ok || closed.value.outcome !== status) throw new Error('setup failed');
+  return closed.value.state;
 }
 
 describe('recordSeatBallot', () => {
@@ -92,32 +139,40 @@ describe('recordSeatBallot', () => {
   });
 
   it('accepts a fifth ballot on a different workflow', () => {
-    expect(ok(full(), ballot('5', { workflowId: 'wf-b' })).ballots).toHaveLength(5);
+    const s = full();
+    const other = (scheduledOn(s, 'seat-0', 'wf-b')[0] as SeatScheduleEntry).taskId;
+    expect(ok(s, ballot('5', { workflowId: 'wf-b', taskId: other })).ballots).toHaveLength(5);
   });
 
   it('rejects a repeated taskId in the same seat', () => {
-    const s = ok(stateWith(seat('seat-0')), ballot('1', { taskId: 'shared' }));
-    const err = fail(s, ballot('2', { taskId: 'shared' }));
+    const start = engineRound(1);
+    const s = ok(start, ballot('1', { taskId: taskOnA(start, 0) }));
+    const err = fail(s, ballot('2', { taskId: taskOnA(start, 0) }));
     expect(err.code).toBe('SeatError');
     expect(err.details).toEqual({ field: 'taskId', reason: 'task-already-shown' });
   });
 
   it('accepts the same taskId in a different seat', () => {
-    let s = stateWith(seat('seat-0'), seat('seat-1'));
-    s = ok(s, ballot('1', { taskId: 'shared' }));
-    expect(ok(s, ballot('2', { taskId: 'shared', seatId: 'seat-1' })).ballots).toHaveLength(2);
+    let s = engineRound(2);
+    const shared = taskOnA(s, 0);
+    const there = s.seats[1]?.ballots.find((e) => e.taskId === shared) as SeatScheduleEntry;
+    s = ok(s, ballot('1', { taskId: shared }));
+    expect(
+      ok(s, ballot('2', { taskId: shared, seatId: 'seat-1', workflowId: there.workflowId })).ballots,
+    ).toHaveLength(2);
   });
 
   it('returns ok for a same-token retry, even on a full seat and a shown task', () => {
     const s = full();
     const snapshot = structuredClone(s);
-    const r = recordSeatBallot(s, ballot('4'), 9);
+    const r = recordSeatBallot(s, onA(s, 4), 9);
     expect(r).toEqual({ ok: true, value: snapshot });
     expect(s).toEqual(snapshot);
   });
 
   it('still reports a token conflict as a ConflictError', () => {
-    expect(fail(full(), ballot('4', { choice: 'right' })).code).toBe('ConflictError');
+    const s = full();
+    expect(fail(s, { ...onA(s, 4), choice: 'right' }).code).toBe('ConflictError');
   });
 
   it('does not apply the seat rules to judge and guest ballots', () => {
@@ -128,43 +183,44 @@ describe('recordSeatBallot', () => {
   });
 
   it('does not count judge ballots toward the cap or the shown tasks', () => {
-    let s = stateWith(seat('seat-0'));
-    s = ok(s, ballot('j1', { evidenceClass: 'judge', taskId: 'same' }));
-    expect(ok(s, ballot('c1', { taskId: 'same' })).ballots).toHaveLength(2);
+    let s = engineRound(1);
+    const same = taskOnA(s, 0);
+    s = ok(s, ballot('j1', { evidenceClass: 'judge', taskId: same }));
+    expect(ok(s, ballot('c1', { taskId: same })).ballots).toHaveLength(2);
   });
 
   it('rejects an unknown seat', () => {
-    const err = fail(stateWith(seat('seat-0')), ballot('1', { seatId: 'seat-9' }));
+    const err = fail(engineRound(1), ballot('1', { seatId: 'seat-9' }));
     expect(err.code).toBe('SeatError');
     expect(err.details).toEqual({ field: 'seat', reason: 'seat-not-found' });
   });
 
   it('rejects an unassigned seat', () => {
-    const err = fail(stateWith(seat('seat-0', { studyIdentity: null })), ballot('1'));
+    const err = fail(engineRound(0), ballot('1'));
     expect(err.details).toEqual({ field: 'seat', reason: 'seat-not-assigned' });
   });
 
   it.each(['filled', 'excluded', 'released'] as const)('rejects a %s seat', (status) => {
-    // A filled seat the engine could produce has a counted ballot for every scheduled entry.
-    const full = status === 'filled' ? coveringBallots('seat-0') : [];
-    const r = restoreRoundState({ ballots: full, seats: [seat('seat-0', { status })], roundDeadline: FAR_DEADLINE });
-    if (!r.ok) throw new Error('setup failed');
-    const err = fail(r.value, ballot('1'));
+    const err = fail(seatWithStatus(status), ballot('1'));
     expect(err.details).toEqual({ field: 'seat', reason: 'seat-not-open' });
   });
 
   it('keeps ValidationError for a malformed ballot', () => {
-    expect(fail(stateWith(seat('seat-0')), ballot('1', { taskId: '' })).code).toBe('ValidationError');
+    expect(fail(engineRound(1), ballot('1', { taskId: '' })).code).toBe('ValidationError');
   });
 
   it('error details and messages hold none of the values', () => {
     const marks = { seatId: 'seat-SECRET', taskId: 'task-SECRET', workflowId: 'wf-SECRET', ballotToken: 'tok-SECRET' };
-    const s = stateWith(seat('seat-SECRET', { studyIdentity: null }));
+    const one = engineRound(1);
+    const secretAt = one.seats[0]?.ballots.find((e) => e.taskId === 'task-SECRET') as SeatScheduleEntry;
     const errs = [
-      fail(s, ballot('x', marks)),
-      fail(stateWith(seat('seat-0')), ballot('x', marks)),
+      fail(engineRound(0), ballot('x', { ...marks, seatId: 'seat-0' })),
+      fail(one, ballot('x', marks)),
       fail(full(), ballot('5')),
-      fail(ok(stateWith(seat('seat-0')), ballot('1', { taskId: 'task-SECRET' })), ballot('2', { taskId: 'task-SECRET' })),
+      fail(
+        ok(one, ballot('1', { taskId: 'task-SECRET', workflowId: secretAt.workflowId })),
+        ballot('2', { taskId: 'task-SECRET', workflowId: secretAt.workflowId }),
+      ),
     ];
     for (const e of errs) {
       const text = JSON.stringify(e);
@@ -173,8 +229,8 @@ describe('recordSeatBallot', () => {
   });
 
   it('does not mutate the input state or ballot', () => {
-    const s = deepFreeze(stateWith(seat('seat-0')));
-    const b = deepFreeze(ballot('1'));
+    const s = deepFreeze(engineRound(1));
+    const b = deepFreeze(ballot('1', { taskId: taskOnA(s, 0) }));
     const stateBefore = structuredClone(s);
     const ballotBefore = structuredClone(b);
     const r = recordSeatBallot(s, b, 1);
@@ -489,8 +545,8 @@ describe('restoreRoundState', () => {
     ['missing ballots', { seats: [] }, 'ballots', 'not-an-array'],
     ['an unknown choice', { seats: [], ballots: [{ recordedAt: 1, ballot: { ...ballot('t'), choice: 'up' } }] }, 'ballots.ballot.choice', 'unknown'],
     ['a bad recordedAt', { seats: [], ballots: [{ recordedAt: 'x', ballot: ballot('t') }] }, 'ballots.recordedAt', 'not-a-finite-number'],
-    ['an unknown seat status', { ballots: [], seats: [{ ...seat('seat-0'), status: 'gone' }] }, 'seats.status', 'unknown'],
-    ['an empty scheduled id', { ballots: [], seats: [{ ...seat('seat-0'), ballots: [{ workflowIndex: 0, taskIndex: 0, workflowId: '', taskId: 't' }] }] }, 'seats.ballots.workflowId', 'not-a-non-empty-string'],
+    ['an unknown seat status', { ballots: [], seats: [{ ...plainSeat(0), status: 'gone' }] }, 'seats.status', 'unknown'],
+    ['an empty scheduled id', { ballots: [], seats: [{ ...plainSeat(0), ballots: [{ workflowIndex: 0, taskIndex: 0, workflowId: '', taskId: 't' }] }] }, 'seats.ballots.workflowId', 'not-a-non-empty-string'],
   ])('rejects %s and names the field, never the value', (_name, value, field, reason) => {
     const r = restoreRoundState(value);
     expect(r.ok).toBe(false);
@@ -500,18 +556,19 @@ describe('restoreRoundState', () => {
   });
 
   it('rejects two seats with the same seatId, so a valid ballot cannot later read as off schedule', () => {
-    const r = restoreRoundState({ ballots: [], seats: [seat('s'), seat('s')], roundDeadline: FAR_DEADLINE });
+    const r = restoreRoundState({ ballots: [], seats: [plainSeat(0), plainSeat(0)], roundDeadline: FAR_DEADLINE });
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
     expect(r.error.details).toEqual({ field: 'seats.seatId', reason: 'duplicate-seat-id' });
-    expect(restoreRoundState({ ballots: [], seats: [seat('s'), seat('t')], roundDeadline: FAR_DEADLINE }).ok).toBe(true);
+    const distinct = JSON.parse(JSON.stringify(engineRound(2))) as unknown;
+    expect(restoreRoundState(distinct).ok).toBe(true);
   });
 
   it.each([
     ['a hole in ballots', { ballots: Array(1), seats: [], roundDeadline: FAR_DEADLINE }, 'ballots'],
-    ['a hole in seats', { ballots: [], seats: Object.assign(new Array<SeatState>(3), { 0: seat('seat-0'), 2: seat('seat-2') }), roundDeadline: FAR_DEADLINE }, 'seats'],
-    ['a hole in scheduled entries', { ballots: [], seats: [{ ...seat('seat-0'), ballots: Object.assign(new Array<SeatScheduleEntry>(2), { 1: HAND_SCHEDULE[1] }) }], roundDeadline: FAR_DEADLINE }, 'seats.ballots'],
+    ['a hole in seats', { ballots: [], seats: Object.assign(new Array<unknown>(3), { 0: plainSeat(0), 2: plainSeat(1) }), roundDeadline: FAR_DEADLINE }, 'seats'],
+    ['a hole in scheduled entries', { ballots: [], seats: [{ ...plainSeat(0), ballots: Object.assign(new Array<unknown>(2), { 1: plainSeat(0).ballots[1] }) }], roundDeadline: FAR_DEADLINE }, 'seats.ballots'],
   ])('rejects %s as a missing array slot', (_name, value, field) => {
     const r = restoreRoundState(value);
     expect(r.ok).toBe(false);
@@ -521,16 +578,17 @@ describe('restoreRoundState', () => {
   });
 
   it('returns fresh dense arrays, so a later write works', () => {
-    const r = restoreRoundState({ ballots: [], seats: [seat('seat-0')], roundDeadline: FAR_DEADLINE });
+    const stored = JSON.parse(JSON.stringify(engineRound(1))) as unknown;
+    const r = restoreRoundState(stored);
     if (!r.ok) throw new Error('restore failed');
-    expect(Object.keys(r.value.seats)).toEqual(['0']);
-    const written = recordSeatBallot(r.value, ballot('1'), 2);
+    expect(Object.keys(r.value.seats)).toEqual(['0', '1']);
+    const written = recordSeatBallot(r.value, ballot('1', { taskId: taskOnA(r.value, 0) }), 2);
     expect(written.ok).toBe(true);
   });
 
   it('rejects an accessor property and copies plain data values only', () => {
     let reads = 0;
-    const tricky = { ...seat('seat-0') } as Record<string, unknown>;
+    const tricky = { ...plainSeat(0) } as Record<string, unknown>;
     Object.defineProperty(tricky, 'status', {
       enumerable: true,
       get: () => {

@@ -7,6 +7,7 @@ import {
   createGenerator,
   createReplacementSeat,
   createRoundState,
+  emptyRoundState,
   recordSeatBallot,
   requestSeat,
   restoreRoundState,
@@ -452,3 +453,96 @@ describe('restoreRoundState reads exclusion rules as plain data', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('restoreRoundState checks the stored plan (Requirement 12.12)', () => {
+  it('keeps the plan that createRoundState stored, through a restore', () => {
+    expect(round().plan).toEqual(PLAN);
+    expect(ok(restoreRoundState(JSON.parse(JSON.stringify(replacedState())))).plan).toEqual(PLAN);
+  });
+
+  it('refuses a state with no plan, a missing plan field or an invalid plan', () => {
+    refused(restoreEdited(round(), (p) => void delete p.plan), 'plan', 'missing');
+    refused(
+      restoreEdited(round(), (p) => void delete (p.plan as Record<string, unknown>).seats),
+      'plan.seats',
+      'missing',
+    );
+    refused(
+      restoreEdited(round(), (p) => {
+        (p.plan as Record<string, unknown>).tasksPerWorkflowPerSeat = 5;
+      }),
+      'plan',
+      'per-seat-cap',
+    );
+  });
+
+  it('refuses a seat count that is not the planned seat count', () => {
+    refused(restoreEdited(round(), (p) => void p.seats.pop()), 'seats', 'seat-count-mismatch');
+  });
+
+  it('refuses a schedule whose length is not the planned length', () => {
+    refused(
+      restoreEdited(round(), (p) => {
+        for (const seat of p.seats) (seat.ballots as unknown[]).pop();
+      }),
+      'seats.ballots',
+      'plan-length-mismatch',
+    );
+  });
+
+  it('counts a replaced seat once, through its replacement', () => {
+    const state = replacedState();
+    expect(state.seats).toHaveLength(PLAN.seats + 1);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+  });
+
+  it('restores an emptyRoundState state, which has no seats and no plan, through JSON', () => {
+    const empty = ok(emptyRoundState(ROUND_DEADLINE));
+    expect(empty.plan).toBeUndefined();
+    const restored = ok(restoreRoundState(JSON.parse(JSON.stringify(empty))));
+    expect(restored).toEqual(empty);
+  });
+
+  it('refuses a schedule that pushes one task over its quota', () => {
+    const state = filledState();
+    const r = restoreEdited(state, (p) => {
+      // Seat 1 is open with no ballots. One entry moves to a task the seat does not hold, in the
+      // same workflow, so that pair is one over its quota and the old pair one under.
+      const seat = entries(seatAt(p, 1));
+      const held = new Set(seat.map((e) => e.taskIndex as number));
+      const free = TASK_IDS.findIndex((_, t) => !held.has(t));
+      if (free < 0) throw new Error('setup failed');
+      const entry = seat[0] as Record<string, unknown>;
+      entry.taskIndex = free;
+      entry.taskId = TASK_IDS[free];
+    });
+    refused(r, 'seats.ballots', 'task-quota-mismatch');
+    noIds(r);
+  });
+
+  it('refuses a plan index that maps to two ids', () => {
+    const state = filledState();
+    const task = restoreEdited(state, (p) => {
+      const entry = entries(seatAt(p, 1))[0] as Record<string, unknown>;
+      entry.taskId = TASK_IDS[((entry.taskIndex as number) + 1) % TASK_IDS.length];
+    });
+    refused(task, 'seats.ballots.taskId', 'index-id-mismatch');
+    noIds(task);
+    const workflow = restoreEdited(state, (p) => {
+      const entry = entries(seatAt(p, 1))[0] as Record<string, unknown>;
+      entry.workflowId = WORKFLOW_IDS[((entry.workflowIndex as number) + 1) % WORKFLOW_IDS.length];
+    });
+    refused(workflow, 'seats.ballots.workflowId', 'index-id-mismatch');
+    noIds(workflow);
+  });
+});
+
+/** The error holds no workflow, task, seat or identity id. */
+function noIds(r: ReturnType<typeof restoreRoundState>): void {
+  expect(r.ok).toBe(false);
+  if (r.ok) return;
+  const text = JSON.stringify(r.error);
+  for (const id of [...WORKFLOW_IDS, ...TASK_IDS]) expect(text).not.toContain(`"${id}"`);
+  expect(text).not.toMatch(/\b(?:wf|task|seat)-\d+\b/);
+  expect(text).not.toContain('voter-');
+}
