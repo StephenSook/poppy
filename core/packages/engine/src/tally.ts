@@ -58,17 +58,30 @@ function fail(message: string, reason: string): { ok: false; error: EngineError 
   return { ok: false, error: engineError('ValidationError', message, { field: 'history', reason }) };
 }
 
-/** True for an object whose id and arm fields are strings. Arm values are checked at translation. */
-function isMappingShape(m: unknown): m is PrivateMapping {
-  if (typeof m !== 'object' || m === null) return false;
+/**
+ * Copies a mapping into a plain frozen object, reading each of its five fields exactly once, or
+ * returns undefined when it is not an object whose id and arm fields are strings. Arm values are
+ * checked at translation, on this same copy, so a getter cannot give the checks one value and the
+ * translation another.
+ */
+function copyMapping(m: unknown): PrivateMapping | undefined {
+  if (typeof m !== 'object' || m === null) return undefined;
   const r = m as Record<string, unknown>;
-  return (
-    typeof r.pairId === 'string' &&
-    typeof r.left === 'string' &&
-    typeof r.right === 'string' &&
-    typeof r.workflowId === 'string' &&
-    typeof r.taskId === 'string'
-  );
+  const pairId = r.pairId;
+  const left = r.left;
+  const right = r.right;
+  const workflowId = r.workflowId;
+  const taskId = r.taskId;
+  if (
+    typeof pairId !== 'string' ||
+    typeof left !== 'string' ||
+    typeof right !== 'string' ||
+    typeof workflowId !== 'string' ||
+    typeof taskId !== 'string'
+  ) {
+    return undefined;
+  }
+  return Object.freeze({ pairId, left, right, workflowId, taskId } as PrivateMapping);
 }
 
 function freezeCounts(a: Acc): TallyCounts {
@@ -89,7 +102,10 @@ function byKey<T>(rows: readonly [string, T][]): T[] {
  *
  * `history` supplies the private mapping of each counted ballot. Repeated entries for one token
  * (duplicates) are the same as one entry. Entries for tokens that are not counted are ignored
- * entirely: their mappings are not checked, even if they conflict. Each counted ballot is
+ * entirely: their mappings are not read or checked, even if they conflict. Each entry's
+ * ballotToken and mapping are read once, and each selected mapping is copied once into a plain
+ * frozen object, reading each of its five fields once. The shape check, the duplicate comparison
+ * and the translation all use that copy. Each counted ballot is
  * translated as the exact record `selectVerdictBallots` selected, not looked up again by token.
  * Each result separates the plain-model and workflow picks: `workflowWins`, `baselineWins`, and
  * `tie`, next to the left, right and tie counts.
@@ -110,16 +126,21 @@ export function tally(history: readonly TallyHistoryEntry[], state: RoundState):
 
   const mappings = new Map<string, PrivateMapping>();
   for (const entry of history) {
-    if (typeof entry !== 'object' || entry === null || typeof entry.ballotToken !== 'string') {
+    if (typeof entry !== 'object' || entry === null) {
+      return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
+    }
+    // The token and the mapping are each read once; every later step uses these values.
+    const token: unknown = entry.ballotToken;
+    if (typeof token !== 'string') {
       return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
     }
     // Only the tokens of the selected Counted_Ballots are read. Other entries are ignored.
-    if (!counted.has(entry.ballotToken)) continue;
-    const m: unknown = entry.mapping;
-    if (!isMappingShape(m)) return fail('A history mapping has the wrong shape.', 'mapping-invalid');
-    const seen = mappings.get(entry.ballotToken);
+    if (!counted.has(token)) continue;
+    const m = copyMapping(entry.mapping);
+    if (m === undefined) return fail('A history mapping has the wrong shape.', 'mapping-invalid');
+    const seen = mappings.get(token);
     if (seen === undefined) {
-      mappings.set(entry.ballotToken, m);
+      mappings.set(token, m);
     } else if (
       seen.pairId !== m.pairId ||
       seen.left !== m.left ||
