@@ -18,8 +18,13 @@
  * - The held-out task set handling (isRetired, redactForCreator, REDACTED_TEXT and its types),
  *   which works on sealed task text.
  *
+ * Rating: the eight rating values (computeRatingVerdict, serializeRatingVerdict,
+ * parseRatingVerdict, recomputeRatingVerdict and the four constants) and the nine rating types
+ * are re-exported by name from the rating barrel. They hold no private data and take no seed.
+ *
  * Internal helpers (translateChoice, armResultToChoice, translateBallotRecord, recordBallot,
- * checkRoundDeadline) are not exported from any entry point.
+ * checkRoundDeadline) and the four internal rating functions (computeWith, drawTaskIndex,
+ * drawMultiplicities, rankFor) are not exported from any entry point.
  *
  * The full server-side surface is `index.ts`. browser.test.ts checks this list.
  */
@@ -29,3 +34,24 @@ export type { EngineError, EngineErrorCode } from './errors.js';
 export { DEFAULT_ROUND_PLAN, MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
 export type { PartialRoundPlan } from './plan.js';
 export { parsePairView, serializePairView } from './blinding.js';
+export {
+  computeRatingVerdict,
+  DEFAULT_RESAMPLE_COUNT,
+  GATE_PERCENTILES_BP,
+  MAX_RESAMPLE_COUNT,
+  parseRatingVerdict,
+  PERCENTILE_METHOD,
+  recomputeRatingVerdict,
+  serializeRatingVerdict,
+} from './rating/index.js';
+export type {
+  AttemptEntry,
+  BoundaryFlag,
+  RatingHashFn,
+  RatingInput,
+  RatingRecord,
+  RatingResult,
+  RatingVerdict,
+  RatingWorkflowEntry,
+  WinShare,
+} from './rating/index.js';
