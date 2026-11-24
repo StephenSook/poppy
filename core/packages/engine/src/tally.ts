@@ -2,7 +2,7 @@ import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RoundState } from './ballots.js';
 import { selectVerdictBallots } from './evidence.js';
-import { translateRecordedBallot } from './translate.js';
+import { translateBallotRecord } from './translate.js';
 import type { PrivateMapping, Result } from './types.js';
 
 /**
@@ -58,6 +58,19 @@ function fail(message: string, reason: string): { ok: false; error: EngineError 
   return { ok: false, error: engineError('ValidationError', message, { field: 'history', reason }) };
 }
 
+/** True for an object whose id and arm fields are strings. Arm values are checked at translation. */
+function isMappingShape(m: unknown): m is PrivateMapping {
+  if (typeof m !== 'object' || m === null) return false;
+  const r = m as Record<string, unknown>;
+  return (
+    typeof r.pairId === 'string' &&
+    typeof r.left === 'string' &&
+    typeof r.right === 'string' &&
+    typeof r.workflowId === 'string' &&
+    typeof r.taskId === 'string'
+  );
+}
+
 function freezeCounts(a: Acc): TallyCounts {
   return Object.freeze({ ...a, total: a.left + a.right + a.tie });
 }
@@ -75,32 +88,39 @@ function byKey<T>(rows: readonly [string, T][]): T[] {
  * counted, and the order of the state's ballots does not change the result.
  *
  * `history` supplies the private mapping of each counted ballot. Repeated entries for one token
- * (duplicates) are the same as one entry. Entries for tokens that are not counted are ignored.
+ * (duplicates) are the same as one entry. Entries for tokens that are not counted are ignored
+ * entirely: their mappings are not checked, even if they conflict. Each counted ballot is
+ * translated as the exact record `selectVerdictBallots` selected, not looked up again by token.
  * Each result separates the plain-model and workflow picks: `workflowWins`, `baselineWins`, and
  * `tie`, next to the left, right and tie counts.
  *
  * ValidationError, reason `state-not-frozen` for a state the engine did not build. ValidationError
- * on field `history` for a counted ballot with no entry (`mapping-missing`), for two different
- * mappings under one token (`mapping-conflict`), or for a mapping that does not belong to the
- * ballot (the translate error is passed on). Details never hold a choice or an Arm.
+ * on field `history` for a counted ballot with no entry (`mapping-missing`), for a mapping of a
+ * counted token that is not an object with string ids and arms (`mapping-invalid`), for two
+ * different mappings under one counted token (`mapping-conflict`), or for a mapping that does not
+ * belong to the ballot (the translate error is passed on). Details never hold a choice or an Arm.
  */
 export function tally(history: readonly TallyHistoryEntry[], state: RoundState): Result<Tally, EngineError> {
   const selected = selectVerdictBallots(state);
   if (!selected.ok) return selected;
   if (!Array.isArray(history)) return fail('history must be an array.', 'invalid');
 
+  const counted = new Set<string>();
+  for (const rec of selected.value.ballots) counted.add(rec.ballot.ballotToken);
+
   const mappings = new Map<string, PrivateMapping>();
   for (const entry of history) {
     if (typeof entry !== 'object' || entry === null || typeof entry.ballotToken !== 'string') {
       return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
     }
+    // Only the tokens of the selected Counted_Ballots are read. Other entries are ignored.
+    if (!counted.has(entry.ballotToken)) continue;
+    const m: unknown = entry.mapping;
+    if (!isMappingShape(m)) return fail('A history mapping has the wrong shape.', 'mapping-invalid');
     const seen = mappings.get(entry.ballotToken);
-    const m = entry.mapping;
     if (seen === undefined) {
       mappings.set(entry.ballotToken, m);
     } else if (
-      typeof m !== 'object' ||
-      m === null ||
       seen.pairId !== m.pairId ||
       seen.left !== m.left ||
       seen.right !== m.right ||
@@ -119,7 +139,7 @@ export function tally(history: readonly TallyHistoryEntry[], state: RoundState):
     const b = rec.ballot;
     const mapping = mappings.get(b.ballotToken);
     if (mapping === undefined) return fail('A counted ballot has no mapping in the history.', 'mapping-missing');
-    const arm = translateRecordedBallot(state, b.ballotToken, mapping);
+    const arm = translateBallotRecord(rec, mapping);
     if (!arm.ok) return arm;
 
     const taskKey = JSON.stringify([b.workflowId, b.taskId]);

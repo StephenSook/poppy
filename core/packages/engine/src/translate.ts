@@ -1,6 +1,6 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
-import type { RoundState } from './ballots.js';
+import type { RecordedBallot, RoundState } from './ballots.js';
 import type { Arm, Choice, PrivateMapping, Result } from './types.js';
 
 /**
@@ -79,6 +79,17 @@ export function translateRecordedBallot(
   if (found === undefined) {
     return invalid('No recorded ballot has this token.', 'ballotToken', 'not-recorded');
   }
+  return translateBallotRecord(found, mapping);
+}
+
+/**
+ * Translates the given recorded ballot itself with the mapping, after checking that the mapping
+ * belongs to it. Does not look the token up again. Internal to the package.
+ */
+export function translateBallotRecord(
+  found: RecordedBallot,
+  mapping: PrivateMapping,
+): Result<ArmResult, EngineError> {
   const bad = checkMapping(mapping);
   if (bad !== undefined) return bad;
   const { ballot } = found;

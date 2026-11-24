@@ -7,6 +7,7 @@ import {
   createRoundState,
   recordSeatBallot,
   requestSeat,
+  restoreRoundState,
   tally,
 } from './index.js';
 import type { Arm, Choice, RoundPlan, RoundState, TallyCounts, TallyHistoryEntry } from './index.js';
@@ -134,6 +135,49 @@ describe('tally', () => {
     );
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(bad.error.details).toEqual({ field: 'history', reason: 'mapping-conflict' });
+  });
+
+  it('returns a ValidationError for a null or non-object mapping, in either order, never a throw', () => {
+    const a = fill(round(), 'voter-1', true);
+    const first = a.history[0] as TallyHistoryEntry;
+    const rest = a.history.slice(1);
+    for (const bad of [null, 'x', 7]) {
+      const badEntry = { ballotToken: first.ballotToken, mapping: bad } as unknown as TallyHistoryEntry;
+      for (const history of [[badEntry, first, ...rest], [first, badEntry, ...rest]]) {
+        const r = tally(history, a.state);
+        expect(r.ok).toBe(false);
+        if (!r.ok) {
+          expect(r.error.code).toBe('ValidationError');
+          expect(r.error.details).toEqual({ field: 'history', reason: 'mapping-invalid' });
+        }
+      }
+    }
+  });
+
+  it('ignores conflicting mappings under a guest token', () => {
+    const a = fill(round(), 'voter-1', true);
+    const first = a.history[0] as TallyHistoryEntry;
+    const base = run(a.history, a.state);
+    const guest = [
+      { ballotToken: 'guest-tok', mapping: first.mapping },
+      { ballotToken: 'guest-tok', mapping: { ...first.mapping, left: first.mapping.right, right: first.mapping.left } },
+      { ballotToken: 'guest-tok-2', mapping: null },
+    ] as unknown as TallyHistoryEntry[];
+    expect(run([...guest, ...a.history], a.state)).toEqual(base);
+  });
+
+  it('counts the counted record when the first record for a token is a guest copy', () => {
+    const a = fill(round(), 'voter-1', true);
+    const base = run(a.history, a.state);
+    const plain = JSON.parse(JSON.stringify(a.state)) as { ballots: { ballot: Record<string, unknown> }[] };
+    const counted = plain.ballots[0] as { ballot: Record<string, unknown> };
+    const otherChoice = counted.ballot.choice === 'left' ? 'right' : 'left';
+    const copy = { ...counted, ballot: { ...counted.ballot, evidenceClass: 'guest', choice: otherChoice } };
+    plain.ballots.unshift(copy);
+    const restored = restoreRoundState(plain);
+    if (!restored.ok) throw new Error('setup failed');
+    expect(restored.value.ballots[0]?.ballot.evidenceClass).toBe('guest');
+    expect(run(a.history, restored.value)).toEqual(base);
   });
 
   it('rejects a state the engine did not build', () => {
