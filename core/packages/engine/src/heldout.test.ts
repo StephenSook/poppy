@@ -144,6 +144,22 @@ describe('redactForCreator', () => {
     );
   });
 
+  it('matches a capital sharp s against ss and a sharp s in both directions', () => {
+    const single = (body: string): TaskSet => ({
+      id: 'set-fold',
+      commitments: [{ taskId: 'task-fold', commitment: hash(body) }],
+      sealedBodies: [body],
+    });
+    for (const quote of ['straße', 'STRASSE', 'strasse']) {
+      expect(okValue(redactForCreator(single('STRAẞE'), `See ${quote} here`, hash))).toBe(
+        `See ${REDACTED_TEXT} here`,
+      );
+    }
+    expect(okValue(redactForCreator(single('straße'), 'See STRAẞE here', hash))).toBe(
+      `See ${REDACTED_TEXT} here`,
+    );
+  });
+
   it('treats a set with an invalid marker as not retired', () => {
     const s = makeSet('set-1', 'valid');
     const invalid: TaskSet = { ...s, retirement: { ...s.retirement!, taskSetId: 'other' } };

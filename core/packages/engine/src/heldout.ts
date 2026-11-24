@@ -151,9 +151,9 @@ interface Normalized {
 
 /**
  * Folds case and whitespace for matching, and keeps a map back to the text. Each code point is
- * folded as `toUpperCase()` then `toLowerCase()`, so a capital, a lower-case letter, a final
- * sigma and a sharp s match their capitals ("ΤΕΛΟΣ" and "τελος" and "τελοσ", "STRASSE" and
- * "straße"). Each run of whitespace becomes one space. It does not apply other Unicode
+ * folded as `toLowerCase()`, then `toUpperCase()`, then `toLowerCase()`, so a capital, a
+ * lower-case letter, a final sigma, a sharp s and a capital sharp s match each other ("ΤΕΛΟΣ" and
+ * "τελος" and "τελοσ", "STRASSE" and "straße" and "STRAẞE"). Each run of whitespace becomes one space. It does not apply other Unicode
  * normalization, so look-alike characters and differently composed accents do not match.
  */
 function normalize(text: string): Normalized {
@@ -172,7 +172,7 @@ function normalize(text: string): Normalized {
         ends.push(end);
       }
     } else {
-      for (const unit of cp.toUpperCase().toLowerCase()) {
+      for (const unit of cp.toLowerCase().toUpperCase().toLowerCase()) {
         for (let k = 0; k < unit.length; k++) {
           norm.push(unit[k] as string);
           starts.push(i);
@@ -331,10 +331,9 @@ function sealedBodiesError(reason: 'sealed-bodies-missing' | 'sealed-bodies-mism
  * How a body is matched. The bodies to keep out of a set that is not retired are its
  * `sealedBodies` (run-time input) and the bodies named by its retirement marker, even a marker
  * that is not valid. Every string in the output, every object key included, is searched for
- * each body. Matching ignores case (each code point is folded through upper case and back, so a
- * final sigma and a sharp s match their capitals) and treats each run of whitespace as one
- * space, and the
- * matched span is replaced by `REDACTED_TEXT`. A `body` key on an object whose `taskId` is a
+ * each body. Matching ignores case (each code point is folded through lower, upper and lower case
+ * again, so a final sigma, a sharp s and a capital sharp s match their capitals) and treats each
+ * run of whitespace as one space, and the matched span is replaced by `REDACTED_TEXT`. A `body` key on an object whose `taskId` is a
  * task of a set that is not retired is dropped.
  *
  * Limits. The engine finds a body that is quoted word for word, up to case and whitespace. It
