@@ -44,11 +44,11 @@ export interface VoterBallotSubmission {
 
 /** The server-side record. The caller builds it; the client never sends it. */
 export interface Ballot {
-  ballotToken: string;
-  pairId: string;
-  choice: Choice;
-  seatId: string;
-  evidenceClass: EvidenceClass;
-  taskId: string;
-  workflowId: string;
+  readonly ballotToken: string;
+  readonly pairId: string;
+  readonly choice: Choice;
+  readonly seatId: string;
+  readonly evidenceClass: EvidenceClass;
+  readonly taskId: string;
+  readonly workflowId: string;
 }

@@ -36,8 +36,9 @@ function checkMapping(mapping: PrivateMapping): { ok: false; error: EngineError 
 
 /**
  * Translates a Choice into an ArmResult using the private mapping. 'left' gives mapping.left,
- * 'right' gives mapping.right, 'tie' gives 'tie'. Pure. Call it only after the ballot is recorded
- * (see translateRecordedBallot). recordBallot never takes a mapping.
+ * 'right' gives mapping.right, 'tie' gives 'tie'. Pure. Internal to the package: the entry point
+ * exports only translateRecordedBallot, so translation runs only after the ballot is recorded.
+ * recordBallot never takes a mapping.
  */
 export function translateChoice(mapping: PrivateMapping, choice: Choice): Result<ArmResult, EngineError> {
   const bad = checkMapping(mapping);
@@ -49,7 +50,7 @@ export function translateChoice(mapping: PrivateMapping, choice: Choice): Result
   return { ok: true, value: choice === 'left' ? mapping.left : mapping.right };
 }
 
-/** The inverse of translateChoice for the same mapping. */
+/** The inverse of translateChoice for the same mapping. Internal to the package. */
 export function armResultToChoice(mapping: PrivateMapping, result: ArmResult): Result<Choice, EngineError> {
   const bad = checkMapping(mapping);
   if (bad !== undefined) return bad;

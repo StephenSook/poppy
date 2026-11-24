@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyRoundState, recordBallot } from './index.js';
+import { emptyRoundState, recordBallot } from './ballots.js';
 import type { Ballot, RoundState, VoterBallotSubmission } from './index.js';
 
 const base: Ballot = {
@@ -93,10 +93,12 @@ describe('recordBallot', () => {
 
   it('stores one ballot for a repeated token with the same choice', () => {
     const once = stateWith(base, 10);
+    const snapshot = structuredClone(once);
     const twice = recordBallot(once, { ...base }, 99);
     expect(twice.ok).toBe(true);
     if (!twice.ok) return;
-    expect(twice.value).toEqual(once);
+    expect(twice.value).toEqual(snapshot);
+    expect(once).toEqual(snapshot);
     expect(twice.value.ballots).toHaveLength(1);
     expect(twice.value.ballots[0]?.recordedAt).toBe(10);
   });

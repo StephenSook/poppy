@@ -3,25 +3,29 @@ import type { EngineError } from './errors.js';
 import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
-/** A stored ballot. The time is set once, by the call that stored it. */
+/** A stored ballot. The time is set once, by the call that stored it. Frozen once stored. */
 export interface RecordedBallot {
-  ballot: Ballot;
+  readonly ballot: Ballot;
   /** The `now` argument of the call that stored this ballot. */
-  recordedAt: number;
+  readonly recordedAt: number;
 }
 
 /**
  * The ballot history of one round, in insertion order, and its seats. Exclusion, deadlines and
  * round status are added by later tasks.
+ *
+ * States share records with the states they came from, so every record and array the engine
+ * creates is frozen before it is returned. A change through a later state cannot reach an
+ * earlier one.
  */
 export interface RoundState {
-  ballots: readonly RecordedBallot[];
-  seats: readonly SeatState[];
+  readonly ballots: readonly RecordedBallot[];
+  readonly seats: readonly SeatState[];
 }
 
 /** A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. */
 export function emptyRoundState(): RoundState {
-  return { ballots: [], seats: [] };
+  return Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]) });
 }
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
@@ -35,6 +39,9 @@ function invalid(message: string, field: string, reason: string): { ok: false; e
 
 /**
  * Records one server-side Ballot. It takes a Ballot, never a VoterBallotSubmission.
+ *
+ * Internal to the package: the package entry point does not export it. Callers record through
+ * `recordSeatBallot`, which applies the seat rules to counted ballots before storing them.
  *
  * Returns a new state. The input state and the ballot are never changed, and a copy of the
  * ballot is stored. Extra fields on the ballot are not stored. Rejecting extra client fields
@@ -83,7 +90,7 @@ export function recordBallot(
     return invalid('now must be a finite number.', 'now', 'invalid');
   }
 
-  const copy: Ballot = {
+  const copy: Ballot = Object.freeze({
     ballotToken: ballot.ballotToken,
     pairId: ballot.pairId,
     choice: ballot.choice,
@@ -91,7 +98,7 @@ export function recordBallot(
     evidenceClass: ballot.evidenceClass,
     taskId: ballot.taskId,
     workflowId: ballot.workflowId,
-  };
+  });
 
   const known = state.ballots.find((r) => r.ballot.ballotToken === copy.ballotToken);
   if (known !== undefined) {
@@ -123,5 +130,9 @@ export function recordBallot(
     return { ok: true, value: state };
   }
 
-  return { ok: true, value: { ...state, ballots: [...state.ballots, { ballot: copy, recordedAt: now }] } };
+  const stored: RecordedBallot = Object.freeze({ ballot: copy, recordedAt: now });
+  return {
+    ok: true,
+    value: Object.freeze({ ...state, ballots: Object.freeze([...state.ballots, stored]) }),
+  };
 }

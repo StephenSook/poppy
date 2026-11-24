@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, createGenerator, createRoundState, recordSeatBallot, requestSeat } from './index.js';
-import type { Ballot, EngineError, RoundState, SeatScheduleEntry, SeatState } from './index.js';
+import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, recordSeatBallot, requestSeat } from './index.js';
+import type { Ballot, EngineError, RoundPlan, RoundState, SeatScheduleEntry, SeatState } from './index.js';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -86,8 +86,10 @@ describe('recordSeatBallot', () => {
 
   it('returns ok for a same-token retry, even on a full seat and a shown task', () => {
     const s = full();
+    const snapshot = structuredClone(s);
     const r = recordSeatBallot(s, ballot('4'), 9);
-    expect(r).toEqual({ ok: true, value: s });
+    expect(r).toEqual({ ok: true, value: snapshot });
+    expect(s).toEqual(snapshot);
   });
 
   it('still reports a token conflict as a ConflictError', () => {
@@ -145,22 +147,26 @@ describe('recordSeatBallot', () => {
   it('does not mutate the input state or ballot', () => {
     const s = deepFreeze(stateWith(seat('seat-0')));
     const b = deepFreeze(ballot('1'));
+    const stateBefore = structuredClone(s);
+    const ballotBefore = structuredClone(b);
     const r = recordSeatBallot(s, b, 1);
     expect(r.ok).toBe(true);
-    expect(s.ballots).toHaveLength(0);
+    expect(s).toEqual(stateBefore);
+    expect(b).toEqual(ballotBefore);
     if (r.ok) expect(r.value).not.toBe(s);
   });
 });
 
+const PLAN: RoundPlan = { ...DEFAULT_ROUND_PLAN };
 const WORKFLOW_IDS = ['wf-0', 'wf-1', 'wf-2'];
 const TASK_IDS = Array.from({ length: 20 }, (_, i) => `task-${i}`);
 
 function scheduled(): RoundState {
   const g = createGenerator('seat-ballots-seed');
   if (!g.ok) throw new Error('setup failed');
-  const schedule = buildSchedule({}, g.value);
+  const schedule = buildSchedule(PLAN, g.value);
   if (!schedule.ok) throw new Error('setup failed');
-  const state = createRoundState(schedule.value, WORKFLOW_IDS, TASK_IDS);
+  const state = createRoundState(PLAN, schedule.value, WORKFLOW_IDS, TASK_IDS);
   if (!state.ok) throw new Error('setup failed');
   let s = state.value;
   for (const who of ['p0', 'p1']) {
@@ -243,7 +249,7 @@ describe('createRoundState id lists', () => {
   function schedule() {
     const g = createGenerator('seat-ballots-seed');
     if (!g.ok) throw new Error('setup failed');
-    const r = buildSchedule({}, g.value);
+    const r = buildSchedule(PLAN, g.value);
     if (!r.ok) throw new Error('setup failed');
     return r.value;
   }
@@ -258,7 +264,7 @@ describe('createRoundState id lists', () => {
   ];
 
   it.each(cases)('rejects %s and names the field', (_name, field, workflowIds, taskIds, reason) => {
-    const r = createRoundState(schedule(), workflowIds, taskIds);
+    const r = createRoundState(PLAN, schedule(), workflowIds, taskIds);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
@@ -267,9 +273,69 @@ describe('createRoundState id lists', () => {
   });
 
   it('rejects a schedule entry whose index is out of range', () => {
+    const one: RoundPlan = {
+      workflowsPerArena: 1,
+      tasksPerWorkflow: 1,
+      countedBallotsPerTaskPerWorkflow: 1,
+      seats: 1,
+      ballotsPerSeat: 1,
+      tasksPerWorkflowPerSeat: 1,
+    };
     const bad = { seats: [{ seatIndex: 0, ballots: [{ workflowIndex: -1, taskIndex: 0 }] }] };
-    const r = createRoundState(bad, ['wf-0'], ['task-0']);
+    const r = createRoundState(one, bad, ['wf-0'], ['task-0']);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.details).toEqual({ field: 'schedule', reason: 'index-out-of-range' });
+  });
+});
+
+describe('the package entry point', () => {
+  it('exports recordSeatBallot as the only ballot writer', async () => {
+    const entry: Record<string, unknown> = await import('./index.js');
+    expect(Object.hasOwn(entry, 'recordBallot')).toBe(false);
+    expect(entry['recordSeatBallot']).toBe(recordSeatBallot);
+  });
+
+  it('rejects an off-schedule counted ballot and rejects its identical retry', () => {
+    const s = scheduled();
+    const snapshot = structuredClone(s);
+    const off = ballot('tok-off', { seatId: 'seat-0', workflowId: 'wf-0', taskId: 'task-unknown' });
+    const first = recordSeatBallot(s, off, 1);
+    expect(first.ok).toBe(false);
+    if (!first.ok) scheduleError(first.error);
+    const retry = recordSeatBallot(s, { ...off }, 2);
+    expect(retry.ok).toBe(false);
+    if (!retry.ok) scheduleError(retry.error);
+    expect(s).toEqual(snapshot);
+  });
+});
+
+describe('earlier states', () => {
+  it('cannot be changed through a later state', () => {
+    const s0 = scheduled();
+    const e = entriesOf(s0, 'seat-0')[0] as SeatScheduleEntry;
+    const s1 = ok(s0, ballot('tok-1', { seatId: 'seat-0', workflowId: e.workflowId, taskId: e.taskId }));
+    const before = structuredClone(s1);
+    const seated = requestSeat(s1, 'p2', 3);
+    if (!seated.ok) throw new Error('setup failed');
+    const later = seated.value.state;
+    expect(later.ballots[0]).toBe(s1.ballots[0]);
+
+    type Writable = { ballots: { ballot: { choice: string }; recordedAt: number }[]; seats: { status: string }[] };
+    const w = later as unknown as Writable;
+    const stored = w.ballots[0];
+    if (stored === undefined) throw new Error('setup failed');
+    expect(() => {
+      stored.ballot.choice = 'right';
+    }).toThrow(TypeError);
+    expect(() => {
+      stored.recordedAt = 99;
+    }).toThrow(TypeError);
+    expect(() => {
+      w.ballots.push(stored);
+    }).toThrow(TypeError);
+    expect(() => {
+      (w.seats[0] as { status: string }).status = 'released';
+    }).toThrow(TypeError);
+    expect(s1).toEqual(before);
   });
 });

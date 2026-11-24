@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { armResultToChoice, emptyRoundState, recordBallot, translateChoice, translateRecordedBallot } from './index.js';
+import { emptyRoundState, recordBallot } from './ballots.js';
+import { translateRecordedBallot } from './index.js';
+import { armResultToChoice, translateChoice } from './translate.js';
 import type { Arm, Ballot, Choice, PrivateMapping } from './index.js';
 
 function deepFreeze<T>(value: T): T {
@@ -102,8 +104,18 @@ describe('translateRecordedBallot', () => {
   it('translates after the ballot is recorded, without changing the state', () => {
     const state = deepFreeze(recorded());
     const m = deepFreeze(mapping('baseline', 'workflow'));
+    const stateBefore = structuredClone(state);
+    const mappingBefore = structuredClone(m);
     expect(translateRecordedBallot(state, 'tok-1', m)).toEqual({ ok: true, value: 'workflow' });
-    expect(state.ballots).toHaveLength(1);
+    expect(state).toEqual(stateBefore);
+    expect(m).toEqual(mappingBefore);
+  });
+
+  it('is the only translation the package entry point exports', async () => {
+    const entry: Record<string, unknown> = await import('./index.js');
+    expect(entry['translateRecordedBallot']).toBe(translateRecordedBallot);
+    expect(Object.hasOwn(entry, 'translateChoice')).toBe(false);
+    expect(Object.hasOwn(entry, 'armResultToChoice')).toBe(false);
   });
 
   it('rejects an unknown token', () => {

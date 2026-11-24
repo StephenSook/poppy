@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildSchedule, createGenerator, createRoundState, emptyRoundState, recordBallot, requestSeat } from './index.js';
-import type { RoundState, SeatSchedule } from './index.js';
+import { recordBallot } from './ballots.js';
+import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, emptyRoundState, requestSeat } from './index.js';
+import type { RoundPlan, RoundState, SeatSchedule } from './index.js';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -10,26 +11,22 @@ function deepFreeze<T>(value: T): T {
   return value;
 }
 
-function seeded(plan = {}): RoundState {
+const PLAN: RoundPlan = { ...DEFAULT_ROUND_PLAN };
+const WORKFLOW_IDS = Array.from({ length: PLAN.workflowsPerArena }, (_, i) => `wf-${i}`);
+const TASK_IDS = Array.from({ length: PLAN.tasksPerWorkflow }, (_, i) => `task-${i}`);
+
+function schedule(): SeatSchedule {
   const g = createGenerator('seat-test-seed');
   if (!g.ok) throw new Error('setup failed');
-  const s = buildSchedule(plan, g.value);
+  const s = buildSchedule(PLAN, g.value);
   if (!s.ok) throw new Error('setup failed');
-  const state = createRoundState(
-    s.value,
-    Array.from({ length: 50 }, (_, i) => `wf-${i}`).slice(0, workflowCount(s.value)),
-    Array.from({ length: 10000 }, (_, i) => `task-${i}`).slice(0, taskCount(s.value)),
-  );
+  return s.value;
+}
+
+function seeded(): RoundState {
+  const state = createRoundState(PLAN, schedule(), WORKFLOW_IDS, TASK_IDS);
   if (!state.ok) throw new Error('setup failed');
   return state.value;
-}
-
-function workflowCount(s: SeatSchedule): number {
-  return Math.max(...s.seats.flatMap((p) => p.ballots.map((b) => b.workflowIndex))) + 1;
-}
-
-function taskCount(s: SeatSchedule): number {
-  return Math.max(...s.seats.flatMap((p) => p.ballots.map((b) => b.taskIndex))) + 1;
 }
 
 function request(state: RoundState, id: string, now = 1) {
@@ -50,6 +47,73 @@ describe('createRoundState', () => {
   it('keeps emptyRoundState valid with no seats', () => {
     expect(emptyRoundState()).toEqual({ ballots: [], seats: [] });
   });
+
+  function rejects(plan: RoundPlan, s: SeatSchedule, reason: string): void {
+    const r = createRoundState(plan, s, WORKFLOW_IDS, TASK_IDS);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field: 'schedule', reason });
+  }
+
+  it('rejects a duplicate seatIndex', () => {
+    const s = schedule();
+    const seats = s.seats.map((p, i) => (i === 1 ? { ...p, seatIndex: 0 } : p));
+    rejects(PLAN, { seats }, 'duplicate-seat-index');
+  });
+
+  it('rejects a seatIndex outside 0..S-1', () => {
+    const s = schedule();
+    const seats = s.seats.map((p, i) => (i === 0 ? { ...p, seatIndex: PLAN.seats } : p));
+    rejects(PLAN, { seats }, 'seat-index-out-of-range');
+  });
+
+  it('rejects a schedule with a different number of seats than the plan', () => {
+    rejects(PLAN, { seats: schedule().seats.slice(1) }, 'seat-count-mismatch');
+  });
+
+  it('rejects a schedule built for another plan', () => {
+    const g = createGenerator('seat-test-seed');
+    if (!g.ok) throw new Error('setup failed');
+    const other = buildSchedule({ countedBallotsPerTaskPerWorkflow: 5, seats: 25 }, g.value);
+    if (!other.ok) throw new Error('setup failed');
+    rejects(PLAN, other.value, 'seat-count-mismatch');
+  });
+
+  it('rejects a seat that breaks the per-workflow count of the plan', () => {
+    const s = schedule();
+    const seats = s.seats.map((p, i) => {
+      if (i !== 0) return p;
+      const first = p.ballots[0];
+      if (first === undefined) throw new Error('setup failed');
+      const moved = { ...first, workflowIndex: (first.workflowIndex + 1) % PLAN.workflowsPerArena };
+      return { ...p, ballots: [moved, ...p.ballots.slice(1)] };
+    });
+    rejects(PLAN, { seats }, 'tasks-per-workflow-per-seat-mismatch');
+  });
+
+  it('rejects a seat with fewer ballots than the plan', () => {
+    const s = schedule();
+    const seats = s.seats.map((p, i) => (i === 0 ? { ...p, ballots: p.ballots.slice(1) } : p));
+    rejects(PLAN, { seats }, 'ballots-per-seat-mismatch');
+  });
+
+  it('rejects a task index outside the plan', () => {
+    const s = schedule();
+    const seats = s.seats.map((p, i) => {
+      if (i !== 0) return p;
+      const first = p.ballots[0];
+      if (first === undefined) throw new Error('setup failed');
+      return { ...p, ballots: [{ ...first, taskIndex: PLAN.tasksPerWorkflow }, ...p.ballots.slice(1)] };
+    });
+    rejects(PLAN, { seats }, 'index-out-of-range');
+  });
+
+  it('returns the PlanError of an invalid plan', () => {
+    const r = createRoundState({ ...PLAN, seats: 39 }, schedule(), WORKFLOW_IDS, TASK_IDS);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.code).toBe('PlanError');
+  });
 });
 
 describe('requestSeat', () => {
@@ -66,9 +130,11 @@ describe('requestSeat', () => {
 
   it('returns the same seat and an unchanged state for a second request', () => {
     const first = request(seeded(), 'person-a', 7);
+    const snapshot = structuredClone(first.state);
     const second = request(first.state, 'person-a', 99);
     expect(second.seat).toEqual(first.seat);
-    expect(second.state).toEqual(first.state);
+    expect(second.state).toEqual(snapshot);
+    expect(first.state).toEqual(snapshot);
     expect(second.state.seats.filter((s) => s.studyIdentity !== null)).toHaveLength(1);
   });
 
@@ -116,6 +182,7 @@ describe('requestSeat', () => {
 
   it('keeps seats when a ballot is recorded', () => {
     const { state } = request(seeded(), 'person-a');
+    const seatsBefore = structuredClone(state.seats);
     const r = recordBallot(
       state,
       {
@@ -130,6 +197,7 @@ describe('requestSeat', () => {
       2,
     );
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.value.seats).toEqual(state.seats);
+    if (r.ok) expect(r.value.seats).toEqual(seatsBefore);
+    expect(state.seats).toEqual(seatsBefore);
   });
 });

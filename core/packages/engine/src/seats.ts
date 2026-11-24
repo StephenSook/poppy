@@ -2,16 +2,16 @@ import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import { recordBallot } from './ballots.js';
 import type { RoundState } from './ballots.js';
-import { MAX_TASKS_PER_WORKFLOW_PER_SEAT } from './plan.js';
+import { MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
 import type { ScheduledBallot, SeatSchedule } from './schedule.js';
-import type { Ballot, Result } from './types.js';
+import type { Ballot, Result, RoundPlan } from './types.js';
 
 export type SeatStatus = 'open' | 'filled' | 'excluded' | 'released';
 
 /** A scheduled ballot with its plan position and the real ids it resolves to. */
-export interface SeatScheduleEntry extends ScheduledBallot {
-  workflowId: string;
-  taskId: string;
+export interface SeatScheduleEntry extends Readonly<ScheduledBallot> {
+  readonly workflowId: string;
+  readonly taskId: string;
 }
 
 /**
@@ -20,20 +20,20 @@ export interface SeatScheduleEntry extends ScheduledBallot {
  */
 export interface SeatState {
   /** Server-side id, derived from the schedule index. It is not a voter-facing id. */
-  seatId: string;
+  readonly seatId: string;
   /** The holder, or null while the seat is unassigned. */
-  studyIdentity: string | null;
+  readonly studyIdentity: string | null;
   /** The planned ballots of this seat, copied from its SeatPlan and resolved to real ids. */
-  ballots: readonly SeatScheduleEntry[];
-  status: SeatStatus;
+  readonly ballots: readonly SeatScheduleEntry[];
+  readonly status: SeatStatus;
   /** The `now` argument of the request that assigned the seat, or null while unassigned. */
-  assignedAt: number | null;
+  readonly assignedAt: number | null;
 }
 
 /** The state after a seat request and the seat that the identity holds. */
 export interface SeatRequestResult {
-  state: RoundState;
-  seat: SeatState;
+  readonly state: RoundState;
+  readonly seat: SeatState;
 }
 
 function invalid(message: string, field: string, reason: string): { ok: false; error: EngineError } {
@@ -53,63 +53,110 @@ function checkIds(ids: unknown, length: number, field: 'workflowIds' | 'taskIds'
   return null;
 }
 
+/** Checks the schedule against the plan. Returns the reason of the first mismatch, or null. */
+function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
+  if (typeof schedule !== 'object' || schedule === null || !Array.isArray(schedule.seats)) {
+    return 'not-a-schedule';
+  }
+  if (schedule.seats.length !== p.seats) return 'seat-count-mismatch';
+  const seen = new Set<number>();
+  for (const plan of schedule.seats) {
+    if (!isIndex(plan.seatIndex) || plan.seatIndex >= p.seats) return 'seat-index-out-of-range';
+    if (seen.has(plan.seatIndex)) return 'duplicate-seat-index';
+    seen.add(plan.seatIndex);
+  }
+  let total = 0;
+  for (const plan of schedule.seats) {
+    if (!Array.isArray(plan.ballots)) return 'not-a-schedule';
+    const perWorkflow = new Array<number>(p.workflowsPerArena).fill(0);
+    for (const b of plan.ballots) {
+      if (
+        !isIndex(b.workflowIndex) ||
+        !isIndex(b.taskIndex) ||
+        b.workflowIndex >= p.workflowsPerArena ||
+        b.taskIndex >= p.tasksPerWorkflow
+      ) {
+        return 'index-out-of-range';
+      }
+      perWorkflow[b.workflowIndex] = (perWorkflow[b.workflowIndex] as number) + 1;
+    }
+    if (plan.ballots.length !== p.ballotsPerSeat) return 'ballots-per-seat-mismatch';
+    if (perWorkflow.some((n) => n !== p.tasksPerWorkflowPerSeat)) return 'tasks-per-workflow-per-seat-mismatch';
+    total += plan.ballots.length;
+  }
+  const planned = p.workflowsPerArena * p.tasksPerWorkflow * p.countedBallotsPerTaskPerWorkflow;
+  if (total !== planned) return 'total-ballots-mismatch';
+  return null;
+}
+
 /**
  * Seeds a round with one open, unassigned seat per SeatPlan, in schedule order and with no
  * ballots. The seatId is `seat-<seatIndex>`: a seat id is server-side and stable, and the
  * schedule index is already unique, so no IdSource or generator is needed. The input schedule
- * is copied, never kept.
+ * is copied, never kept. Every record and array of the returned state is frozen.
  *
- * The schedule is linked to real ids here (Requirement 4.12). A SeatSchedule does not carry its
- * plan, so W (workflows) and T (the shared Task_Set size) are derived from the schedule as the
- * largest workflowIndex + 1 and the largest taskIndex + 1 (0 for an empty schedule). A valid
- * schedule uses every workflow and every task, so this is W and T. `workflowIds` must have
- * length W and `taskIds` length T, each id a non-empty string, unique within its list. Each seat
- * keeps its entries as `{ workflowId, taskId }` pairs resolved from the lists, in schedule
- * order, and also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable.
+ * The plan is validated with `validatePlan`, and its PlanError is returned unchanged. W
+ * (workflows) and T (the shared Task_Set size) come from the plan, never from the schedule.
  *
- * A bad list is a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }`
- * and never an id. An entry whose index is not a non-negative integer is a ValidationError with
- * details `{ field: 'schedule', reason: 'index-out-of-range' }`.
+ * The schedule must match the plan. Each mismatch is a ValidationError with details
+ * `{ field: 'schedule', reason }`, checked in this order:
+ * - `not-a-schedule`: the schedule or a seat's ballots is not an array;
+ * - `seat-count-mismatch`: the number of seats is not the plan's seats (S);
+ * - `seat-index-out-of-range`: a seatIndex is not an integer in 0..S-1;
+ * - `duplicate-seat-index`: two seats share a seatIndex. With S seats, all in range and none
+ *   repeated, the seatIndex values are exactly 0..S-1;
+ * - `index-out-of-range`: an entry's workflowIndex is not in 0..W-1 or its taskIndex not in 0..T-1;
+ * - `ballots-per-seat-mismatch`: a seat does not hold ballotsPerSeat entries;
+ * - `tasks-per-workflow-per-seat-mismatch`: a seat does not hold tasksPerWorkflowPerSeat entries
+ *   for each of the W workflows;
+ * - `total-ballots-mismatch`: the schedule's total is not W x T x countedBallotsPerTaskPerWorkflow.
+ *
+ * The schedule is linked to real ids here (Requirement 4.12). `workflowIds` must have length W
+ * and `taskIds` length T, each id a non-empty string, unique within its list. Each seat keeps
+ * its entries as `{ workflowId, taskId }` pairs resolved from the lists, in schedule order, and
+ * also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable. A bad list is
+ * a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }` and never an id.
  */
 export function createRoundState(
+  plan: RoundPlan,
   schedule: SeatSchedule,
   workflowIds: readonly string[],
   taskIds: readonly string[],
 ): Result<RoundState, EngineError> {
-  let w = 0;
-  let t = 0;
-  for (const plan of schedule.seats) {
-    for (const b of plan.ballots) {
-      if (!isIndex(b.workflowIndex) || !isIndex(b.taskIndex)) {
-        return invalid('A schedule entry is out of range.', 'schedule', 'index-out-of-range');
-      }
-      w = Math.max(w, b.workflowIndex + 1);
-      t = Math.max(t, b.taskIndex + 1);
-    }
+  const validated = validatePlan(plan);
+  if (!validated.ok) return validated;
+  const p = validated.value;
+
+  const badSchedule = checkSchedule(schedule, p);
+  if (badSchedule !== null) {
+    return invalid('The schedule does not match the round plan.', 'schedule', badSchedule);
   }
-  const badWorkflows = checkIds(workflowIds, w, 'workflowIds');
+  const badWorkflows = checkIds(workflowIds, p.workflowsPerArena, 'workflowIds');
   if (badWorkflows !== null) return { ok: false, error: badWorkflows };
-  const badTasks = checkIds(taskIds, t, 'taskIds');
+  const badTasks = checkIds(taskIds, p.tasksPerWorkflow, 'taskIds');
   if (badTasks !== null) return { ok: false, error: badTasks };
 
-  return {
-    ok: true,
-    value: {
-      ballots: [],
-      seats: schedule.seats.map((plan) => ({
-        seatId: `seat-${plan.seatIndex}`,
+  const seats: readonly SeatState[] = Object.freeze(
+    schedule.seats.map((seatPlan) =>
+      Object.freeze({
+        seatId: `seat-${seatPlan.seatIndex}`,
         studyIdentity: null,
-        ballots: plan.ballots.map((b) => ({
-          workflowIndex: b.workflowIndex,
-          taskIndex: b.taskIndex,
-          workflowId: workflowIds[b.workflowIndex] as string,
-          taskId: taskIds[b.taskIndex] as string,
-        })),
+        ballots: Object.freeze(
+          seatPlan.ballots.map((b) =>
+            Object.freeze({
+              workflowIndex: b.workflowIndex,
+              taskIndex: b.taskIndex,
+              workflowId: workflowIds[b.workflowIndex] as string,
+              taskId: taskIds[b.taskIndex] as string,
+            }),
+          ),
+        ),
         status: 'open' as const,
         assignedAt: null,
-      })),
-    },
-  };
+      }),
+    ),
+  );
+  return { ok: true, value: Object.freeze({ ballots: Object.freeze([]), seats }) };
 }
 
 /**
@@ -124,7 +171,8 @@ export function createRoundState(
  * - An empty or non-string identity, or a `now` that is not finite, is a ValidationError that
  *   names the field and never the value.
  *
- * The input state is never changed. No clock is read, and no seat deadline is set here.
+ * The input state is never changed. The new seat, the seats array and the new state are frozen.
+ * No clock is read, and no seat deadline is set here.
  */
 export function requestSeat(
   state: RoundState,
@@ -152,9 +200,9 @@ export function requestSeat(
     };
   }
   const free = state.seats[index] as SeatState;
-  const seat: SeatState = { ...free, studyIdentity, assignedAt: now };
-  const seats = state.seats.map((s, i) => (i === index ? seat : s));
-  return { ok: true, value: { state: { ...state, seats }, seat } };
+  const seat: SeatState = Object.freeze({ ...free, studyIdentity, assignedAt: now });
+  const seats = Object.freeze(state.seats.map((s, i) => (i === index ? seat : s)));
+  return { ok: true, value: { state: Object.freeze({ ...state, seats }), seat } };
 }
 
 function seatError(message: string, field: string, reason: string): { ok: false; error: EngineError } {
@@ -163,6 +211,7 @@ function seatError(message: string, field: string, reason: string): { ok: false;
 
 /**
  * Records a ballot and enforces the seat ballot rules (Requirements 4.3, 4.5, 4.6, 4.7).
+ * It is the only ballot writer the package entry point exports.
  *
  * It wraps `recordBallot`, which is unchanged. `recordBallot` runs first, so its validation,
  * idempotent retry and conflict results come first. A same-token retry of a stored ballot

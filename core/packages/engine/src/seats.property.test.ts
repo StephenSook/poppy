@@ -108,7 +108,7 @@ function buildRound(plan: RoundPlan, seed: string, workflowIds: string[], taskId
   if (!g.ok) throw new Error('expected a generator');
   const s = buildSchedule(plan, g.value);
   if (!s.ok) throw new Error('expected a schedule');
-  const r = createRoundState(s.value, workflowIds, taskIds);
+  const r = createRoundState(plan, s.value, workflowIds, taskIds);
   if (!r.ok) throw new Error('expected a round state');
   return { plan, schedule: s.value, workflowIds, taskIds, initial: r.value };
 }
@@ -332,6 +332,7 @@ describe('seat rules', () => {
         const held = new Map<string, string>();
         for (const w of who) {
           const identity = `who-${w}`;
+          const snapshot = structuredClone(state);
           const r = requestSeat(state, identity, NOW);
           if (!r.ok) {
             expect(r.error.code).toBe('SeatError');
@@ -340,7 +341,8 @@ describe('seat rules', () => {
           const prior = held.get(identity);
           if (prior !== undefined) {
             expect(r.value.seat.seatId).toBe(prior);
-            expect(r.value.state).toEqual(state);
+            expect(r.value.state).toEqual(snapshot);
+            expect(state).toEqual(snapshot);
           } else {
             held.set(identity, r.value.seat.seatId);
           }
@@ -487,8 +489,9 @@ describe('seat rules', () => {
 
     // Feature: arena-core, Property 7
     it('Feature: arena-core, Property 7: a fifth counted ballot on one workflow gives workflow-cap-reached', () => {
-      // A valid schedule never offers a fifth entry on one workflow, so this round is hand-made:
-      // one seat with n (5 to 8) entries on one workflow, built into a round with createRoundState.
+      // A valid schedule never offers a fifth entry on one workflow, and createRoundState rejects
+      // a schedule that breaks its plan, so this round is hand-made: one assigned seat with n
+      // (5 to 8) entries on one workflow.
       const hand = fc.integer({ min: 5, max: 8 }).chain((n) =>
         fc.tuple(
           fc.constant(n),
@@ -498,15 +501,15 @@ describe('seat rules', () => {
       );
       fc.assert(
         fc.property(hand, ([n, order, fifthKind]) => {
-          const schedule: SeatSchedule = {
-            seats: [{ seatIndex: 0, ballots: Array.from({ length: n }, (_, i) => ({ workflowIndex: 0, taskIndex: i })) }],
-          };
           const taskIds = Array.from({ length: n }, (_, i) => `t:${i}`);
-          const created = createRoundState(schedule, ['w:a'], taskIds);
-          if (!created.ok) throw new Error('expected a round state');
-          const seated = requestSeat(created.value, 'who-0', NOW);
-          if (!seated.ok) throw new Error('expected a seat');
-          let state = seated.value.state;
+          const handSeat: SeatState = {
+            seatId: 'seat-0',
+            studyIdentity: 'who-0',
+            ballots: taskIds.map((taskId, i) => ({ workflowIndex: 0, taskIndex: i, workflowId: 'w:a', taskId })),
+            status: 'open',
+            assignedAt: NOW,
+          };
+          let state: RoundState = { ballots: [], seats: [handSeat] };
           const make = (token: string, taskId: string): Ballot => ({
             ballotToken: token,
             pairId: `pair-${token}`,
