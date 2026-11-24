@@ -38,4 +38,16 @@ export default [
     files: ['tools/rating-bench/measure.ts'],
     rules: { 'purity/no-impure': 'error' },
   },
+  {
+    // The property-guard tool is parsed and linted. scan.ts is pure string functions
+    // that read nothing outside their arguments, so it keeps the purity rule on. The
+    // test file may read files, so it has no purity rule.
+    files: ['tools/property-guard/**/*.ts'],
+    languageOptions: { parser: tsParser, sourceType: 'module' },
+    plugins: { purity: purityPlugin },
+  },
+  {
+    files: ['tools/property-guard/scan.ts'],
+    rules: { 'purity/no-impure': 'error' },
+  },
 ];
