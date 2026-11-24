@@ -113,7 +113,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Validates: Requirements 5.6, 5.7**
 
 - [x] 18. Request a seat
-  - Implement `requestSeat(state, studyIdentity, now)`: a second request by the same identity returns the existing seat, at most one seat per identity per round, and an error when no seat is available.
+  - Implement `requestSeat(state, studyIdentity, now, seatDeadline)`: the seat deadline is required and stored on the seat, a second request by the same identity returns the existing seat, at most one seat per identity per round, and an error when no seat is available.
   - Example tests for each case.
   - _Requirements: 4.1, 4.2, 4.8_
 
