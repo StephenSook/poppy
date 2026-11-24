@@ -1,3 +1,7 @@
+import type { EngineError } from '../errors.js';
+import { createGenerator } from '../random.js';
+import type { Result } from '../types.js';
+import { drawMultiplicities } from './draw.js';
 import type { ValidatedRatingHeader } from './validate.js';
 import type { BoundaryFlag, RatingResult, WinShare } from './types.js';
 
@@ -36,6 +40,46 @@ export interface ScoredRatings {
   readonly point: readonly WinShare[];
   /** 2 x b x T, the same for every workflow. */
   readonly denominator: number;
+}
+
+/**
+ * One Int32Array of resample numerators per workflow (sorted workflow order),
+ * each sorted ascending numerically. multiplicities is [resample][task],
+ * flattened. The denominator is the fixed 2 x b x T of the scored ratings.
+ * Integer addition and multiplication only.
+ */
+export function resampleNumerators(
+  scored: ScoredRatings,
+  multiplicities: Int32Array,
+  resampleCount: number,
+): Int32Array[] {
+  const taskCount = scored.taskIds.length;
+  return scored.points.map((row) => {
+    const numerators = new Int32Array(resampleCount);
+    for (let r = 0; r < resampleCount; r++) {
+      let sum = 0;
+      for (let t = 0; t < taskCount; t++) {
+        sum = sum + (multiplicities[r * taskCount + t] as number) * (row[t] as number);
+      }
+      numerators[r] = sum;
+    }
+    return numerators.sort();
+  });
+}
+
+/**
+ * Draws the resamples from a generator built through random.ts and returns the
+ * sorted numerators per workflow. The seed is the only source of chance.
+ */
+export function drawResampleNumerators(
+  scored: ScoredRatings,
+  seed: string,
+  resampleCount: number,
+): Result<Int32Array[], EngineError> {
+  const made = createGenerator(seed);
+  if (!made.ok) return made;
+  const mult = drawMultiplicities(made.value, scored.taskIds.length, resampleCount);
+  return { ok: true, value: resampleNumerators(scored, mult, resampleCount) };
 }
 
 export function scoreRatings(header: ValidatedRatingHeader): ScoredRatings {
