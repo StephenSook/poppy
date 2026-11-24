@@ -588,6 +588,28 @@
         "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
         "timestamp": 1795503448250
       }
+    ],
+    "25. Compute tallies from the full history": [
+      {
+        "executionId": "28326cfa-0cbd-4d72-ad55-c5009fd06749",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503493704
+      },
+      {
+        "executionId": "28326cfa-0cbd-4d72-ad55-c5009fd06749",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503602049
+      },
+      {
+        "executionId": "df2bf1e0-67e9-4360-a7f8-5a785e722b0d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503642920
+      },
+      {
+        "executionId": "df2bf1e0-67e9-4360-a7f8-5a785e722b0d",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503671859
+      }
     ]
   }
 }

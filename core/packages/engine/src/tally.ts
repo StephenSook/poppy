@@ -1,0 +1,146 @@
+import { engineError } from './errors.js';
+import type { EngineError } from './errors.js';
+import type { RoundState } from './ballots.js';
+import { selectVerdictBallots } from './evidence.js';
+import { translateRecordedBallot } from './translate.js';
+import type { PrivateMapping, Result } from './types.js';
+
+/**
+ * One item of the history passed to `tally`: a ballot token and the private mapping of its pair.
+ * The mapping says which side was the workflow and which was the plain model. Server-only. The
+ * ballot itself is read from the state, so a history entry cannot add or change a ballot.
+ */
+export interface TallyHistoryEntry {
+  readonly ballotToken: string;
+  readonly mapping: PrivateMapping;
+}
+
+/** Counts of the Counted_Ballots of Filled_Seats for one workflow, or one workflow and task. */
+export interface TallyCounts {
+  /** Ballots whose choice was left, right or tie. These three add up to `total`. */
+  readonly left: number;
+  readonly right: number;
+  readonly tie: number;
+  /** Ballots that picked the workflow output. */
+  readonly workflowWins: number;
+  /** Ballots that picked the plain-model output. */
+  readonly baselineWins: number;
+  /** Ballots counted. Equals left + right + tie, and workflowWins + baselineWins + tie. */
+  readonly total: number;
+}
+
+export interface WorkflowTally {
+  readonly workflowId: string;
+  readonly counts: TallyCounts;
+}
+
+export interface TaskTally {
+  readonly workflowId: string;
+  readonly taskId: string;
+  readonly counts: TallyCounts;
+}
+
+/** Entries are sorted by id (code-unit order), so the result does not depend on ballot order. */
+export interface Tally {
+  readonly perWorkflow: readonly WorkflowTally[];
+  readonly perTask: readonly TaskTally[];
+}
+
+interface Acc {
+  left: number;
+  right: number;
+  tie: number;
+  workflowWins: number;
+  baselineWins: number;
+}
+
+function fail(message: string, reason: string): { ok: false; error: EngineError } {
+  return { ok: false, error: engineError('ValidationError', message, { field: 'history', reason }) };
+}
+
+function freezeCounts(a: Acc): TallyCounts {
+  return Object.freeze({ ...a, total: a.left + a.right + a.tie });
+}
+
+function byKey<T>(rows: readonly [string, T][]): T[] {
+  return [...rows].sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0)).map((r) => r[1]);
+}
+
+/**
+ * Computes tallies from the full history, per workflow and per task (Requirements 9.1, 9.2, 9.7).
+ *
+ * Every call recounts from the arguments. Nothing is kept between calls. The ballots counted are
+ * those of `selectVerdictBallots(state)`: Counted_Ballots of Filled_Seats, once per ballotToken.
+ * So judge and guest ballots, and ballots of open, released, excluded or unknown seats, are not
+ * counted, and the order of the state's ballots does not change the result.
+ *
+ * `history` supplies the private mapping of each counted ballot. Repeated entries for one token
+ * (duplicates) are the same as one entry. Entries for tokens that are not counted are ignored.
+ * Each result separates the plain-model and workflow picks: `workflowWins`, `baselineWins`, and
+ * `tie`, next to the left, right and tie counts.
+ *
+ * ValidationError, reason `state-not-frozen` for a state the engine did not build. ValidationError
+ * on field `history` for a counted ballot with no entry (`mapping-missing`), for two different
+ * mappings under one token (`mapping-conflict`), or for a mapping that does not belong to the
+ * ballot (the translate error is passed on). Details never hold a choice or an Arm.
+ */
+export function tally(history: readonly TallyHistoryEntry[], state: RoundState): Result<Tally, EngineError> {
+  const selected = selectVerdictBallots(state);
+  if (!selected.ok) return selected;
+  if (!Array.isArray(history)) return fail('history must be an array.', 'invalid');
+
+  const mappings = new Map<string, PrivateMapping>();
+  for (const entry of history) {
+    if (typeof entry !== 'object' || entry === null || typeof entry.ballotToken !== 'string') {
+      return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
+    }
+    const seen = mappings.get(entry.ballotToken);
+    const m = entry.mapping;
+    if (seen === undefined) {
+      mappings.set(entry.ballotToken, m);
+    } else if (
+      typeof m !== 'object' ||
+      m === null ||
+      seen.pairId !== m.pairId ||
+      seen.left !== m.left ||
+      seen.right !== m.right ||
+      seen.workflowId !== m.workflowId ||
+      seen.taskId !== m.taskId
+    ) {
+      return fail('One ballotToken has two different mappings.', 'mapping-conflict');
+    }
+  }
+
+  const perWorkflow = new Map<string, Acc>();
+  const perTask = new Map<string, { workflowId: string; taskId: string; acc: Acc }>();
+  const blank = (): Acc => ({ left: 0, right: 0, tie: 0, workflowWins: 0, baselineWins: 0 });
+
+  for (const rec of selected.value.ballots) {
+    const b = rec.ballot;
+    const mapping = mappings.get(b.ballotToken);
+    if (mapping === undefined) return fail('A counted ballot has no mapping in the history.', 'mapping-missing');
+    const arm = translateRecordedBallot(state, b.ballotToken, mapping);
+    if (!arm.ok) return arm;
+
+    const taskKey = JSON.stringify([b.workflowId, b.taskId]);
+    const wf = perWorkflow.get(b.workflowId) ?? blank();
+    const tk = perTask.get(taskKey) ?? { workflowId: b.workflowId, taskId: b.taskId, acc: blank() };
+    perWorkflow.set(b.workflowId, wf);
+    perTask.set(taskKey, tk);
+    for (const acc of [wf, tk.acc]) {
+      acc[b.choice] += 1;
+      if (arm.value === 'workflow') acc.workflowWins += 1;
+      else if (arm.value === 'baseline') acc.baselineWins += 1;
+    }
+  }
+
+  const workflows = byKey([...perWorkflow].map(([id, a]): [string, WorkflowTally] => [
+    id,
+    Object.freeze({ workflowId: id, counts: freezeCounts(a) }),
+  ]));
+  const tasks = byKey([...perTask.values()].map((t): [string, TaskTally] => [
+    JSON.stringify([t.workflowId, t.taskId]),
+    Object.freeze({ workflowId: t.workflowId, taskId: t.taskId, counts: freezeCounts(t.acc) }),
+  ]));
+  return { ok: true, value: Object.freeze({ perWorkflow: Object.freeze(workflows), perTask: Object.freeze(tasks) }) };
+}

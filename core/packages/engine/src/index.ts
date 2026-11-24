@@ -30,6 +30,8 @@ export { advance, createReplacementSeat } from './release.js';
 export type { ReplacementResult } from './release.js';
 export { selectVerdictBallots } from './evidence.js';
 export type { VerdictBallots } from './evidence.js';
+export { tally } from './tally.js';
+export type { TallyCounts, TallyHistoryEntry, TaskTally, Tally, WorkflowTally } from './tally.js';
 export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';

@@ -154,7 +154,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for each exclusion path.
   - _Requirements: 6.2, 6.3, 6.4, 12.9_
 
-- [ ] 25. Compute tallies from the full history
+- [x] 25. Compute tallies from the full history
   - Implement `tally(history, state)` with no running total, per workflow and per task, with the plain-model and workflow results separated.
   - _Requirements: 9.1, 9.2, 9.7_
 
