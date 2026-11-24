@@ -179,6 +179,18 @@
         "chatSessionId": "sess_91b1bcd0-e226-4505-8d18-a999bf86622a",
         "timestamp": 1795551789882
       }
+    ],
+    "14. Write the property test for Property 4: Resample draws depend only on seed, task count and resample count": [
+      {
+        "executionId": "0af004e9-4266-4723-82ca-841578cd8bc3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795551895057
+      },
+      {
+        "executionId": "0af004e9-4266-4723-82ca-841578cd8bc3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795551947273
+      }
     ]
   }
 }

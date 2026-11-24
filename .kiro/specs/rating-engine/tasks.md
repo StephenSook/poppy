@@ -95,7 +95,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 2: Seed commitment checked before any record is read**
   - **Validates: Requirements 2.1, 2.2, 2.3**
 
-- [ ] 14. Write the property test for Property 4: Resample draws depend only on seed, task count and resample count
+- [x] 14. Write the property test for Property 4: Resample draws depend only on seed, task count and resample count
   - Wrap the generator in a call-counting, call-logging wrapper through the `makeGenerator` argument of `computeWith`. For two inputs with the same seed, `T` and `R` but different record results or order, assert identical logs and call counts.
   - Assert that a task drawn `k` times contributes all its records for every workflow exactly `k` times, and that two calls on one input give identical resamples and bounds.
   - Tag: `Feature: rating-engine, Property 4`, `numRuns` of at least 100.
