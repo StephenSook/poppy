@@ -23,7 +23,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Commit paths: the package files and `pnpm-lock.yaml`. Suggested subject: `feat(contract): add contract package with pinned dependencies`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7_
 
-- [ ] 2. Add the dependency pin test
+- [x] 2. Add the dependency pin test
   - File: `core/packages/contract/test/pins.test.ts`.
   - Read the package manifest and `pnpm-lock.yaml`. Fail, naming the package, the expected version and the resolved version, when `zod`, `@hono/zod-openapi` or `hono` is not an exact specifier or resolves to another version.
   - The test checks only the three direct dependencies exactly. It does not list or check transitive packages, whose versions are fixed by the lockfile.
