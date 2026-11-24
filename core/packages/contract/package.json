@@ -13,7 +13,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint src test problems.ts",
+    "lint": "eslint src test scripts problems.ts",
+    "generate:openapi": "node --import ./scripts/register-ts.mjs --experimental-strip-types scripts/generate-openapi.ts",
     "test": "vitest run"
   },
   "devDependencies": {

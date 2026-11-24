@@ -20,6 +20,10 @@ export default [
     },
   },
   {
+    files: ['scripts/**/*.ts'],
+    languageOptions: { parser: tsParser, sourceType: 'module' },
+  },
+  {
     // Tests may import the type of the server entry (import type only).
     files: ['test/**/*.ts'],
     languageOptions: { parser: tsParser, sourceType: 'module' },
