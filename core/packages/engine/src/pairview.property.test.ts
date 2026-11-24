@@ -86,8 +86,26 @@ function sequenceSource(values: readonly string[]): IdSource {
   return () => values[i++] as string;
 }
 
+/**
+ * A private workflow or task id. The output generators can produce any UTF-16 code unit, so no
+ * alphabet is out of their reach. The ids are 12 to 20 alphanumeric characters, so an output
+ * rarely holds one by chance, and builtViewArb filters out the rare tuple that does.
+ */
+const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'.split('');
+const privateIdArb: fc.Arbitrary<string> = fc
+  .array(fc.constantFrom(...ALNUM), { minLength: 12, maxLength: 20 })
+  .map((c) => c.join(''));
+
+/** buildPairView rejects an output that contains the pair's workflowId or taskId. */
+function outputsFreeOfIds(leftOutput: string, rightOutput: string, workflowId: string, taskId: string): boolean {
+  return [leftOutput, rightOutput].every((o) => !o.includes(workflowId) && !o.includes(taskId));
+}
+
 const builtViewArb: fc.Arbitrary<PairView> = fc
-  .tuple(idTriple, text, text, armsArb, fc.string({ minLength: 1, maxLength: 10 }), fc.string({ minLength: 1, maxLength: 10 }))
+  .tuple(idTriple, text, text, armsArb, privateIdArb, privateIdArb)
+  .filter(([, leftOutput, rightOutput, , workflowId, taskId]) =>
+    outputsFreeOfIds(leftOutput, rightOutput, workflowId, taskId),
+  )
   .map(([idValues, leftOutput, rightOutput, arms, workflowId, taskId]) => {
     const built = buildPairView(
       { ...arms, leftOutput, rightOutput, workflowId, taskId },
