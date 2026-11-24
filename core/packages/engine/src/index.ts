@@ -21,5 +21,7 @@ export { assignSides } from './sides.js';
 export type { SeatPairInput, SideAssignment, SidePlacement } from './sides.js';
 export { buildPairView, parsePairView, serializePairView } from './blinding.js';
 export type { BuiltPair, IdSource, PairOutputs } from './blinding.js';
+export { emptyRoundState, recordBallot } from './ballots.js';
+export type { RecordedBallot, RoundState } from './ballots.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
 export type { CountedRoundSeed, PracticeSeed } from './seeds.js';

@@ -95,7 +95,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 9: Pair view round trip**
   - **Validates: Requirements 1.6**
 
-- [ ] 15. Record ballots
+- [x] 15. Record ballots
   - Implement `recordBallot(state, ballot, now)` taking the server-side `Ballot`, never a `VoterBallotSubmission`.
   - Reject an unknown Choice, and a missing or unknown Evidence_Class, with a validation error.
   - A repeated Ballot_Token with the same Choice stores one ballot. A repeated token with a different Choice keeps the first ballot and returns a conflict error.

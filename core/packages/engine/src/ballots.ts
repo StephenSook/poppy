@@ -1,0 +1,125 @@
+import { engineError } from './errors.js';
+import type { EngineError } from './errors.js';
+import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
+
+/** A stored ballot. The time is set once, by the call that stored it. */
+export interface RecordedBallot {
+  ballot: Ballot;
+  /** The `now` argument of the call that stored this ballot. */
+  recordedAt: number;
+}
+
+/**
+ * The ballot history of one round, in insertion order. This is the only field implemented by
+ * the ballot task. Seats, exclusion, deadlines and status are added by later tasks.
+ */
+export interface RoundState {
+  ballots: readonly RecordedBallot[];
+}
+
+/** A round with no ballots. */
+export function emptyRoundState(): RoundState {
+  return { ballots: [] };
+}
+
+const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
+const EVIDENCE_CLASSES: readonly string[] = ['counted', 'judge', 'guest'] satisfies readonly EvidenceClass[];
+
+const ID_FIELDS = ['ballotToken', 'pairId', 'seatId', 'taskId', 'workflowId'] as const;
+
+function invalid(message: string, field: string, reason: string): { ok: false; error: EngineError } {
+  return { ok: false, error: engineError('ValidationError', message, { field, reason }) };
+}
+
+/**
+ * Records one server-side Ballot. It takes a Ballot, never a VoterBallotSubmission.
+ *
+ * Returns a new state. The input state and the ballot are never changed, and a copy of the
+ * ballot is stored. Extra fields on the ballot are not stored. Rejecting extra client fields
+ * is the caller's job (Requirement 13.8).
+ *
+ * Rejected with a ValidationError (details name the field and a reason, never the value):
+ * a choice that is not left, right or tie; a missing or unknown evidenceClass; an empty or
+ * non-string ballotToken, pairId, seatId, taskId or workflowId; a `now` that is not finite.
+ *
+ * Repeat of a known ballotToken:
+ * - same record: ok, and the returned state equals the input (one ballot stays stored);
+ * - different choice: ConflictError, the first ballot is kept;
+ * - same choice but a different pairId, seatId, taskId, workflowId or evidenceClass:
+ *   ConflictError too, because it is not a retry of the stored ballot.
+ * Conflict details name the field and a reason and never hold a choice.
+ *
+ * `now` is stored only as `recordedAt` on a newly stored ballot. No running total is kept.
+ */
+export function recordBallot(
+  state: RoundState,
+  ballot: Ballot,
+  now: number,
+): Result<RoundState, EngineError> {
+  if (typeof ballot !== 'object' || ballot === null) {
+    return invalid('A ballot is required.', 'ballot', 'missing');
+  }
+  const raw = ballot as unknown as Record<string, unknown>;
+
+  for (const field of ID_FIELDS) {
+    const v = raw[field];
+    if (typeof v !== 'string' || v.length === 0) {
+      return invalid(`${field} must be a non-empty string.`, field, v === undefined ? 'missing' : 'invalid');
+    }
+  }
+  if (typeof raw.choice !== 'string' || !CHOICES.includes(raw.choice)) {
+    return invalid('choice must be left, right or tie.', 'choice', raw.choice === undefined ? 'missing' : 'unknown');
+  }
+  if (typeof raw.evidenceClass !== 'string' || !EVIDENCE_CLASSES.includes(raw.evidenceClass)) {
+    return invalid(
+      'evidenceClass must be counted, judge or guest.',
+      'evidenceClass',
+      raw.evidenceClass === undefined ? 'missing' : 'unknown',
+    );
+  }
+  if (typeof now !== 'number' || !Number.isFinite(now)) {
+    return invalid('now must be a finite number.', 'now', 'invalid');
+  }
+
+  const copy: Ballot = {
+    ballotToken: ballot.ballotToken,
+    pairId: ballot.pairId,
+    choice: ballot.choice,
+    seatId: ballot.seatId,
+    evidenceClass: ballot.evidenceClass,
+    taskId: ballot.taskId,
+    workflowId: ballot.workflowId,
+  };
+
+  const known = state.ballots.find((r) => r.ballot.ballotToken === copy.ballotToken);
+  if (known !== undefined) {
+    const first = known.ballot;
+    if (first.choice !== copy.choice) {
+      return {
+        ok: false,
+        error: engineError('ConflictError', 'The ballotToken is already recorded with a different choice.', {
+          field: 'choice',
+          reason: 'token-recorded-with-different-choice',
+        }),
+      };
+    }
+    if (
+      first.pairId !== copy.pairId ||
+      first.seatId !== copy.seatId ||
+      first.taskId !== copy.taskId ||
+      first.workflowId !== copy.workflowId ||
+      first.evidenceClass !== copy.evidenceClass
+    ) {
+      return {
+        ok: false,
+        error: engineError('ConflictError', 'The ballotToken is already recorded with a different record.', {
+          field: 'ballotToken',
+          reason: 'token-recorded-with-different-record',
+        }),
+      };
+    }
+    return { ok: true, value: state };
+  }
+
+  return { ok: true, value: { ballots: [...state.ballots, { ballot: copy, recordedAt: now }] } };
+}
