@@ -88,8 +88,10 @@ describe('Feature: arena-core, Property 4: completion', () => {
           const afterExtra = extra.ok ? extra.value.state : after;
           expect(ok(roundStatus(afterExtra, now))).toBe('complete');
           // Fresh practice ballots are accepted on a complete round, and change neither the
-          // status nor the Counted_Ballots the verdict reads.
+          // status nor the Counted_Ballots the verdict reads. They carry the seatId of a filled
+          // seat, so only the evidence-class rule keeps them out of the verdict, not the seat filter.
           const counted = ok(selectVerdictBallots(state)).ballots;
+          const inputBefore = ok(requestVerdictInput(state, now)).record.input;
           let current = afterExtra;
           for (const evidenceClass of ['judge', 'guest'] as const) {
             const entry = seat.ballots[entryIdx];
@@ -98,7 +100,7 @@ describe('Feature: arena-core, Property 4: completion', () => {
               ballotToken: `${evidenceClass}-tok-${now}`,
               pairId: `${evidenceClass}-pair-${now}`,
               choice,
-              seatId: `${evidenceClass}-seat`,
+              seatId: seat.seatId,
               evidenceClass,
               taskId: entry.taskId,
               workflowId: entry.workflowId,
@@ -112,6 +114,10 @@ describe('Feature: arena-core, Property 4: completion', () => {
             expect(ok(roundStatus(current, now))).toBe('complete');
             expect(ok(selectVerdictBallots(current)).ballots).toEqual(counted);
           }
+          // Neither state has an earlier verdict request, so each call builds its record input.
+          expect(current.verdictRequest).toBeUndefined();
+          expect(state.verdictRequest).toBeUndefined();
+          expect(ok(requestVerdictInput(current, now)).record.input).toEqual(inputBefore);
         },
       ),
       { numRuns: NUM_RUNS },
