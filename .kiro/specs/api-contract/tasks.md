@@ -138,7 +138,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): declare the voter route group`.
   - _Requirements: 4.3, 4.7, 5.2, 9.1, 10.3, 10.8, 10.12, 10.13, 13.1, 13.7_
 
-- [ ] 14. Add the route registry and the package index
+- [x] 14. Add the route registry and the package index
   - Files: `core/packages/contract/src/registry.ts`, `src/index.ts`, `test/registry.test.ts`.
   - `registry.shippedGroups` lists the public and voter groups and nothing else. Each route is assigned exactly one caller class, and the registry records it. The practice, creator, buyer and webhook groups are not exported as shipped, and are labelled PLANNED in a comment.
   - `src/index.ts` exports the schemas, route values, registry, guard and `toProblem`, and nothing from the engine server entry.
