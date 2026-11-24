@@ -103,7 +103,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 4: Resample draws depend only on seed, task count and resample count**
   - **Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.6, 4.7, 4.10**
 
-- [ ] 15. Write the property test for Property 5: Bounds and gate match an independent reference model
+- [x] 15. Write the property test for Property 5: Bounds and gate match an independent reference model
   - Build each resample as a literal list of records, compute each workflow's win share as a plain float, sort, pick the type 1 percentile by its own definition (smallest `v` with `count(values <= v) x 10000 >= bp x n`, integer comparison on the count), and map back to the integer numerator and denominator. Compare with `computeRatingVerdict` for lower and upper, for both attempt numbers.
   - Assert lower is at most upper per workflow, and `listed` iff `2 x lower.numerator > lower.denominator`.
   - Tag: `Feature: rating-engine, Property 5`, `numRuns` of at least 100.

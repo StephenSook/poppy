@@ -11,6 +11,10 @@
     "13. Write the property test for Property 2: Seed commitment checked before any record is read": {
       "status": "passed",
       "lastRunTimestamp": 1795551757977
+    },
+    "15. Write the property test for Property 5: Bounds and gate match an independent reference model": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552262117
     }
   },
   "executionHistory": {
@@ -190,6 +194,18 @@
         "executionId": "0af004e9-4266-4723-82ca-841578cd8bc3",
         "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
         "timestamp": 1795551947273
+      }
+    ],
+    "15. Write the property test for Property 5: Bounds and gate match an independent reference model": [
+      {
+        "executionId": "ec473402-0efd-4beb-909b-1821ff6373c3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552220373
+      },
+      {
+        "executionId": "ec473402-0efd-4beb-909b-1821ff6373c3",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552293401
       }
     ]
   }
