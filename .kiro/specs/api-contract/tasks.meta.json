@@ -212,6 +212,18 @@
         "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
         "timestamp": 1795554447910
       }
+    ],
+    "16. Write the property test for Property 2: no blinded-class schema holds a forbidden key": [
+      {
+        "executionId": "e1197360-c09c-4fc2-b7a7-576b2f392dd1",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554559675
+      },
+      {
+        "executionId": "e1197360-c09c-4fc2-b7a7-576b2f392dd1",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554683578
+      }
     ]
   }
 }

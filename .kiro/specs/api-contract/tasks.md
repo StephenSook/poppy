@@ -156,7 +156,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 9.1, 9.2, 9.3**
   - Suggested subject: `test(contract): property test for requestId on every response`.
 
-- [ ] 16. Write the property test for Property 2: no blinded-class schema holds a forbidden key
+- [x] 16. Write the property test for Property 2: no blinded-class schema holds a forbidden key
   - File: `core/packages/contract/test/blinding.property.test.ts`.
   - For every voter, judge, guest and problem schema, the key set from `collectSchemaKeys` is a subset of its allowlist and matches no `FORBIDDEN_KEY_PATTERNS`. Only `PracticeBallotResponse` (PLANNED, tested through a synthetic schema with that id) may hold `workflowOutputId`, and no other schema may. Fast-check generates arbitrary JSON values with injected forbidden keys at any depth and checks `findForbiddenKeys` finds each.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.11_
