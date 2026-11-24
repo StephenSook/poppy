@@ -279,8 +279,8 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
 }
 
 /**
- * True if any string or key in the walked result still holds a body, under the same
- * normalization as the redaction. The result is JSON-shaped and has no cycle.
+ * True if any string, key or number (by its text, `String(value)`) in the walked result still
+ * holds a body, under the same normalization as the redaction. Numbers stay numbers in the output. The result is JSON-shaped and has no cycle.
  */
 function holdsBody(value: unknown, bodies: readonly string[]): boolean {
   const found = (text: string): boolean => {
@@ -288,6 +288,8 @@ function holdsBody(value: unknown, bodies: readonly string[]): boolean {
     return bodies.some((b) => norm.includes(b));
   };
   if (typeof value === 'string') return found(value);
+  // A number kept as it is can still spell a body by its text. A boolean cannot.
+  if (typeof value === 'number') return found(String(value));
   if (typeof value !== 'object' || value === null) return false;
   if (Array.isArray(value)) return value.some((v) => holdsBody(v, bodies));
   for (const [key, v] of Object.entries(value)) {
@@ -347,7 +349,7 @@ function sealedBodiesError(reason: 'sealed-bodies-missing' | 'sealed-bodies-mism
  * 'sealed-bodies-missing' }`. Sealed bodies that are given but do not cover the commitments (a
  * body that hashes to no commitment, only some commitments covered, a hash that throws or
  * returns a non-string, or a set with no valid commitments) give `{ reason:
- * 'sealed-bodies-mismatch' }`. After the walk, every string and every key of the result is
+ * 'sealed-bodies-mismatch' }`. After the walk, every string and every key of the result, and the text of every number, is
  * searched again for every body, with the same matching. Text the redaction adds, such as
  * `REDACTED_TEXT` or a `#n` suffix on a renamed key, can rebuild a body, so if any body is still
  * found the result is a HeldOutError with details `{ reason: 'redaction-incomplete' }` and no

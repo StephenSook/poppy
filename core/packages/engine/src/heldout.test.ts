@@ -259,6 +259,20 @@ describe('redactForCreator', () => {
         }
       });
 
+      it('errors with redaction-incomplete when a kept number spells a body', () => {
+        const body = '482913';
+        const numeric: TaskSet = {
+          id: 'set-num',
+          commitments: [{ taskId: 'task-num', commitment: hash(body) }],
+          sealedBodies: [body],
+        };
+        expectError(redactForCreator(numeric, { answer: 482913 }, hash), 'redaction-incomplete');
+        expectError(redactForCreator(numeric, [1, [482913]], hash), 'redaction-incomplete');
+        const fine = redactForCreator(numeric, { answer: 482914, ok: true }, hash);
+        expect(fine.ok).toBe(true);
+        if (fine.ok) expect(fine.value).toEqual({ answer: 482914, ok: true });
+      });
+
       it('still returns a normal redaction', () => {
         const r = redactForCreator(base, { text: `quoted: ${BODY_A} end`, [BODY_B]: 1 }, hash);
         expect(r.ok).toBe(true);
