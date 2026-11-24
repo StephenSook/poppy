@@ -72,7 +72,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add `serializePairView` and `parsePairView`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 13.1_
 
-- [ ] 13. Write the property test for Property 1: blinding
+- [x] 13. Write the property test for Property 1: blinding
   - For any round and any seed, no voter-facing view contains an arm, creator, workflow, model, baseline or side label, in any field or value.
   - Inputs that differ only in those fields give views identical except for outputs and opaque ids.
   - The seed is absent from the serialized view and from every browser-bound value for a counted round, in decimal, hex and base64 forms. A practice pair uses a practice seed that differs from every counted-round seed.
