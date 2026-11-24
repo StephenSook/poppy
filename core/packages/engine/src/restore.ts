@@ -198,9 +198,15 @@ function checkConsistency(
       if (origin.status !== 'released') throw new Invalid('seats.replacesSeatId', 'seat-not-released');
       if (replaced.has(s.replacesSeatId)) throw new Invalid('seats.replacesSeatId', 'duplicate-replacement');
       replaced.add(s.replacesSeatId);
+      // createReplacementSeat always names a replacement `${releasedSeatId}-r`, so an original
+      // seat cannot pose as a replacement.
+      if (s.seatId !== `${s.replacesSeatId}-r`) throw new Invalid('seats.replacesSeatId', 'not-a-replacement-id');
       if (origin.ballots.length !== s.ballots.length || !s.ballots.every((e, i) => sameEntry(e, origin.ballots[i] as SeatScheduleEntry))) {
         throw new Invalid('seats.ballots', 'replacement-schedule-mismatch');
       }
+    } else if (s.seatId.endsWith('-r') && byId.has(s.seatId.slice(0, -2))) {
+      // A seat named like the replacement of a stored seat must carry the link.
+      throw new Invalid('seats.replacesSeatId', 'not-a-replacement-id');
     }
   }
 }
@@ -278,8 +284,12 @@ function copySeat(value: unknown): SeatState {
  * `replacesSeatId` that names no seat (`seat-not-found`), a seat that is not released
  * (`seat-not-released`), a seat that comes later in the stored array or is the seat itself
  * (`not-an-earlier-seat`, so no cycle exists), a seat that has another replacement
- * (`duplicate-replacement`), or a seat with another schedule (`seats.ballots`,
- * `replacement-schedule-mismatch`). A counted ballot whose `recordedAt` is at or after its seat's
+ * (`duplicate-replacement`), a replacement whose seatId is not `replacesSeatId + '-r'`
+ * (`not-a-replacement-id`, the id `createReplacementSeat` gives, so an original seat cannot pose
+ * as a replacement), or a seat with another schedule (`seats.ballots`,
+ * `replacement-schedule-mismatch`). A seat whose seatId is another stored seat's id + `-r` but
+ * that has no `replacesSeatId` is refused with the same field and reason. A counted ballot whose
+ * `recordedAt` is at or after its seat's
  * `seatDeadline` or at or after the `roundDeadline` is refused with `{ field: 'ballots.recordedAt',
  * reason: 'after-deadline' }`.
  *

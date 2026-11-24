@@ -31,7 +31,7 @@ function round(rules?: readonly ExclusionRule[], roundDeadline: number = ROUND_D
   return ok(createRoundState(PLAN, s, WORKFLOW_IDS, TASK_IDS, roundDeadline, rules));
 }
 
-function castAll(state: RoundState, seat: SeatState, count: number): RoundState {
+function castAll(state: RoundState, seat: SeatState, count: number, at = 5000): RoundState {
   let next = state;
   for (let i = 0; i < count; i++) {
     const e = seat.ballots[i];
@@ -48,7 +48,7 @@ function castAll(state: RoundState, seat: SeatState, count: number): RoundState 
           taskId: e.taskId,
           workflowId: e.workflowId,
         },
-        5000,
+        at,
       ),
     );
   }
@@ -86,6 +86,34 @@ function twoReleasedState(): RoundState {
   const a = ok(requestSeat(round(), 'voter-1', 0, DEADLINE));
   const b = ok(requestSeat(a.state, 'voter-2', 0, DEADLINE));
   return ok(advance(b.state, DEADLINE));
+}
+
+/** A valid plan in which both seats get the same one-entry schedule. */
+const TWIN_PLAN: RoundPlan = {
+  workflowsPerArena: 1,
+  tasksPerWorkflow: 1,
+  countedBallotsPerTaskPerWorkflow: 2,
+  seats: 2,
+  ballotsPerSeat: 1,
+  tasksPerWorkflowPerSeat: 1,
+};
+
+/**
+ * An engine state under TWIN_PLAN: seat-0 released with no ballots, and seat-1 either still open
+ * or held, voted and closed as filled.
+ */
+function twinState(fillSecond: boolean): RoundState {
+  const g = ok(createGenerator('restore-twin-seed'));
+  const s = ok(buildSchedule(TWIN_PLAN, g));
+  const start = ok(createRoundState(TWIN_PLAN, s, ['wf-0'], ['task-0'], ROUND_DEADLINE));
+  const a = ok(requestSeat(start, 'voter-1', 0, DEADLINE));
+  const released = ok(advance(a.state, DEADLINE));
+  if (!fillSecond) return released;
+  const b = ok(requestSeat(released, 'voter-2', DEADLINE, 2 * DEADLINE));
+  const cast = castAll(b.state, b.seat, TWIN_PLAN.ballotsPerSeat, DEADLINE + 1);
+  const closed = ok(closeSeat(cast, b.seat.seatId, DEADLINE + 2));
+  if (closed.outcome !== 'filled') throw new Error('setup failed');
+  return closed.state;
 }
 
 type Plain = {
@@ -352,6 +380,46 @@ describe('restoreRoundState refuses a state the engine could never produce', () 
       (p.ballots[0] as Plain['ballots'][number]).recordedAt = roundDeadline - 1;
     });
     expect(r.ok).toBe(true);
+  });
+
+  it('refuses an original seat that poses as the replacement of a released seat', () => {
+    const state = twinState(true);
+    const [s0, s1] = state.seats as [SeatState, SeatState];
+    expect([s0.seatId, s0.status, s1.seatId, s1.status]).toEqual(['seat-0', 'released', 'seat-1', 'filled']);
+    expect(s1.ballots).toEqual(s0.ballots);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    refused(
+      restoreEdited(state, (p) => {
+        seatAt(p, 1).replacesSeatId = 'seat-0';
+      }),
+      'seats.replacesSeatId',
+      'not-a-replacement-id',
+    );
+  });
+
+  it('refuses the replacement link added to an original seat alone', () => {
+    const state = twinState(false);
+    expect(state.seats.map((s) => s.status)).toEqual(['released', 'open']);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    refused(
+      restoreEdited(state, (p) => {
+        seatAt(p, 1).replacesSeatId = 'seat-0';
+      }),
+      'seats.replacesSeatId',
+      'not-a-replacement-id',
+    );
+  });
+
+  it('refuses a seat named as a replacement that has no replacement link', () => {
+    refused(
+      restoreEdited(replacedState(), (p) => {
+        const last = seatAt(p, p.seats.length - 1);
+        expect(last.seatId).toBe(`${String(last.replacesSeatId)}-r`);
+        delete last.replacesSeatId;
+      }),
+      'seats.replacesSeatId',
+      'not-a-replacement-id',
+    );
   });
 
   it('puts no id, token or value in the error', () => {
