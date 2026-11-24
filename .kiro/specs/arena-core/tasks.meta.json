@@ -1,5 +1,22 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "9. Write the property test for Property 8: plan arithmetic and schedule": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497682644
+    },
+    "11. Write the property test for Property 2: side assignment": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497709999
+    },
+    "13. Write the property test for Property 1: blinding": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497804018
+    },
+    "14. Write the property test for Property 9: pair view round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497827195
+    }
+  },
   "executionHistory": {
     "1. Set up the workspace and the engine package": [
       {
@@ -272,6 +289,16 @@
         "executionId": "46632de7-f651-450c-aa7f-7a8f74f90939",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795495487845
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497663221
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497693329
       }
     ],
     "10. Assign sides": [
@@ -326,6 +353,16 @@
         "executionId": "46632de7-f651-450c-aa7f-7a8f74f90939",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795495488853
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497693593
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497719138
       }
     ],
     "12. Build the Pair_View and the private mapping": [
@@ -348,6 +385,16 @@
         "executionId": "3af53858-096e-4433-a9f7-4ebf258f28d1",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795496977179
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497500679
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497581869
       }
     ],
     "13. Write the property test for Property 1: blinding": [
@@ -360,6 +407,16 @@
         "executionId": "1a29f424-8c3d-41cd-b856-d0fd6d538419",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795497250582
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497719350
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497812693
       }
     ],
     "14. Write the property test for Property 9: pair view round trip": [
@@ -372,6 +429,16 @@
         "executionId": "8b0785e7-23b0-4abd-ab76-84726cce3d45",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795497416413
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497812802
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497838739
       }
     ]
   }
