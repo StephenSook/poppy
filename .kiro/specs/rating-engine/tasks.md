@@ -42,7 +42,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add one synthetic unit test per reason code, each failing that check and no earlier one, and a test that a valid input returns a record count of workflows x tasks x counted ballots per task per workflow and leaves the input unchanged.
   - _Requirements: 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, 1.20, 1.21, 1.22, 1.23, 7.2_
 
-- [ ] 7. Add scoring and the point win share with boundary flags
+- [x] 7. Add scoring and the point win share with boundary flags
   - Add the scoring part of `src/rating/compute.ts`: sort workflow ids and task ids by code unit, compute `points[w][t]` with Half_Win_Points (2, 1, 0), and the point `WinShare` as integer numerator and denominator `2 x b x T`, with the flag derived from the integers alone (`lower` at 0, `upper` when equal, else `none`).
   - Use integer addition and multiplication only. No `Math.log`, no strength number.
   - Add synthetic unit tests for a mixed workflow, all `workflow` (flag `upper`), all `baseline` (flag `lower`), all `tie` (3/6, flag `none`), and every decisive record `workflow` with one `tie` (flag `none`).
