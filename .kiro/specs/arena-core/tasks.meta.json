@@ -51,6 +51,14 @@
     "37. Write the property test for Property 6: held-out isolation": {
       "status": "passed",
       "lastRunTimestamp": 1795536323320
+    },
+    "27. Write the property test for Property 5: practice isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795537073784
+    },
+    "38. Write the property test for Property 15: determinism and purity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795537073810
     }
   },
   "executionHistory": {
@@ -823,6 +831,18 @@
         "executionId": "f5eeaf2f-67e5-4277-b06f-59465b85de68",
         "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
         "timestamp": 1795536688337
+      }
+    ],
+    "39. Export the public API and add the cross-runtime check": [
+      {
+        "executionId": "8772d20f-e98d-4b96-97a6-58b587c828bc",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795536792722
+      },
+      {
+        "executionId": "8772d20f-e98d-4b96-97a6-58b587c828bc",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795537101036
       }
     ]
   }

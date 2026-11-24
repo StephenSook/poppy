@@ -249,7 +249,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 15: Determinism and purity**
   - **Validates: Requirements 2.1, 2.3, 4.11, 9.2, 9.3, 11.1, 11.2, 11.3, 11.4, 11.5**
 
-- [ ] 39. Export the public API and add the cross-runtime check
+- [x] 39. Export the public API and add the cross-runtime check
   - Add one `index.ts` that exports only the public operations and types, and keeps `PrivateMapping` and seeds out of any browser-facing entry point.
   - Run the same fixtures in Node and in a browser-like Vitest environment and compare the outputs byte for byte.
   - _Requirements: 11.5, 13.2_
