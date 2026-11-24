@@ -241,7 +241,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 6: Held-out isolation**
   - **Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.6, 10.7**
 
-- [ ] 38. Write the property test for Property 15: determinism and purity
+- [x] 38. Write the property test for Property 15: determinism and purity
   - The same arguments give identical outputs on repeated calls.
   - Operations return new values and leave their inputs unchanged, checked on deeply frozen inputs.
   - No operation reads the clock, the network, a database or ambient randomness.
