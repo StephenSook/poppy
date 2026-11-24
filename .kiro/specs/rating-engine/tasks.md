@@ -152,7 +152,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 10: Workflow independence**
   - **Validates: Requirements 5.6**
 
-- [ ] 22. Export the rating names from the entry points
+- [x] 22. Export the rating names from the entry points
   - In `src/index.ts` and `src/browser.ts`, re-export the rating public values and types by name from `./rating/index.js`. Use no `export *`, and name no `random.js`, `Seed` or `SeededGenerator` in `browser.ts`.
   - In `browser.test.ts`, add the eight rating values to `BROWSER_VALUES` and the nine rating types to `BROWSER_TYPES`. Change the allowlists by rating names only.
   - Add the rating identity test: each rating value is `===` across `index.ts` and `browser.ts`, and the four internals are exported from neither. Keep the test that fails if any name banned by Requirement 9.4 is exported from the browser entry.

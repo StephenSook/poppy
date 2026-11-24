@@ -295,6 +295,18 @@
         "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
         "timestamp": 1795553642664
       }
+    ],
+    "22. Export the rating names from the entry points": [
+      {
+        "executionId": "eb9309ae-34ba-4b02-bd11-2dbe7b19ec8d",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553734124
+      },
+      {
+        "executionId": "71df8692-bc2c-43c3-b444-b55a97b0dcb4",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553947804
+      }
     ]
   }
 }
