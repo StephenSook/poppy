@@ -54,7 +54,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - For any plan that fails a check, the error names that check.
   - _Requirements: 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12, 3.13_
 
-- [ ] 10. Assign sides
+- [x] 10. Assign sides
   - Implement `assignSides` using only the generator, balanced across left and right within a seat and within each workflow.
   - Each output appears exactly once per pair.
   - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 1.1_
