@@ -1,6 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import { checkRoundDeadline, recordBallot } from './ballots.js';
+import { finalRoundStatus } from './complete.js';
 import { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
 import type { ExclusionRule } from './exclusion.js';
 import type { RoundState } from './ballots.js';
@@ -321,6 +322,10 @@ export function requestSeat(
   const held = state.seats.find((s) => s.studyIdentity === studyIdentity);
   if (held !== undefined) return { ok: true, value: { state, seat: held } };
 
+  // Requirements 8.14, 12.11: a complete or closed round assigns no new seat.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
+
   const index = state.seats.findIndex((s) => s.studyIdentity === null && s.status === 'open');
   if (index < 0) {
     return {
@@ -343,6 +348,10 @@ export function requestSeat(
 
 function seatError(message: string, field: string, reason: string): { ok: false; error: EngineError } {
   return { ok: false, error: engineError('SeatError', message, { field, reason }) };
+}
+
+function roundFinal(final: 'complete' | 'closed'): { ok: false; error: EngineError } {
+  return seatError('The round is final.', 'round', final === 'complete' ? 'round-complete' : 'round-closed');
 }
 
 /**
@@ -417,6 +426,12 @@ function recordSnapshot(state: RoundState, ballot: Ballot, now: number): Result<
   if (seat === undefined) return seatError('The seat does not exist.', 'seat', 'seat-not-found');
   if (seat.studyIdentity === null) return seatError('The seat is not assigned.', 'seat', 'seat-not-assigned');
   if (seat.status !== 'open') return seatError('The seat is not open.', 'seat', 'seat-not-open');
+
+  // Requirements 8.7, 8.14: a counted ballot can reach the Verdict input, so a complete or closed
+  // round refuses it. Checked after the seat checks, so a ballot for a filled, excluded or
+  // released seat keeps its own reason, and before the schedule rules.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
 
   const inSeat = state.ballots.filter(
     (r) => r.ballot.seatId === ballot.seatId && r.ballot.evidenceClass === 'counted',
@@ -501,6 +516,10 @@ export function closeSeat(
     return { ok: true, value: { state, outcome } };
   }
   const deadline = seat.seatDeadline ?? seatDeadline;
+
+  // Requirements 8.14, 12.11: closing an open seat could fill it and change the Verdict input.
+  const final = finalRoundStatus(state);
+  if (final !== null) return roundFinal(final);
 
   const counted = state.ballots.filter(
     (r) => r.ballot.seatId === seatId && r.ballot.evidenceClass === 'counted',

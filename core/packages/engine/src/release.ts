@@ -1,7 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RoundState } from './ballots.js';
-import { isRoundComplete } from './complete.js';
+import { finalRoundStatus, isRoundComplete } from './complete.js';
 import { checkFrozenState, markVerified } from './verified.js';
 import type { SeatState } from './seats.js';
 import type { Result } from './types.js';
@@ -119,6 +119,11 @@ export function createReplacementSeat(
   const advanced = advance(input, now);
   if (!advanced.ok) return advanced;
   const state = advanced.value;
+  // Requirements 8.14, 12.11: no replacement once the round is complete or closed.
+  const final = finalRoundStatus(state);
+  if (final !== null) {
+    return seatError('The round is final.', 'round', final === 'complete' ? 'round-complete' : 'round-closed');
+  }
   if (typeof studyIdentity !== 'string' || studyIdentity.length === 0) {
     return invalid('studyIdentity must be a non-empty string.', 'studyIdentity');
   }

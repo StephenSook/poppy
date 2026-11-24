@@ -1,6 +1,15 @@
 import type { RoundState } from './ballots.js';
 
 /**
+ * The final status of a round, or null while it is still open (Requirements 7.10, 8.7, 8.14, 12.11).
+ * `closed` is the stored close and wins, as in `roundStatus`. Callers run `advance` first.
+ */
+export function finalRoundStatus(state: RoundState): 'complete' | 'closed' | null {
+  if (state.closed === true) return 'closed';
+  return isRoundComplete(state) ? 'complete' : null;
+}
+
+/**
  * True when every Active_Seat of the round is a Filled_Seat (Requirement 8.1).
  *
  * A seat is covered when it is `filled`, or when it is `released` and another seat took over its

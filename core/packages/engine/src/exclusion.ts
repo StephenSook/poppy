@@ -1,6 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RoundState } from './ballots.js';
+import { finalRoundStatus } from './complete.js';
 import { advance } from './release.js';
 import { checkFrozenState, markVerified } from './verified.js';
 import type { Result } from './types.js';
@@ -134,6 +135,10 @@ export function decideSeatExclusion(
  * deadline is already released. A released seat is not excluded: one that was excluded earlier is
  * `already-excluded`, and one released for lateness is `seat-released`.
  *
+ * On a complete or closed round it returns an ExclusionError `{ field: 'round', reason:
+ * 'round-complete' | 'round-closed' }`, checked right after `advance`, and nothing changes
+ * (Requirements 7.10, 8.14).
+ *
  * On success the seat's status is `excluded` and the record `{ seatId, ruleId }` is appended to
  * `state.exclusions`. No ballot is changed or removed, so only whole seats are excluded. The
  * input state is never changed.
@@ -147,6 +152,11 @@ export function excludeSeat(
   const advanced = advance(state, now);
   if (!advanced.ok) return advanced;
   const current = advanced.value;
+  // Requirements 7.10, 8.14: a complete or closed round is final. No seat, status or verdict changes.
+  const final = finalRoundStatus(current);
+  if (final !== null) {
+    return exclusionError('The round is final.', 'round', final === 'complete' ? 'round-complete' : 'round-closed');
+  }
   const rule = typeof reason === 'string' ? (current.exclusionRules ?? []).find((r) => r.id === reason) : undefined;
   if (rule === undefined) {
     return exclusionError('The reason is not in the frozen exclusion rules.', 'reason', 'reason-not-in-frozen-list');

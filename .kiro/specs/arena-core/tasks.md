@@ -179,7 +179,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - The Round_Deadline is an argument, with no clock read. Extend `advance` to apply the close.
   - _Requirements: 8.1, 8.2, 8.3, 8.9, 8.10, 8.11, 8.13_
 
-- [ ] 29. Make a complete or closed round final
+- [x] 29. Make a complete or closed round final
   - After a round is `complete` or `closed`, reject any later exclusion, release, replacement or ballot that would change its status or Verdict input.
   - An exclusion on a complete round returns an error and changes no seat, no status and no verdict.
   - _Requirements: 7.10, 8.7, 8.14, 12.11_
