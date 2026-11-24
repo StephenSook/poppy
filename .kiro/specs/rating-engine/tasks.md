@@ -6,7 +6,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
 
 ## Tasks
 
-- [ ] 1. Add the purity/exact-math rule
+- [x] 1. Add the purity/exact-math rule
   - In `tools/purity`, add the `purity/exact-math` rule in `rule.ts`. It reports `Math.log`, `Math.log1p`, `Math.log2`, `Math.log10`, `Math.exp`, `Math.expm1`, `Math.pow`, `Math.cbrt`, `Math.hypot`, the trigonometric and hyperbolic members listed in design.md, the `**` and `**=` operators, and destructuring of any of those `Math` members. It never reports `floor`, `ceil`, `trunc`, `min`, `max`, `abs`, `sign`, `imul` or `sqrt`.
   - Add one fixture per banned member and operator, and one fixture with only allowed members, in `fixtures.ts`. Label them synthetic. Run them in `purity.test.ts`.
   - Wire the rule in `eslint.config.js` for `src/rating/**/*.ts`, excluding test files.
