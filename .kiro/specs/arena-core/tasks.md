@@ -37,7 +37,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add a failing fixture for each check.
   - _Requirements: 10.5, 11.6, 11.7, 11.8_
 
-- [ ] 7. Validate the Round_Plan
+- [x] 7. Validate the Round_Plan
   - Implement `validatePlan` with the defaults, the three arithmetic checks, positive-integer checks and the cap of 4 tasks per workflow per seat.
   - Errors name the failing check and the values involved.
   - Example tests: the default plan (40 seats, 480 ballots), the 25-seat plan (300 ballots), each failing check, a non-integer field, and a cap breach.
