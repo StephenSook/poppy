@@ -576,6 +576,18 @@
         "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
         "timestamp": 1795503294850
       }
+    ],
+    "24. Filter the Verdict input by evidence class": [
+      {
+        "executionId": "6a42ea11-fd19-478b-b149-ca879fa51a19",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503352951
+      },
+      {
+        "executionId": "6a42ea11-fd19-478b-b149-ca879fa51a19",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503448250
+      }
     ]
   }
 }

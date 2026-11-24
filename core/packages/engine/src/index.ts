@@ -28,6 +28,8 @@ export { decideSeatExclusion, excludeSeat, validateExclusionRules } from './excl
 export type { ExclusionRecord, ExclusionRule, SeatExclusionInput } from './exclusion.js';
 export { advance, createReplacementSeat } from './release.js';
 export type { ReplacementResult } from './release.js';
+export { selectVerdictBallots } from './evidence.js';
+export type { VerdictBallots } from './evidence.js';
 export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';

@@ -148,7 +148,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Reject a Study_Identity that holds or held any seat in the round. Reject a ballot for a released seat. A released seat is never a Filled_Seat.
   - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.10_
 
-- [ ] 24. Filter the Verdict input by evidence class
+- [x] 24. Filter the Verdict input by evidence class
   - Build the Verdict input from Counted_Ballots in Filled_Seats only, leaving out judge and guest ballots and all ballots of released or excluded seats.
   - No judge or guest ballot changes a listing.
   - Example tests for each exclusion path.
