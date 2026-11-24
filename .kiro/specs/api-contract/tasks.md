@@ -182,7 +182,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 10.7, 10.8**
   - Suggested subject: `test(contract): property test for tally-free voter response schemas`.
 
-- [ ] 19. Write the property test for Property 9: verdict only for a complete round (schema level)
+- [x] 19. Write the property test for Property 9: verdict only for a complete round (schema level)
   - File: `core/packages/contract/test/verdict-gate.property.test.ts`.
   - Schema-level part only: `VerdictResponse` requires `roundStatus` to be `complete` and rejects any generated other status. No schema of P7 (the round card) carries `recompute`, `ratingVerdictText` or `seed`. The verdict records carry no pair id, ballot token, seat id or side label at any depth.
   - The 404 `not-found` behavior for an `open`, `closed` or unknown round belongs to the `services/api` spec, because it needs handlers. The engine-error side (`VerdictGateError` to `not-found`) is covered by task 10.

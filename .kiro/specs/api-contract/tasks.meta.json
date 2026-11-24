@@ -15,6 +15,10 @@
     "15. Write the property test for Property 1: every response carries a request id": {
       "status": "passed",
       "lastRunTimestamp": 1795554411921
+    },
+    "19. Write the property test for Property 9: verdict only for a complete round (schema level)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795555302306
     }
   },
   "executionHistory": {
@@ -247,6 +251,18 @@
         "executionId": "b8539468-1822-4f18-a9ca-a96057741ce0",
         "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
         "timestamp": 1795555150195
+      }
+    ],
+    "19. Write the property test for Property 9: verdict only for a complete round (schema level)": [
+      {
+        "executionId": "86cf0d06-2c75-47d7-8ec2-0bf2958bd840",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555242273
+      },
+      {
+        "executionId": "86cf0d06-2c75-47d7-8ec2-0bf2958bd840",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555339752
       }
     ]
   }
