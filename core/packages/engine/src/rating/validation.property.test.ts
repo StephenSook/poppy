@@ -186,7 +186,7 @@ const BREAKERS: readonly Breaker[] = [
     } else {
       asRec(attempts[Math.floor(sel / 5) % attempts.length])['attemptNumber'] = pick(
         [0, 3, 1.5, '1', undefined],
-        sel,
+        Math.floor(sel / 25),
       );
       reason = 'not-1-or-2';
     }
@@ -196,10 +196,10 @@ const BREAKERS: readonly Breaker[] = [
   (input, sel) => {
     const variant = sel % 2;
     if (variant === 0) {
-      input['resampleCount'] = pick([1.5, '5', Number.NaN, null], sel);
+      input['resampleCount'] = pick([1.5, '5', Number.NaN, null, undefined], sel >> 1);
       return { input, expected: rating('resampleCount', 'not-an-integer') };
     }
-    input['resampleCount'] = pick([0, -1, 100001], sel);
+    input['resampleCount'] = pick([0, -1, 100001], sel >> 1);
     return { input, expected: rating('resampleCount', 'out-of-range') };
   },
   // 7b: resampleCount x task count is above the work limit (1.24). The plan, ids and attempts are

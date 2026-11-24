@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeRatingVerdict, computeWith } from './compute.js';
 import type { SeededGenerator } from '../random.js';
+import { recomputeRatingVerdict } from './serialize.js';
 import type { RatingInput, RatingRecord, RatingResult } from './types.js';
 
 // All fixtures here are synthetic. They are not real votes, runs, seeds or ids.
@@ -56,6 +57,53 @@ function scripted(values: readonly number[]): SeededGenerator {
 }
 
 describe('computeRatingVerdict', () => {
+  it('orders workflows by UTF-16 code unit, not by locale, and writes those exact bytes', () => {
+    // Code-unit order is Z (0x5A), a (0x61), then e-acute (0xE9). A locale order would put the
+    // upper-case Z after both lower-case letters, so this input tells the two orders apart.
+    const e = '\u00e9';
+    const workflowIds = [e, 'a', 'Z'];
+    const taskIds = ['task-10', `task-${e}`, 'task-1'];
+    const records: RatingRecord[] = [];
+    for (const workflowId of workflowIds) {
+      for (const taskId of taskIds) records.push({ taskId, workflowId, result: 'workflow' });
+    }
+    const checked: RatingInput = {
+      plan: PLAN,
+      workflowIds,
+      taskIds,
+      records,
+      attempts: [
+        { workflowId: e, attemptNumber: 1 },
+        { workflowId: 'a', attemptNumber: 1 },
+        { workflowId: 'Z', attemptNumber: 2 },
+      ],
+      resampleCount: 50,
+      seed: 'synthetic-seed',
+      seedCommitment: 'synthetic-seed',
+      hash: (t) => t,
+    };
+    const r = computeRatingVerdict(checked);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.workflows.map((w) => w.workflowId)).toEqual(['Z', 'a', e]);
+
+    // Hand-written expected text. Every ballot is a workflow win, so each share is 6/6.
+    const share = '{"numerator":6,"denominator":6,"flag":"upper"}';
+    const entry = (id: string, attempt: number, lowerBp: number, upperBp: number): string =>
+      `{"workflowId":"${id}","attemptNumber":${String(attempt)},"lowerPercentileBp":${String(lowerBp)}` +
+      `,"upperPercentileBp":${String(upperBp)},"point":${share},"lower":${share},"upper":${share},"listed":true}`;
+    const expected =
+      '{"version":1,"percentileMethod":"hyndman-fan-1","plan":{"workflowsPerArena":3,' +
+      '"tasksPerWorkflow":3,"countedBallotsPerTaskPerWorkflow":1,"seats":3,"ballotsPerSeat":3,' +
+      '"tasksPerWorkflowPerSeat":1},"resampleCount":50,"seed":"synthetic-seed",' +
+      '"seedCommitment":"synthetic-seed","workflows":[' +
+      `${entry('Z', 2, 125, 9875)},${entry('a', 1, 250, 9750)},${entry(e, 1, 250, 9750)}]}`;
+    const bytes = recomputeRatingVerdict(checked);
+    expect(bytes.ok).toBe(true);
+    if (!bytes.ok) return;
+    expect(Array.from(bytes.value)).toEqual(Array.from(new TextEncoder().encode(expected)));
+  });
+
   it('returns ok with every design field, sorted by workflow id, deep frozen', () => {
     const r = computeRatingVerdict(input('tie'));
     expect(r.ok).toBe(true);
