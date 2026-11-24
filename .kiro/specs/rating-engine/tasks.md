@@ -12,7 +12,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Wire the rule in `eslint.config.js` for `src/rating/**/*.ts`, excluding test files.
   - _Requirements: 11.2, 11.3, 11.4, 11.5_
 
-- [ ] 2. Add the rating error codes
+- [x] 2. Add the rating error codes
   - Add `RatingInputError` and `SeedCommitmentError` to `ENGINE_ERROR_CODES` in `errors.ts`. Both carry details `{ field, reason }` only.
   - Update the `ENGINE_ERROR_CODES` tests to expect the nine codes and to check that the two new codes build errors with only `field` and `reason`.
   - _Requirements: 1.20, 2.2_

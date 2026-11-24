@@ -12,6 +12,18 @@
         "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
         "timestamp": 1795548642354
       }
+    ],
+    "2. Add the rating error codes": [
+      {
+        "executionId": "b8caf1d6-bc7f-4cc6-bfd6-7e1f36e49915",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795548954688
+      },
+      {
+        "executionId": "d5b6ebb8-111a-4591-953a-ba5e0b5ece5b",
+        "chatSessionId": "sess_55aedfa0-ef68-475b-bf2b-150a1f05943d",
+        "timestamp": 1795549168994
+      }
     ]
   }
 }
