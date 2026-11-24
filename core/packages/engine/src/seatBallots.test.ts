@@ -384,10 +384,10 @@ describe('the package entry point', () => {
     expect(entry['restoreRoundState']).toBe(restoreRoundState);
   });
 
-  it('has an exports map with the root entry only', () => {
+  it('has an exports map with the root entry and the browser entry only', () => {
     const require = createRequire(import.meta.url);
     const pkg = require('../package.json') as { exports?: Record<string, unknown> };
-    expect(Object.keys(pkg.exports ?? {})).toEqual(['.']);
+    expect(Object.keys(pkg.exports ?? {})).toEqual(['.', './browser']);
   });
 
   it('lets Node resolve the package root and refuses a subpath such as src/ballots.ts', () => {

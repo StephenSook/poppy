@@ -1,3 +1,13 @@
+/**
+ * The full public surface of the engine, for server-side code.
+ *
+ * This entry includes PrivateMapping and the seed and generator operations, so no browser bundle
+ * may import it. Browser code imports `@poppy/engine/browser` (browser.ts), which leaves those out.
+ *
+ * Internal helpers (translateChoice, armResultToChoice, translateBallotRecord, recordBallot,
+ * checkRoundDeadline) are exported from no entry point. The only writer of counted ballots is
+ * recordSeatBallot.
+ */
 export type {
   Arm,
   Ballot,
