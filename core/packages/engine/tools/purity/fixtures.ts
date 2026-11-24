@@ -42,6 +42,12 @@ export const IMPURE_FIXTURES: Readonly<Record<string, string>> = {
   'renamed destructured Math.random': `export const a = () => { let { random: r } = Math; return r(); };\n`,
   'assignment destructured Date.now': `let now: () => number;\nexport const a = () => { ({ now } = Date); return now(); };\n`,
   'destructuring default from Math': `export const a = ({ random } = Math) => random();\n`,
+  'rest destructured Math': `const { ...m } = Math;\nexport const a = m;\n`,
+  'rest destructured Date': `const { ...d } = Date;\nexport const a = d;\n`,
+  'computed variable key from Math': `const k = 'random';\nconst { [k]: r } = Math;\nexport const a = r;\n`,
+  'computed string key random from Math': `const { ['random']: r } = Math;\nexport const a = r;\n`,
+  'mixed pattern with random': `const { random: r, floor } = Math;\nexport const a = [r, floor];\n`,
+  'array destructured Math': `const [x] = Math as unknown as number[];\nexport const a = x;\n`,
   'Reflect.get(globalThis)': `export const a = () => Reflect.get(globalThis, 'fetch');\n`,
   'Math computed random': `export const a = () => Math['random']();\n`,
   'Date computed now': `export const a = () => Date['now']();\n`,
@@ -53,6 +59,14 @@ export const IMPURE_FIXTURES: Readonly<Record<string, string>> = {
   'eval': `export const a = () => eval('1');\n`,
   'new Function': `export const a = () => new Function('return 1');\n`,
   'bare globalThis': `export const a = () => globalThis;\n`,
+};
+
+/** Destructuring pure members of Math or Date is allowed. */
+export const PURE_DESTRUCTURING_SOURCES: Readonly<Record<string, string>> = {
+  'floor from Math': `const { floor } = Math; export const f = (n: number) => floor(n);`,
+  'max and PI from Math': `const { max, PI } = Math; export const f = (n: number) => max(n, PI);`,
+  'UTC from Date': `const { UTC } = Date; export const f = (n: number) => UTC(n);`,
+  'computed string key floor': `const { ['floor']: f } = Math; export const g = (n: number) => f(n);`,
 };
 
 /** Pure code that the rule must accept. */

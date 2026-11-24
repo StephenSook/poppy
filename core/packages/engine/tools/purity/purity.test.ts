@@ -6,6 +6,7 @@ import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
 import {
   IMPURE_FIXTURES,
+  PURE_DESTRUCTURING_SOURCES,
   PURE_RESTRICTED_SHADOWING_SOURCE,
   PURE_SHADOWING_SOURCE,
   PURE_SOURCE,
@@ -55,6 +56,12 @@ describe('purity guard', () => {
 
   it('does not flag locals or parameters that share a banned global name', () => {
     expect(lint(PURE_SHADOWING_SOURCE)).toEqual([]);
+  });
+
+  it('accepts destructuring of pure Math and Date members', () => {
+    for (const [name, code] of Object.entries(PURE_DESTRUCTURING_SOURCES)) {
+      expect(lint(code), name).toEqual([]);
+    }
   });
 
   it('does not flag locals that share a restricted global name', () => {

@@ -107,6 +107,8 @@ interface N {
   expression?: N;
   expressions?: N[];
   quasis?: { value: { cooked?: string | null } }[];
+  properties?: N[];
+  key?: N;
 }
 
 /** The property name of a member expression, when it is statically known. */
@@ -195,12 +197,35 @@ export const noImpureRule: Rule.RuleModule = {
     const checkDestructure = (node: Rule.Node, target: N, source: N | null): void => {
       if (target.type !== 'ObjectPattern' && target.type !== 'ArrayPattern') return;
       const base = builtinOf(source ?? undefined);
-      if (base) {
-        context.report({
-          node,
-          messageId: 'impureCall',
-          data: { what: `Destructuring from ${base}` },
-        });
+      if (!base) return;
+      const report = (what: string): void => {
+        context.report({ node, messageId: 'impureCall', data: { what } });
+      };
+      // Decision: an array pattern cannot name a member, so destructuring Math or
+      // Date that way is suspicious and always flagged.
+      if (target.type === 'ArrayPattern') {
+        report(`Array destructuring from ${base}`);
+        return;
+      }
+      const banned = base === 'Math' ? 'random' : 'now';
+      for (const prop of target.properties ?? []) {
+        if (prop.type === 'RestElement') {
+          report(`Rest destructuring from ${base}`);
+          continue;
+        }
+        const key = prop.key;
+        let name: string | undefined;
+        if (!prop.computed) {
+          name = key?.type === 'Identifier' ? key.name : typeof key?.value === 'string' ? key.value : undefined;
+        } else if (key?.type === 'Literal' && typeof key.value === 'string') {
+          name = key.value;
+        } else if (key?.type === 'TemplateLiteral' && key.expressions?.length === 0) {
+          name = key.quasis?.[0]?.value.cooked ?? undefined;
+        } else {
+          report(`Computed destructuring from ${base}`);
+          continue;
+        }
+        if (name === banned) report(`Destructuring ${base}.${banned}`);
       }
     };
     const checkSource = (node: Rule.Node, value: unknown): void => {
