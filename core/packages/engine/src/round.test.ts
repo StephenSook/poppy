@@ -54,7 +54,7 @@ function fill(start: RoundState, count: number): RoundState {
     for (let i = 0; i < taken.seat.ballots.length; i++) {
       state = ok(recordSeatBallot(state, ballot(taken.seat, i), 1000));
     }
-    state = ok(closeSeat(state, taken.seat.seatId, SEAT_DEADLINE, 2000)).state;
+    state = ok(closeSeat(state, taken.seat.seatId, 2000)).state;
   }
   return state;
 }

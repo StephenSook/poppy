@@ -232,7 +232,7 @@ function applyOps(round: Round, ops: readonly Op[]): Applied {
   for (const op of ops) {
     n++;
     if (op.kind === 'request') {
-      const r = requestSeat(state, `who-${op.a % 6}`, NOW);
+      const r = requestSeat(state, `who-${op.a % 6}`, NOW, NOW + 1_000_000);
       if (r.ok) state = r.value.state;
       continue;
     }
@@ -336,7 +336,7 @@ describe('seat rules', () => {
         for (const w of who) {
           const identity = `who-${w}`;
           const snapshot = structuredClone(state);
-          const r = requestSeat(state, identity, NOW);
+          const r = requestSeat(state, identity, NOW, NOW + 1_000_000);
           if (!r.ok) {
             expect(r.error.code).toBe('SeatError');
             continue;
@@ -380,7 +380,7 @@ describe('seat rules', () => {
 
         let state = round.initial;
         round.initial.seats.forEach((_, i) => {
-          const r = requestSeat(state, `who-${i}`, NOW);
+          const r = requestSeat(state, `who-${i}`, NOW, NOW + 1_000_000);
           if (!r.ok) throw new Error('expected a seat');
           state = r.value.state;
         });
@@ -511,6 +511,7 @@ describe('seat rules', () => {
             ballots: taskIds.map((taskId, i) => ({ workflowIndex: 0, taskIndex: i, workflowId: 'w:a', taskId })),
             status: 'open',
             assignedAt: NOW,
+            seatDeadline: NOW + 1_000_000,
           };
           // Transitions accept only engine-produced or restored states.
           const restored = restoreRoundState({ ballots: [], seats: [handSeat], roundDeadline: ROUND_DEADLINE });

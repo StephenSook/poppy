@@ -151,6 +151,8 @@ function copySeat(value: unknown): SeatState {
     assignedAt: assignedAt === null ? null : finiteNumber(assignedAt, 'seats.assignedAt'),
   };
   if (seatDeadline !== undefined) seat.seatDeadline = finiteNumber(seatDeadline, 'seats.seatDeadline');
+  // An assigned seat must carry its stored Seat_Deadline, which `closeSeat` and `advance` rely on.
+  if (studyIdentity !== null && seat.seatDeadline === undefined) throw new Invalid('seats.seatDeadline', 'missing');
   if (replacesSeatId !== undefined) seat.replacesSeatId = nonEmptyString(replacesSeatId, 'seats.replacesSeatId');
   return Object.freeze(seat);
 }
@@ -161,7 +163,9 @@ function copySeat(value: unknown): SeatState {
  * The full shape is validated: the state, every recorded ballot and its Ballot (the five id
  * fields non-empty strings, a known choice and evidenceClass, a finite recordedAt), and every
  * seat (a non-empty seatId, a non-empty studyIdentity or null, a known status, a finite
- * assignedAt or null, and scheduled entries with index positions and non-empty ids), and a finite
+ * assignedAt or null, a finite seatDeadline on every assigned seat (a missing one is refused with
+ * `{ field: 'seats.seatDeadline', reason: 'missing' }`, a non-finite one with reason
+ * `not-a-finite-number`), and scheduled entries with index positions and non-empty ids), and a finite
  * `roundDeadline`, which is required: a missing or non-finite one is refused with details
  * `{ field: 'roundDeadline', reason: 'not-a-finite-number' }`. A bad value
  * is a ValidationError with details `{ field, reason }`, where field is a path such as

@@ -32,7 +32,7 @@ function round(rules?: readonly ExclusionRule[]): RoundState {
 
 /** A seat assigned at time 0 with one counted ballot recorded at `at`. */
 function withBallot(state: RoundState, at: number, choice: Choice = 'left'): RoundState {
-  const taken = requestSeat(state, 'voter-1', 0);
+  const taken = requestSeat(state, 'voter-1', 0, 1_000_000);
   if (!taken.ok) throw new Error('setup failed');
   const entry = taken.value.seat.ballots[0];
   if (entry === undefined) throw new Error('setup failed');

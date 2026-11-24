@@ -55,7 +55,7 @@ function fill(start: RoundState, count: number): RoundState {
     for (let i = 0; i < taken.seat.ballots.length; i++) {
       state = ok(recordSeatBallot(state, ballot(taken.seat, i), 1000));
     }
-    state = ok(closeSeat(state, taken.seat.seatId, SEAT_DEADLINE, 2000)).state;
+    state = ok(closeSeat(state, taken.seat.seatId, 2000)).state;
   }
   return state;
 }
@@ -142,7 +142,7 @@ describe('a complete round is final (7.10, 8.7)', () => {
     expect(late.ok).toBe(false);
     if (!late.ok) expect(late.error.details).toEqual({ field: 'seat', reason: 'seat-not-open' });
     // closeSeat on a filled seat is the no-op `already-closed`.
-    const closed = ok(closeSeat(state, filledSeat.seatId, SEAT_DEADLINE, 3000));
+    const closed = ok(closeSeat(state, filledSeat.seatId, 3000));
     expect(closed.outcome).toBe('already-closed');
     expect(closed.state).toBe(state);
 
@@ -170,7 +170,7 @@ describe('a closed round is final (8.14, 12.11)', () => {
     const results = [
       requestSeat(state, 'newcomer', later, SEAT_DEADLINE),
       recordSeatBallot(state, ballot(open, 0), later),
-      closeSeat(state, open.seatId, SEAT_DEADLINE, later),
+      closeSeat(state, open.seatId, later),
       excludeSeat(state, open.seatId, 'too-fast', later),
       createReplacementSeat(state, released.seatId, 'newcomer', SEAT_DEADLINE, later),
     ];

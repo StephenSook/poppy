@@ -149,8 +149,8 @@ function build(base: Base, practice: readonly Practice[], opts: Options): Built 
     }
   };
 
-  const close = (s: number, deadline: number, now: number): void => {
-    const r = closeSeat(state, at(seats, s).seatId, deadline, now);
+  const close = (s: number, now: number): void => {
+    const r = closeSeat(state, at(seats, s).seatId, now);
     if (!r.ok) throw new Error(`close failed: ${r.error.code} ${JSON.stringify(r.error.details)}`);
     state = r.value.state;
   };
@@ -188,7 +188,7 @@ function build(base: Base, practice: readonly Practice[], opts: Options): Built 
   addPractice(1, 50);
   // Stage 2: C is cast in full and too fast, then closed. It is excluded.
   cast(C, 0, 12, 500, true);
-  close(C, DEADLINE, 500);
+  close(C, 500);
   addPractice(2, 500);
   // Stage 3: B is cast in part.
   cast(B, 0, opts.bCasts, 600, true);
@@ -197,10 +197,10 @@ function build(base: Base, practice: readonly Practice[], opts: Options): Built 
   cast(A, 0, 12, 5_000, true);
   addPractice(4, 5_000);
   // Stage 5: A closes in time. It is the only Filled_Seat.
-  close(A, DEADLINE, 6_000);
+  close(A, 6_000);
   addPractice(5, 6_000);
   // Stage 6: B closes at its deadline and is released. Late counted ballots are all refused.
-  if (opts.closeB) close(B, DEADLINE, DEADLINE);
+  if (opts.closeB) close(B, DEADLINE);
   if (opts.lateAttempts) {
     for (const s of [B, C, D]) cast(s, 0, 12, DEADLINE, false);
   }

@@ -86,19 +86,17 @@ describe('advance', () => {
   it('leaves a seat whose ballots were all cast in time for closeSeat', () => {
     const { state, seat } = seated(PLAN.ballotsPerSeat, 5000);
     expect(ok(advance(state, DEADLINE + 1))).toBe(state);
-    expect(ok(closeSeat(state, seat.seatId, DEADLINE, DEADLINE + 1)).outcome).toBe('filled');
+    expect(ok(closeSeat(state, seat.seatId, DEADLINE + 1)).outcome).toBe('filled');
   });
 
-  it('never releases an unassigned seat or a seat with no stored deadline', () => {
+  it('never releases an unassigned seat', () => {
     const r = round();
     expect(ok(advance(r, 1e12))).toBe(r);
-    const noDeadline = ok(requestSeat(r, 'voter-1', 0)).state;
-    expect(ok(advance(noDeadline, 1e12))).toBe(noDeadline);
   });
 
   it('releases an excluded seat and keeps its exclusion record (12.1)', () => {
     const { state, seat } = seated(PLAN.ballotsPerSeat, 500, [FAST]);
-    const closed = ok(closeSeat(state, seat.seatId, DEADLINE, 600));
+    const closed = ok(closeSeat(state, seat.seatId, 600));
     expect(closed.outcome).toBe('excluded');
     const after = ok(advance(closed.state, 600));
     expect(statusOf(after, seat.seatId)).toBe('released');
@@ -107,12 +105,12 @@ describe('advance', () => {
 
   it('does not touch a filled seat, and a released seat is never filled (12.8)', () => {
     const done = seated(PLAN.ballotsPerSeat, 5000);
-    const filled = ok(closeSeat(done.state, done.seat.seatId, DEADLINE, 6000)).state;
+    const filled = ok(closeSeat(done.state, done.seat.seatId, 6000)).state;
     expect(ok(advance(filled, DEADLINE * 2))).toBe(filled);
 
     const late = seated(1, 100);
     const released = ok(advance(late.state, DEADLINE));
-    const r = ok(closeSeat(released, late.seat.seatId, DEADLINE, DEADLINE));
+    const r = ok(closeSeat(released, late.seat.seatId, DEADLINE));
     expect(r.outcome).toBe('already-closed');
     expect(statusOf(r.state, late.seat.seatId)).toBe('released');
   });
@@ -141,15 +139,15 @@ describe('advance runs first in every operation', () => {
 
   it('reports a seat past its stored deadline as released by closeSeat, not filled', () => {
     const { state, seat } = seated(PLAN.ballotsPerSeat - 1, 100);
-    const r = ok(closeSeat(state, seat.seatId, DEADLINE * 100, DEADLINE));
+    const r = ok(closeSeat(state, seat.seatId, DEADLINE));
     expect(r.outcome).toBe('released');
     expect(statusOf(r.state, seat.seatId)).toBe('released');
     expect(r.state.seats.filter((s) => s.status === 'filled')).toHaveLength(0);
   });
 
-  it('uses the stored deadline over the closeSeat argument', () => {
+  it('uses the stored deadline: a seat with all ballots cast in time fills before it', () => {
     const { state, seat } = seated(PLAN.ballotsPerSeat, 5000);
-    const r = ok(closeSeat(state, seat.seatId, 1, DEADLINE - 1));
+    const r = ok(closeSeat(state, seat.seatId, DEADLINE - 1));
     expect(r.outcome).toBe('filled');
   });
 
@@ -157,7 +155,7 @@ describe('advance runs first in every operation', () => {
     const { state, seat } = seated(1, 100);
     const rep = ok(createReplacementSeat(state, seat.seatId, 'voter-2', 25_000, DEADLINE));
     expect(statusOf(rep.state, seat.seatId)).toBe('released');
-    const again = ok(requestSeat(state, 'voter-1', DEADLINE));
+    const again = ok(requestSeat(state, 'voter-1', DEADLINE, DEADLINE * 2));
     expect(again.seat.status).toBe('released');
     expect(statusOf(again.state, seat.seatId)).toBe('released');
   });
@@ -269,9 +267,31 @@ describe('ballots and replacement seats', () => {
     const repeat = recordSeatBallot(s, { ...ballot(rep.seat, 0, 'rep'), ballotToken: 'rep-again' }, 20_000);
     expect(repeat.ok).toBe(false);
     expect(ok(advance(s, 30_000))).toBe(s);
-    const closed = ok(closeSeat(s, rep.seat.seatId, 25_000, 21_000));
+    const closed = ok(closeSeat(s, rep.seat.seatId, 21_000));
     expect(closed.outcome).toBe('filled');
     expect(statusOf(closed.state, seat.seatId)).toBe('released');
+  });
+
+  it('requires a finite stored deadline on every assigned seat (restore)', () => {
+    const { state } = seated(1, 100);
+    const plain = JSON.parse(JSON.stringify(state)) as { seats: Record<string, unknown>[] };
+    const idx = plain.seats.findIndex((s) => s.studyIdentity !== null);
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const seat = plain.seats[idx] as Record<string, unknown>;
+
+    delete seat.seatDeadline;
+    const missing = restoreRoundState(plain);
+    expect(!missing.ok && missing.error.details).toEqual({ field: 'seats.seatDeadline', reason: 'missing' });
+
+    seat.seatDeadline = 'soon';
+    const nonFinite = restoreRoundState(plain);
+    expect(!nonFinite.ok && nonFinite.error.details).toEqual({
+      field: 'seats.seatDeadline',
+      reason: 'not-a-finite-number',
+    });
+
+    seat.seatDeadline = DEADLINE;
+    expect(restoreRoundState(plain).ok).toBe(true);
   });
 
   it('keeps the deadline and replacement link through a restore', () => {

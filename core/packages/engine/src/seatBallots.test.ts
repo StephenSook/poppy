@@ -21,7 +21,15 @@ const HAND_SCHEDULE: SeatScheduleEntry[] = ['wf-a', 'wf-b'].flatMap((workflowId,
 );
 
 function seat(id: string, over: Partial<SeatState> = {}): SeatState {
-  return { seatId: id, studyIdentity: `who-${id}`, ballots: HAND_SCHEDULE, status: 'open', assignedAt: 1, ...over };
+  return {
+    seatId: id,
+    studyIdentity: `who-${id}`,
+    ballots: HAND_SCHEDULE,
+    status: 'open',
+    assignedAt: 1,
+    seatDeadline: 1_000_000,
+    ...over,
+  };
 }
 
 /** A Round_Deadline far beyond every time these tests use, so no round closes. */
@@ -178,7 +186,7 @@ function scheduled(): RoundState {
   if (!state.ok) throw new Error('setup failed');
   let s = state.value;
   for (const who of ['p0', 'p1']) {
-    const r = requestSeat(s, who, 1);
+    const r = requestSeat(s, who, 1, 1_000_000);
     if (!r.ok) throw new Error('setup failed');
     s = r.value.state;
   }
@@ -343,7 +351,7 @@ describe('earlier states', () => {
     const e = entriesOf(s0, 'seat-0')[0] as SeatScheduleEntry;
     const s1 = ok(s0, ballot('tok-1', { seatId: 'seat-0', workflowId: e.workflowId, taskId: e.taskId }));
     const before = structuredClone(s1);
-    const seated = requestSeat(s1, 'p2', 3);
+    const seated = requestSeat(s1, 'p2', 3, 1_000_000);
     if (!seated.ok) throw new Error('setup failed');
     const later = seated.value.state;
     expect(later.ballots[0]).toBe(s1.ballots[0]);
@@ -406,7 +414,7 @@ describe('a ballot read through getters', () => {
 describe('restoreRoundState', () => {
   it('refuses a state parsed from JSON until it is restored', () => {
     const parsed = JSON.parse(JSON.stringify(scheduled())) as RoundState;
-    const seated = requestSeat(parsed, 'p9', 2);
+    const seated = requestSeat(parsed, 'p9', 2, 1_000_000);
     expect(seated.ok).toBe(false);
     if (!seated.ok) expect(seated.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
     const written = recordSeatBallot(parsed, ballot('tok-x', { seatId: 'seat-0' }), 2);
@@ -420,7 +428,7 @@ describe('restoreRoundState', () => {
   it('refuses a state with a single record that is not frozen', () => {
     const s = scheduled();
     const loose = Object.freeze({ ...s, seats: Object.freeze(s.seats.map((x, i) => (i === 1 ? { ...x } : x))) });
-    const r = requestSeat(loose, 'p9', 2);
+    const r = requestSeat(loose, 'p9', 2, 1_000_000);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
   });
@@ -439,7 +447,7 @@ describe('restoreRoundState', () => {
     expect(r0).not.toBe(parsed);
     const snapshot = structuredClone(r0);
 
-    const seated = requestSeat(r0, 'p2', 3);
+    const seated = requestSeat(r0, 'p2', 3, 1_000_000);
     if (!seated.ok) throw new Error('seat request failed');
     const next = entriesOf(seated.value.state, 'seat-1')[0] as SeatScheduleEntry;
     const written = recordSeatBallot(
@@ -527,7 +535,7 @@ describe('restoreRoundState', () => {
 
 describe('trusted states', () => {
   function notTrusted(state: RoundState): void {
-    const seated = requestSeat(state, 'p9', 2);
+    const seated = requestSeat(state, 'p9', 2, 1_000_000);
     expect(seated.ok).toBe(false);
     if (!seated.ok) expect(seated.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
     const written = recordSeatBallot(state, ballot('tok-x', { seatId: 'seat-0' }), 2);
@@ -565,7 +573,7 @@ describe('trusted states', () => {
       if (!e.ok) throw new Error('setup failed');
       return e.value;
     };
-    const r = requestSeat(empty(), 'p0', 1);
+    const r = requestSeat(empty(), 'p0', 1, 1_000_000);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.details).toEqual({ field: 'seat', reason: 'no-seat-available' });
     expect(recordSeatBallot(empty(), ballot('j', { evidenceClass: 'judge' }), 1).ok).toBe(true);

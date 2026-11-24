@@ -33,7 +33,7 @@ function seeded(): RoundState {
 }
 
 function request(state: RoundState, id: string, now = 1) {
-  const r = requestSeat(state, id, now);
+  const r = requestSeat(state, id, now, 1_000_000);
   if (!r.ok) throw new Error('request failed');
   return r.value;
 }
@@ -215,14 +215,14 @@ describe('requestSeat', () => {
   it('returns a SeatError without the identity once every seat is held', () => {
     let state = seeded();
     for (let i = 0; i < 40; i++) state = request(state, `person-${i}`).state;
-    const r = requestSeat(state, 'secret-newcomer', 1);
+    const r = requestSeat(state, 'secret-newcomer', 1, 1_000_000);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('SeatError');
     expect(r.error.details).toEqual({ field: 'seat', reason: 'no-seat-available' });
     expect(JSON.stringify(r.error)).not.toContain('secret-newcomer');
     // A holder can still get their seat back when the round is full.
-    expect(requestSeat(state, 'person-3', 1).ok).toBe(true);
+    expect(requestSeat(state, 'person-3', 1, 1_000_000).ok).toBe(true);
   });
 
   it.each([
@@ -232,7 +232,7 @@ describe('requestSeat', () => {
     ['infinite now', 'person-a', Number.POSITIVE_INFINITY, 'now'],
     ['string now', 'person-a', '1' as unknown as number, 'now'],
   ])('rejects %s and names the field', (_name, id, now, field) => {
-    const r = requestSeat(seeded(), id, now);
+    const r = requestSeat(seeded(), id, now, 1_000_000);
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');

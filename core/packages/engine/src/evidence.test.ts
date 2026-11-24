@@ -69,7 +69,7 @@ function practice(state: RoundState, evidenceClass: EvidenceClass, token: string
 }
 
 function close(state: RoundState, seatId: string, now: number): RoundState {
-  const r = closeSeat(state, seatId, DEADLINE, now);
+  const r = closeSeat(state, seatId, now);
   if (!r.ok) throw new Error(`close failed: ${r.error.code}`);
   return r.value.state;
 }

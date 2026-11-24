@@ -62,7 +62,7 @@ function fill(state: RoundState, identity: string, close: boolean) {
     });
   });
   if (close) {
-    const c = closeSeat(next, seat.seatId, DEADLINE, 6000);
+    const c = closeSeat(next, seat.seatId, 6000);
     if (!c.ok) throw new Error('close failed');
     next = c.value.state;
   }

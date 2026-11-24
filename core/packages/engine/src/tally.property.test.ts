@@ -170,7 +170,7 @@ function build(sc: Scenario, reverseHistory: boolean, twice: boolean): Built {
   });
 
   for (const seat of seats) {
-    const c = closeSeat(state, seat.seatId, DEADLINE, CLOSE_AT);
+    const c = closeSeat(state, seat.seatId, CLOSE_AT);
     if (c.ok) state = c.value.state;
   }
 
