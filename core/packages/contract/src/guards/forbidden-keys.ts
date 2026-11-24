@@ -1,0 +1,174 @@
+import { z } from 'zod';
+
+/**
+ * The forbidden-key guard. One scanner for schemas (tests) and live JSON values (the API
+ * response guard). It reports key paths only, never a value.
+ */
+
+/** Keys a blinded-class (voter, judge, guest) response must never hold, at any depth. */
+export const FORBIDDEN_KEY_PATTERNS: readonly RegExp[] = [
+  /^arm$/i,
+  /^side/i,
+  /workflow/i,
+  /creator/i,
+  /baseline/i,
+  /model/i,
+  /^roundState$/i,
+  /^mapping$/i,
+  /^seatId$/i,
+  /^taskId$/i,
+  /^pairWorkflow/i,
+  // Tally keys (Requirement 10.8). Exact names only, so leftOutput and rightOutput pass.
+  /^(left|right|tie|workflowWins|baselineWins|total|perWorkflow|perTask)$/,
+];
+
+/** The single documented exception, keyed by schema id. PLANNED: the practice spec. */
+export const KEY_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
+  PracticeBallotResponse: ['workflowOutputId'],
+};
+
+/**
+ * Per-schema allowlists: every key at every depth that the schema may hold. A schema id with
+ * no entry here fails the check. Later route specs add entries as they declare schemas.
+ */
+export const SCHEMA_ALLOWLISTS: Readonly<Record<string, readonly string[]>> = {
+  PairView: ['pairId', 'leftOutputId', 'rightOutputId', 'leftOutput', 'rightOutput'],
+  NextPairResponse: [
+    'requestId',
+    'status',
+    'pair',
+    'ballotToken',
+    'pairId',
+    'leftOutputId',
+    'rightOutputId',
+    'leftOutput',
+    'rightOutput',
+  ],
+  BallotRecordedResponse: ['requestId', 'recorded'],
+  SeatResponse: ['requestId', 'seat', 'status', 'castCount', 'ballotCount', 'deadlineAt'],
+  SeatProgressResponse: ['requestId', 'seat', 'status', 'castCount', 'ballotCount', 'deadlineAt'],
+  RedeemResponse: ['requestId', 'sessionToken', 'expiresAt', 'role'],
+  // PLANNED (practice spec): the one schema that may name the workflow's output.
+  PracticeBallotResponse: ['requestId', 'recorded', 'reveal', 'workflowOutputId'],
+};
+
+export interface SchemaKeyReport {
+  readonly ok: boolean;
+  /** Paths of keys that match a forbidden pattern or are outside the allowlist. */
+  readonly offending: readonly string[];
+  /** True when the schema id has no allowlist entry, which always fails. */
+  readonly missingAllowlist: boolean;
+}
+
+type Json = Record<string, unknown>;
+
+const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null;
+
+const join = (base: string, key: string): string => (base === '' ? key : `${base}.${key}`);
+
+function isForbiddenKey(key: string, schemaId: string | undefined): boolean {
+  if (schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(key)) return false;
+  return FORBIDDEN_KEY_PATTERNS.some((p) => p.test(key));
+}
+
+/** Walk a JSON Schema, calling visit(key, path) for every property name at every depth. */
+function walkJsonSchema(root: Json, visit: (key: string, path: string) => void): void {
+  const defs = isObject(root['$defs']) ? (root['$defs'] as Json) : {};
+  const seenDefs = new Set<string>();
+
+  const walk = (node: unknown, path: string, stack: readonly string[]): void => {
+    if (!isObject(node)) return;
+    const ref = node['$ref'];
+    if (typeof ref === 'string') {
+      const m = /^#\/\$defs\/(.+)$/.exec(ref);
+      const name = m?.[1];
+      if (name !== undefined && !stack.includes(name)) {
+        seenDefs.add(name);
+        walk(defs[name], path, [...stack, name]);
+      }
+    }
+    if (isObject(node['properties'])) {
+      for (const [key, sub] of Object.entries(node['properties'])) {
+        const p = join(path, key);
+        visit(key, p);
+        walk(sub, p, stack);
+      }
+    }
+    if (isObject(node['patternProperties'])) {
+      for (const sub of Object.values(node['patternProperties'])) walk(sub, `${path}{}`, stack);
+    }
+    if (isObject(node['additionalProperties'])) walk(node['additionalProperties'], `${path}{}`, stack);
+    const items = node['items'];
+    if (Array.isArray(items)) items.forEach((s) => walk(s, `${path}[]`, stack));
+    else walk(items, `${path}[]`, stack);
+    if (Array.isArray(node['prefixItems'])) {
+      for (const s of node['prefixItems']) walk(s, `${path}[]`, stack);
+    }
+    for (const kw of ['anyOf', 'oneOf', 'allOf'] as const) {
+      const branches = node[kw];
+      if (Array.isArray(branches)) for (const b of branches) walk(b, path, stack);
+    }
+  };
+
+  walk(root, '', []);
+  for (const [name, def] of Object.entries(defs)) {
+    if (!seenDefs.has(name)) walk(def, `$defs.${name}`, [name]);
+  }
+}
+
+function schemaKeyPaths(schema: z.ZodType): Array<{ key: string; path: string }> {
+  const json = z.toJSONSchema(schema, { io: 'output' }) as Json;
+  const found: Array<{ key: string; path: string }> = [];
+  walkJsonSchema(json, (key, path) => found.push({ key, path }));
+  return found;
+}
+
+/** Every property name that appears at any depth in the schema's output JSON Schema. */
+export function collectSchemaKeys(schema: z.ZodType): Set<string> {
+  return new Set(schemaKeyPaths(schema).map((e) => e.key));
+}
+
+/**
+ * Check a blinded-class schema. Passes only if every key at every depth is in the schema's
+ * allowlist and matches none of FORBIDDEN_KEY_PATTERNS (except a documented exception).
+ * A schema id with no allowlist entry fails.
+ */
+export function checkSchemaKeys(schema: z.ZodType, schemaId: string): SchemaKeyReport {
+  const allow = SCHEMA_ALLOWLISTS[schemaId];
+  if (allow === undefined) return { ok: false, offending: [], missingAllowlist: true };
+  const offending = schemaKeyPaths(schema)
+    .filter(({ key }) => isForbiddenKey(key, schemaId) || !allow.includes(key))
+    .map((e) => e.path);
+  return { ok: offending.length === 0, offending, missingAllowlist: false };
+}
+
+/**
+ * Scan a live JSON value. Returns the path of every key that matches a forbidden pattern, and,
+ * when opts.schemaId has an allowlist, every key outside it. Returns paths only, never a value.
+ */
+export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }): string[] {
+  const schemaId = opts?.schemaId;
+  const allow = schemaId === undefined ? undefined : SCHEMA_ALLOWLISTS[schemaId];
+  const out: string[] = [];
+  const seen = new WeakSet<object>();
+
+  const walk = (node: unknown, path: string): void => {
+    if (!isObject(node) || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      node.forEach((item, i) => walk(item, `${path}[${i}]`));
+      return;
+    }
+    for (const [key, sub] of Object.entries(node)) {
+      const p = join(path, key);
+      const excepted = schemaId !== undefined && KEY_EXCEPTIONS[schemaId]?.includes(key) === true;
+      if (isForbiddenKey(key, schemaId) || (allow !== undefined && !excepted && !allow.includes(key))) {
+        out.push(p);
+      }
+      walk(sub, p);
+    }
+  };
+
+  walk(value, '');
+  return out;
+}
