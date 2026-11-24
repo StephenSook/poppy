@@ -60,7 +60,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 7.2, 7.3, 7.4, 7.5, 7.6**
   - Suggested subject: `test(contract): property test for problem registry consistency`.
 
-- [ ] 6. Add the engine-aligned schemas
+- [x] 6. Add the engine-aligned schemas
   - Files: `core/packages/contract/src/engine-aligned.ts`, `test/engine-aligned.test.ts`, `test/engine-aligned.types.test.ts`.
   - `ChoiceSchema`, `EvidenceClassSchema`, `RoundStatusSchema`, `EngineErrorCodeSchema` (built from `ENGINE_ERROR_CODES` of `@poppy/engine/browser`), `RoundPlanSchema`, `PairViewSchema` (strict, five keys, each output at most 262,144 characters), `VoterBallotSubmissionSchema` (strict, three keys), `TaskCommitmentSchema`, `SeatStatusSchema`, `RatingResultSchema` (`workflow`, `baseline`, `tie`).
   - Runtime imports come only from `@poppy/engine/browser`. Type-equality tests import the engine server entry as types only, under `test/`, and prove `z.infer` equals the engine type for `PairView`, `VoterBallotSubmission`, `RoundPlan`, `Choice`, `EvidenceClass`, `RoundStatus`, `EngineErrorCode` and `TaskCommitment`. A test proves `ENGINE_ERROR_CODES` and `EngineErrorCodeSchema` have equal members.

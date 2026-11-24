@@ -70,6 +70,18 @@
         "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
         "timestamp": 1795552058879
       }
+    ],
+    "6. Add the engine-aligned schemas": [
+      {
+        "executionId": "c1f5b4d9-6918-4625-9231-22be7c1fe365",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552148527
+      },
+      {
+        "executionId": "c1f5b4d9-6918-4625-9231-22be7c1fe365",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552309891
+      }
     ]
   }
 }
