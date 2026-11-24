@@ -159,7 +159,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Update the `browser.ts` doc comment to list the four rating internals.
   - _Requirements: 9.1, 9.3, 9.4, 9.5, 9.10_
 
-- [ ] 23. Write the property test for Property 9: Same function, same bytes across entry points
+- [x] 23. Write the property test for Property 9: Same function, same bytes across entry points
   - For any valid input, assert `browser.recomputeRatingVerdict === index.recomputeRatingVerdict`, and that calling either gives byte-identical output.
   - Tag: `Feature: rating-engine, Property 9`, `numRuns` of at least 100.
   - _Requirements: 9.1, 9.2, 9.7_
