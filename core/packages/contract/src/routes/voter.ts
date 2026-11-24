@@ -78,7 +78,9 @@ export const redeemInvitation = createRoute({
   method: 'post',
   path: VOTER_PATHS.redeem,
   tags: ['voter'],
-  request: { body: { content: json(RedeemBody), required: true } },
+  // A strict empty query: an unknown query parameter is refused with 422 before the single-use
+  // invitation is read, so no request part reaches the handler unchecked.
+  request: { query: NoQuery, body: { content: json(RedeemBody), required: true } },
   responses: {
     200: { description: 'Session created', content: json(RedeemResponse) },
     ...problems('post', VOTER_PATHS.redeem, ['validation-error', 'not-found', 'rate-limited', 'internal-error']),

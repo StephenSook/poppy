@@ -65,11 +65,12 @@ describe('route set', () => {
     expect(PROBLEMS['not-found'].routes).toContain('post /v1/invitations/redeem');
   });
 
-  it('refuses an unknown query parameter on the routes with a query', () => {
-    for (const r of [claimSeat, getNextPair, submitBallot, getSeatProgress]) {
-      const q = r.request?.query as unknown as Parser;
-      expect(q.safeParse({}).success).toBe(true);
-      expect(q.safeParse({ extra: '1' }).success).toBe(false);
+  it('refuses an unknown query parameter on every voter route, V1 included', () => {
+    for (const r of [redeemInvitation, claimSeat, getNextPair, submitBallot, getSeatProgress]) {
+      const q = r.request?.query as unknown as Parser | undefined;
+      expect(q, `${r.method} ${r.path}`).toBeDefined();
+      expect(q?.safeParse({}).success).toBe(true);
+      expect(q?.safeParse({ extra: '1' }).success).toBe(false);
     }
   });
 

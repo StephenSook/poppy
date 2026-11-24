@@ -60,6 +60,57 @@ describe('route registry', () => {
 });
 
 /**
+ * Derived from each route's own method and path template, not from a copied list, so a future
+ * route cannot leave a request part unchecked: every route declares a strict query, strict params
+ * naming exactly its path parameters (and none without them), and, for POST, a strict body.
+ */
+describe('every request part of every shipped route is checked', () => {
+  type Parser = { safeParse: (v: unknown) => { success: boolean } };
+  const partsOf = (route: unknown) =>
+    ((route as { request?: Record<string, unknown> }).request ?? {}) as {
+      query?: Parser;
+      params?: Parser & { shape?: Record<string, unknown> };
+      body?: { content?: Record<string, { schema?: Parser }> };
+    };
+  const pathParams = (path: string): string[] => [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1] as string);
+
+  it('every shipped route declares a strict query schema', () => {
+    for (const r of shippedRoutes) {
+      const q = partsOf(r.route).query;
+      expect(q, `${r.id} has no query schema`).toBeDefined();
+      expect(q?.safeParse({}).success, r.id).toBe(true);
+      expect(q?.safeParse({ unexpectedQueryKey: '1' }).success, `${r.id} accepts an unknown query key`).toBe(false);
+    }
+  });
+
+  it('a route with path parameters declares strict params naming exactly them, and only such a route does', () => {
+    for (const r of shippedRoutes) {
+      const names = pathParams(r.path);
+      const params = partsOf(r.route).params;
+      if (names.length === 0) {
+        expect(params, `${r.id} declares params without path parameters`).toBeUndefined();
+        continue;
+      }
+      expect(params, `${r.id} has no params schema`).toBeDefined();
+      expect(Object.keys(params?.shape ?? {}).sort(), r.id).toEqual([...names].sort());
+      const sample = Object.fromEntries(names.map((n) => [n, n === 'fileName' ? 'manifest.json' : 'a1']));
+      expect(params?.safeParse(sample).success, r.id).toBe(true);
+      expect(params?.safeParse({ ...sample, unexpectedParam: 'x' }).success, `${r.id} accepts an extra param`).toBe(false);
+    }
+  });
+
+  it('every POST route declares a strict JSON body', () => {
+    const posts = shippedRoutes.filter((r) => r.method === 'post');
+    expect(posts.length).toBeGreaterThan(0);
+    for (const r of posts) {
+      const schema = partsOf(r.route).body?.content?.['application/json']?.schema;
+      expect(schema, `${r.id} has no JSON body schema`).toBeDefined();
+      expect(schema?.safeParse({ unexpectedBodyKey: 1 }).success, `${r.id} accepts an unknown body key`).toBe(false);
+    }
+  });
+});
+
+/**
  * The expected set is derived from the route's own request parts, not from any problem list:
  * a route that declares params, query, headers or a body can fail validation with 422, so it
  * must list validation-error. The check runs on the route object and on the published document.

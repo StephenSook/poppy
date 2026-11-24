@@ -87,10 +87,11 @@ describe(title, () => {
     expect(REQUEST_SCHEMAS.length).toBeGreaterThan(0);
     expect(REQUEST_SCHEMAS.some((r) => r.part === 'body')).toBe(true);
     expect(REQUEST_SCHEMAS.some((r) => r.part === 'query')).toBe(true);
-    // Every shipped route declares a query schema, except the redeem route, which takes a body only.
+    // Every shipped route declares a query schema, V1 included, so no request part reaches a handler unchecked.
     const withQuery = new Set(REQUEST_SCHEMAS.filter((r) => r.part === 'query').map((r) => r.routeId));
     const without = shippedRoutes.filter((r) => !withQuery.has(r.id)).map((r) => r.id);
-    expect(without).toEqual(['post /v1/invitations/redeem']);
+    expect(without).toEqual([]);
+    expect(withQuery.has('post /v1/invitations/redeem')).toBe(true);
   });
 
   it(`${title} (every shipped POST route declares a JSON request body schema)`, () => {
