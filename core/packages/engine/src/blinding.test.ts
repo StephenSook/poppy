@@ -34,6 +34,40 @@ function built(ids: IdSource = stub('a', 'b', 'c')) {
 }
 
 describe('buildPairView', () => {
+  it('builds the view and the mapping from a snapshot taken before the id source runs', () => {
+    const input: PairOutputs = { ...outputs };
+    const ids = ['a', 'b', 'c'];
+    let calls = 0;
+    const mutating: IdSource = () => {
+      Object.assign(input, {
+        left: 'workflow',
+        right: 'baseline',
+        leftOutput: `leak ${WORKFLOW_ID}`,
+        rightOutput: `leak ${TASK_ID}`,
+        workflowId: 'wf-changed',
+        taskId: 'tk-changed',
+      });
+      return ids[calls++] as string;
+    };
+    const r = buildPairView(input, mutating);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(calls).toBe(3);
+    expect(r.value.view).toEqual({
+      pairId: 'a',
+      leftOutputId: 'b',
+      rightOutputId: 'c',
+      leftOutput: 'Alpha text',
+      rightOutput: 'Beta text',
+    });
+    expect(r.value.mapping).toEqual({
+      pairId: 'a',
+      left: 'baseline',
+      right: 'workflow',
+      workflowId: WORKFLOW_ID,
+      taskId: TASK_ID,
+    });
+  });
   it('draws pairId, leftOutputId, rightOutputId from the id source in call order', () => {
     const { view } = built();
     expect(view).toEqual({

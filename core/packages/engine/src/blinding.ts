@@ -58,25 +58,39 @@ const ID_FIELDS = ['pairId', 'leftOutputId', 'rightOutputId'] as const;
  * Output text is not changed. An output text that contains the pair's workflowId or taskId is
  * rejected (reason 'contains-private-id'), checked left first. Other self-description in the
  * text is out of scope for the engine.
+ *
+ * `outputs` is read once: the two Arms, the two output texts and the two private ids are copied
+ * into a snapshot before any check and before the IdSource is called. The checks, the view and
+ * the mapping use only that snapshot, so an IdSource or a getter that changes `outputs` cannot
+ * change what is returned.
  */
 export function buildPairView(
   outputs: PairOutputs,
   idSource: IdSource,
   issuedIds: ReadonlySet<string> = new Set<string>(),
 ): Result<BuiltPair, EngineError> {
-  if (!isArm(outputs.left) || !isArm(outputs.right)) {
+  const snap = {
+    left: outputs.left as unknown,
+    right: outputs.right as unknown,
+    leftOutput: outputs.leftOutput as unknown,
+    rightOutput: outputs.rightOutput as unknown,
+    workflowId: outputs.workflowId as unknown,
+    taskId: outputs.taskId as unknown,
+  };
+  const { left, right, leftOutput, rightOutput } = snap;
+  if (!isArm(left) || !isArm(right)) {
     return invalid('left and right must each be an Arm', { reason: 'invalid-arm' });
   }
-  if (outputs.left === outputs.right) {
+  if (left === right) {
     return invalid('a pair needs one workflow output and one baseline output', {
       reason: 'arms-not-distinct',
     });
   }
-  if (typeof outputs.leftOutput !== 'string' || typeof outputs.rightOutput !== 'string') {
+  if (typeof leftOutput !== 'string' || typeof rightOutput !== 'string') {
     return invalid('outputs must be strings', { reason: 'output-not-string' });
   }
   for (const field of ['workflowId', 'taskId'] as const) {
-    const value: unknown = outputs[field];
+    const value = snap[field];
     if (typeof value !== 'string' || value.length === 0) {
       return invalid('workflowId and taskId must be non-empty strings', {
         field,
@@ -84,11 +98,14 @@ export function buildPairView(
       });
     }
   }
+  const workflowId = snap.workflowId as string;
+  const taskId = snap.taskId as string;
   // The view must not carry the pair's private ids, so an output text that contains either one
   // is rejected before any id is drawn. The error names the field, never the text or the id.
+  const texts = { leftOutput, rightOutput };
   for (const field of ['leftOutput', 'rightOutput'] as const) {
-    const text = outputs[field];
-    if (text.includes(outputs.workflowId) || text.includes(outputs.taskId)) {
+    const text = texts[field];
+    if (text.includes(workflowId) || text.includes(taskId)) {
       return invalid('an output text contains a private id of its pair', {
         field,
         reason: 'contains-private-id',
@@ -124,15 +141,15 @@ export function buildPairView(
         pairId,
         leftOutputId,
         rightOutputId,
-        leftOutput: outputs.leftOutput,
-        rightOutput: outputs.rightOutput,
+        leftOutput,
+        rightOutput,
       },
       mapping: {
         pairId,
-        left: outputs.left,
-        right: outputs.right,
-        workflowId: outputs.workflowId,
-        taskId: outputs.taskId,
+        left,
+        right,
+        workflowId,
+        taskId,
       },
       issuedIds: next,
     },
