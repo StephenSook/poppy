@@ -117,7 +117,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for each case.
   - _Requirements: 4.1, 4.2, 4.8_
 
-- [ ] 19. Enforce the seat ballot rules
+- [x] 19. Enforce the seat ballot rules
   - Reject a ballot that would be a fifth counted ballot by one seat on one workflow.
   - Reject a ballot that repeats a task already shown in the same seat.
   - _Requirements: 4.3, 4.5, 4.6, 4.7_

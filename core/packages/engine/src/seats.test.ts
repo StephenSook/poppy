@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSchedule, createGenerator, createRoundState, emptyRoundState, recordBallot, requestSeat } from './index.js';
-import type { RoundState } from './index.js';
+import type { RoundState, SeatSchedule } from './index.js';
 
 function deepFreeze<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
@@ -15,7 +15,21 @@ function seeded(plan = {}): RoundState {
   if (!g.ok) throw new Error('setup failed');
   const s = buildSchedule(plan, g.value);
   if (!s.ok) throw new Error('setup failed');
-  return createRoundState(s.value);
+  const state = createRoundState(
+    s.value,
+    Array.from({ length: 50 }, (_, i) => `wf-${i}`).slice(0, workflowCount(s.value)),
+    Array.from({ length: 10000 }, (_, i) => `task-${i}`).slice(0, taskCount(s.value)),
+  );
+  if (!state.ok) throw new Error('setup failed');
+  return state.value;
+}
+
+function workflowCount(s: SeatSchedule): number {
+  return Math.max(...s.seats.flatMap((p) => p.ballots.map((b) => b.workflowIndex))) + 1;
+}
+
+function taskCount(s: SeatSchedule): number {
+  return Math.max(...s.seats.flatMap((p) => p.ballots.map((b) => b.taskIndex))) + 1;
 }
 
 function request(state: RoundState, id: string, now = 1) {
