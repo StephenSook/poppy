@@ -207,6 +207,18 @@
         "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
         "timestamp": 1795552293401
       }
+    ],
+    "16. Add the serializer and the parser": [
+      {
+        "executionId": "af1b5562-8dda-4365-a555-bbfeab9300a0",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552444744
+      },
+      {
+        "executionId": "af1b5562-8dda-4365-a555-bbfeab9300a0",
+        "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
+        "timestamp": 1795552602017
+      }
     ]
   }
 }

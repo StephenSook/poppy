@@ -111,7 +111,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 5: Bounds and gate match an independent reference model**
   - **Validates: Requirements 4.8, 4.9, 4.11, 5.2, 5.3, 5.4, 5.5**
 
-- [ ] 16. Add the serializer and the parser
+- [x] 16. Add the serializer and the parser
   - Add `src/rating/serialize.ts` with `serializeRatingVerdict` (fixed key order, `PLAN_FIELDS` order for the plan, no whitespace, no byte-order mark, strings by `JSON.stringify`, every number a non-negative safe integer by `String(n)`, UTF-8 via `TextEncoder`) and `parseRatingVerdict` (fatal `TextDecoder`, schema-directed reader, canonical string check, errors as `ValidationError` with `{ field, reason }`).
   - Parser reasons: `not-utf8` (field `bytes`), `missing-field`, `unknown-field`, `wrong-order`, `not-canonical-number`, `not-canonical-string`, `wrong-type`, `trailing-bytes`, plus refusal of a version other than 1 and a percentile method other than `hyndman-fan-1`.
   - Add the byte-for-byte test of the design.md example (seed `"abc"`, SHA-256 hex `ba7816bf...15ad`, three workflows, five resamples), and one unit test per parser reason.
