@@ -58,20 +58,33 @@ function fail(message: string, reason: string): { ok: false; error: EngineError 
   return { ok: false, error: engineError('ValidationError', message, { field: 'history', reason }) };
 }
 
+/** Marks a field read through a getter or setter, which `tally` refuses without calling it. */
+class AccessorField {}
+
 /**
- * Copies a mapping into a plain frozen object, reading each of its five fields exactly once, or
- * returns undefined when it is not an object whose id and arm fields are strings. Arm values are
- * checked at translation, on this same copy, so a getter cannot give the checks one value and the
- * translation another.
+ * Reads one own property as a plain data value, without ever calling a getter. A missing own
+ * property reads as undefined. A getter or setter throws AccessorField, which `tally` turns into
+ * `mapping-invalid`.
+ */
+function dataValue(target: object, key: string): unknown {
+  const d = Object.getOwnPropertyDescriptor(target, key);
+  if (d === undefined) return undefined;
+  if (!('value' in d)) throw new AccessorField();
+  return d.value;
+}
+
+/**
+ * Copies a mapping into a plain frozen object, reading each of its five fields once as an own
+ * data property, or returns undefined when it is not an object whose id and arm fields are
+ * strings. Arm values are checked at translation, on this same copy.
  */
 function copyMapping(m: unknown): PrivateMapping | undefined {
   if (typeof m !== 'object' || m === null) return undefined;
-  const r = m as Record<string, unknown>;
-  const pairId = r.pairId;
-  const left = r.left;
-  const right = r.right;
-  const workflowId = r.workflowId;
-  const taskId = r.taskId;
+  const pairId = dataValue(m, 'pairId');
+  const left = dataValue(m, 'left');
+  const right = dataValue(m, 'right');
+  const workflowId = dataValue(m, 'workflowId');
+  const taskId = dataValue(m, 'taskId');
   if (
     typeof pairId !== 'string' ||
     typeof left !== 'string' ||
@@ -103,9 +116,10 @@ function byKey<T>(rows: readonly [string, T][]): T[] {
  * `history` supplies the private mapping of each counted ballot. Repeated entries for one token
  * (duplicates) are the same as one entry. Entries for tokens that are not counted are ignored
  * entirely: their mappings are not read or checked, even if they conflict. Each entry's
- * ballotToken and mapping are read once, and each selected mapping is copied once into a plain
- * frozen object, reading each of its five fields once. The shape check, the duplicate comparison
- * and the translation all use that copy. Each counted ballot is
+ * ballotToken and mapping, and each of a selected mapping's five fields, are read once as own
+ * data properties, so no getter is ever called: a getter or setter on any of them is refused with
+ * `mapping-invalid`. Each selected mapping is copied once into a plain frozen object, and the
+ * shape check, the duplicate comparison and the translation all use that copy. Each counted ballot is
  * translated as the exact record `selectVerdictBallots` selected, not looked up again by token.
  * Each result separates the plain-model and workflow picks: `workflowWins`, `baselineWins`, and
  * `tie`, next to the left, right and tie counts.
@@ -125,31 +139,36 @@ export function tally(history: readonly TallyHistoryEntry[], state: RoundState):
   for (const rec of selected.value.ballots) counted.add(rec.ballot.ballotToken);
 
   const mappings = new Map<string, PrivateMapping>();
-  for (const entry of history) {
-    if (typeof entry !== 'object' || entry === null) {
-      return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
+  try {
+    for (const entry of history) {
+      if (typeof entry !== 'object' || entry === null) {
+        return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
+      }
+      // The token and the mapping are each read once, as own data properties; no getter is called.
+      const token = dataValue(entry, 'ballotToken');
+      if (typeof token !== 'string') {
+        return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
+      }
+      // Only the tokens of the selected Counted_Ballots are read. Other entries are ignored.
+      if (!counted.has(token)) continue;
+      const m = copyMapping(dataValue(entry, 'mapping'));
+      if (m === undefined) return fail('A history mapping has the wrong shape.', 'mapping-invalid');
+      const seen = mappings.get(token);
+      if (seen === undefined) {
+        mappings.set(token, m);
+      } else if (
+        seen.pairId !== m.pairId ||
+        seen.left !== m.left ||
+        seen.right !== m.right ||
+        seen.workflowId !== m.workflowId ||
+        seen.taskId !== m.taskId
+      ) {
+        return fail('One ballotToken has two different mappings.', 'mapping-conflict');
+      }
     }
-    // The token and the mapping are each read once; every later step uses these values.
-    const token: unknown = entry.ballotToken;
-    if (typeof token !== 'string') {
-      return fail('Each history entry needs a ballotToken and a mapping.', 'entry-invalid');
-    }
-    // Only the tokens of the selected Counted_Ballots are read. Other entries are ignored.
-    if (!counted.has(token)) continue;
-    const m = copyMapping(entry.mapping);
-    if (m === undefined) return fail('A history mapping has the wrong shape.', 'mapping-invalid');
-    const seen = mappings.get(token);
-    if (seen === undefined) {
-      mappings.set(token, m);
-    } else if (
-      seen.pairId !== m.pairId ||
-      seen.left !== m.left ||
-      seen.right !== m.right ||
-      seen.workflowId !== m.workflowId ||
-      seen.taskId !== m.taskId
-    ) {
-      return fail('One ballotToken has two different mappings.', 'mapping-conflict');
-    }
+  } catch (e) {
+    if (!(e instanceof AccessorField)) throw e;
+    return fail('A history entry or mapping field is a getter or setter.', 'mapping-invalid');
   }
 
   const perWorkflow = new Map<string, Acc>();

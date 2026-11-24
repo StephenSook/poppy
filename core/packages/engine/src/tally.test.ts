@@ -154,34 +154,74 @@ describe('tally', () => {
     }
   });
 
-  it('reads each mapping field once and counts the arm from that single read', () => {
+  it('refuses a mapping field read through a getter and never calls it', () => {
     const a = fill(round(), 'voter-1', true);
-    const base = run(a.history, a.state);
     const first = a.history[0] as TallyHistoryEntry;
-    // Ballot 0 picked 'left', and its left side was the workflow.
-    expect(first.mapping.left).toBe('workflow');
-    const reads: Record<string, number> = { pairId: 0, left: 0, right: 0, workflowId: 0, taskId: 0 };
-    const leftValues: Arm[] = [];
-    const mapping = {};
-    for (const key of Object.keys(reads)) {
-      Object.defineProperty(mapping, key, {
+    let calls = 0;
+    const mapping = { ...first.mapping } as Record<string, unknown>;
+    Object.defineProperty(mapping, 'left', {
+      enumerable: true,
+      get() {
+        calls += 1;
+        // A different value on each read: the workflow first, then the plain model.
+        return calls === 1 ? 'workflow' : 'baseline';
+      },
+    });
+    const history = [{ ballotToken: first.ballotToken, mapping } as unknown as TallyHistoryEntry, ...a.history.slice(1)];
+    const r = tally(history, a.state);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.code).toBe('ValidationError');
+      expect(r.error.details).toEqual({ field: 'history', reason: 'mapping-invalid' });
+    }
+    expect(calls).toBe(0);
+  });
+
+  it('returns the error for a throwing getter instead of throwing', () => {
+    const a = fill(round(), 'voter-1', true);
+    const first = a.history[0] as TallyHistoryEntry;
+    let calls = 0;
+    // A bad pairId sits next to the throwing getter, so neither read order may throw.
+    const mapping = { ...first.mapping, pairId: 'another-pair' } as Record<string, unknown>;
+    Object.defineProperty(mapping, 'taskId', {
+      enumerable: true,
+      get() {
+        calls += 1;
+        throw new Error('getter called');
+      },
+    });
+    const entry = { ballotToken: first.ballotToken } as Record<string, unknown>;
+    Object.defineProperty(entry, 'mapping', { enumerable: true, value: mapping });
+    const history = [entry as unknown as TallyHistoryEntry, ...a.history.slice(1)];
+    let r: ReturnType<typeof tally> | undefined;
+    expect(() => {
+      r = tally(history, a.state);
+    }).not.toThrow();
+    expect(r?.ok).toBe(false);
+    if (r !== undefined && !r.ok) {
+      expect(r.error.details).toEqual({ field: 'history', reason: 'mapping-invalid' });
+    }
+    expect(calls).toBe(0);
+  });
+
+  it('refuses a getter on a history entry ballotToken or mapping and never calls it', () => {
+    const a = fill(round(), 'voter-1', true);
+    const first = a.history[0] as TallyHistoryEntry;
+    for (const key of ['ballotToken', 'mapping'] as const) {
+      let calls = 0;
+      const entry = { ...first } as Record<string, unknown>;
+      Object.defineProperty(entry, key, {
         enumerable: true,
         get() {
-          reads[key] = (reads[key] ?? 0) + 1;
-          if (key !== 'left') return (first.mapping as unknown as Record<string, unknown>)[key];
-          // A different value on each read: the workflow first, then the plain model.
-          const value: Arm = reads[key] === 1 ? 'workflow' : 'baseline';
-          leftValues.push(value);
-          return value;
+          calls += 1;
+          return first[key];
         },
       });
+      const r = tally([entry as unknown as TallyHistoryEntry, ...a.history.slice(1)], a.state);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.details).toEqual({ field: 'history', reason: 'mapping-invalid' });
+      expect(calls).toBe(0);
     }
-    const history = [{ ballotToken: first.ballotToken, mapping } as unknown as TallyHistoryEntry, ...a.history.slice(1)];
-    const t = run(history, a.state);
-    expect(reads).toEqual({ pairId: 1, left: 1, right: 1, workflowId: 1, taskId: 1 });
-    expect(leftValues).toEqual(['workflow']);
-    // The single value read was 'workflow', so the counts equal those of the plain history.
-    expect(t).toEqual(base);
   });
 
   it('ignores conflicting mappings under a guest token', () => {
