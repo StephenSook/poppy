@@ -189,6 +189,31 @@ describe('a closed round is final (8.14, 12.11)', () => {
     const later = ok(advance(state, ROUND_DEADLINE * 5));
     expect(status(later, ROUND_DEADLINE * 5)).toBe('closed');
     expect(verdictInput(later)).toEqual(input);
+    expect(later).toBe(state);
+    expect(later.seats.map((s) => s.status)).toEqual(state.seats.map((s) => s.status));
+    expect(later.seats.find((s) => s.studyIdentity === 'open-voter')?.status).toBe('open');
+  });
+
+  it('releases no seat in a later advance after the round closed at its deadline (12.11)', () => {
+    const filled = fill(round(), PLAN.seats - 1);
+    const taken = ok(requestSeat(filled, 'slow-voter', 0, ROUND_DEADLINE * 2));
+    const closed = ok(advance(taken.state, ROUND_DEADLINE));
+    expect(closed.closed).toBe(true);
+    expect(closed.seats.find((s) => s.seatId === taken.seat.seatId)?.status).toBe('open');
+    const later = ok(advance(closed, ROUND_DEADLINE * 2));
+    expect(later).toBe(closed);
+    expect(later.seats.find((s) => s.seatId === taken.seat.seatId)?.status).toBe('open');
+  });
+
+  it('on the first advance after the deadline releases only seats due by the round deadline', () => {
+    const filled = fill(round(), PLAN.seats - 2);
+    const early = ok(requestSeat(filled, 'early-voter', 0, ROUND_DEADLINE / 2));
+    const lateSeat = ok(requestSeat(early.state, 'late-voter', 0, ROUND_DEADLINE * 2));
+    const closed = ok(advance(lateSeat.state, ROUND_DEADLINE * 3));
+    expect(closed.closed).toBe(true);
+    const statusOf = (id: string) => closed.seats.find((s) => s.seatId === id)?.status;
+    expect(statusOf(early.seat.seatId)).toBe('released');
+    expect(statusOf(lateSeat.seat.seatId)).toBe('open');
   });
 
   it('error details name a field and a reason and never an id', () => {

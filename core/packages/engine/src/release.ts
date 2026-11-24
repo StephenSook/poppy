@@ -50,9 +50,14 @@ function isLate(state: RoundState, seat: SeatState, now: number): boolean {
  * ballots are kept, not changed or removed. An open seat whose ballots were all cast in time is
  * left for `closeSeat`. Filled and released seats are not touched.
  *
+ * A complete or closed round releases no seat (12.11): it is returned unchanged, the same object,
+ * before any sweep. Making such a round reject later changes is not done here.
+ *
  * It then applies the round close (8.10, 8.13): when `now` is at or after the state's
- * `roundDeadline` and the round is not complete, the returned state has `closed: true`. A complete
- * round is never closed. Making a closed or complete round reject later changes is not done here.
+ * `roundDeadline` and the round is not complete, the returned state has `closed: true`. In the
+ * call that closes the round the sweep uses `min(now, roundDeadline)` as its cutoff, so a seat
+ * whose Seat_Deadline is after the Round_Deadline is not released, even when `now` is later. A
+ * complete round is never closed.
  *
  * `now` is an argument and no clock is read. When nothing is released or closed the input state is
  * returned unchanged. The input state is never changed. The state must come from the engine or
@@ -63,9 +68,16 @@ export function advance(state: RoundState, now: number): Result<RoundState, Engi
   if (notFrozen !== null) return notFrozen;
   if (!isFinite(now)) return invalid('now must be a finite number.', 'now');
 
+  // Requirement 12.11: a complete or closed round releases no seat and is returned as is.
+  if (finalRoundStatus(state) !== null) return { ok: true, value: state };
+
+  // When this call closes the round, only deadlines at or before the Round_Deadline release.
+  const closing = now >= state.roundDeadline;
+  const cutoff = closing ? Math.min(now, state.roundDeadline) : now;
+
   let changed = false;
   const seats = state.seats.map((s) => {
-    if (s.status === 'excluded' || isLate(state, s, now)) {
+    if (s.status === 'excluded' || isLate(state, s, cutoff)) {
       changed = true;
       return Object.freeze({ ...s, status: 'released' as const });
     }
