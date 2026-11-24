@@ -142,7 +142,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for the order of decision, a late seat and an excluded seat.
   - _Requirements: 4.9, 4.10, 4.11, 7.4, 7.9_
 
-- [ ] 23. Release seats and create replacements
+- [x] 23. Release seats and create replacements
   - Add the `advance(state, now)` sweep that releases a seat whose Seat_Deadline passed before all its ballots were cast. Release an excluded seat too.
   - Give a released seat's ballot schedule to exactly one Replacement_Seat with the same planned ballots. The caller supplies the new Study_Identity and Seat_Deadline.
   - Reject a Study_Identity that holds or held any seat in the round. Reject a ballot for a released seat. A released seat is never a Filled_Seat.

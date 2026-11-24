@@ -554,6 +554,28 @@
         "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
         "timestamp": 1795502691895
       }
+    ],
+    "23. Release seats and create replacements": [
+      {
+        "executionId": "add5803d-988b-4827-93bf-bc94bef82e15",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502743490
+      },
+      {
+        "executionId": "add5803d-988b-4827-93bf-bc94bef82e15",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503078720
+      },
+      {
+        "executionId": "630155cc-7c0f-43af-b91b-199259d15cad",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503118037
+      },
+      {
+        "executionId": "630155cc-7c0f-43af-b91b-199259d15cad",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795503294850
+      }
     ]
   }
 }

@@ -1,7 +1,8 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RoundState } from './ballots.js';
-import { checkFrozenState, markVerified } from './restore.js';
+import { advance } from './release.js';
+import { checkFrozenState, markVerified } from './verified.js';
 import type { Result } from './types.js';
 
 /**
@@ -129,6 +130,10 @@ export function decideSeatExclusion(
  * (`rule-does-not-apply`). A seat that is not found is `seat-not-found`, and one already
  * excluded is `already-excluded`. `now` must be a finite number.
  *
+ * `advance(state, now)` runs first and the rest works on its result, so a seat past its stored
+ * deadline is already released. A released seat is not excluded: one that was excluded earlier is
+ * `already-excluded`, and one released for lateness is `seat-released`.
+ *
  * On success the seat's status is `excluded` and the record `{ seatId, ruleId }` is appended to
  * `state.exclusions`. No ballot is changed or removed, so only whole seats are excluded. The
  * input state is never changed.
@@ -139,28 +144,32 @@ export function excludeSeat(
   reason: string,
   now: number,
 ): Result<RoundState, EngineError> {
-  const notFrozen = checkFrozenState(state);
-  if (notFrozen !== null) return notFrozen;
-  if (typeof now !== 'number' || !Number.isFinite(now)) {
-    return { ok: false, error: engineError('ValidationError', 'now must be a finite number.', { field: 'now', reason: 'invalid' }) };
-  }
-  const rule = typeof reason === 'string' ? (state.exclusionRules ?? []).find((r) => r.id === reason) : undefined;
+  const advanced = advance(state, now);
+  if (!advanced.ok) return advanced;
+  const current = advanced.value;
+  const rule = typeof reason === 'string' ? (current.exclusionRules ?? []).find((r) => r.id === reason) : undefined;
   if (rule === undefined) {
     return exclusionError('The reason is not in the frozen exclusion rules.', 'reason', 'reason-not-in-frozen-list');
   }
-  const input = seatInput(state, seatId);
+  const input = seatInput(current, seatId);
   if (input === null) return exclusionError('The seat does not exist.', 'seat', 'seat-not-found');
-  const seat = state.seats.find((s) => s.seatId === seatId);
+  const seat = current.seats.find((s) => s.seatId === seatId);
   if (seat === undefined || seat.status === 'excluded') {
     return exclusionError('The seat is already excluded.', 'seat', 'already-excluded');
+  }
+  if (seat.status === 'released') {
+    // advance releases an excluded seat and keeps its record, so a record means excluded earlier.
+    return (current.exclusions ?? []).some((e) => e.seatId === seatId)
+      ? exclusionError('The seat is already excluded.', 'seat', 'already-excluded')
+      : exclusionError('The seat was released.', 'seat', 'seat-released');
   }
   if (!ruleApplies(rule, input)) {
     return exclusionError('The rule does not apply to the seat.', 'reason', 'rule-does-not-apply');
   }
   const seats = Object.freeze(
-    state.seats.map((s) => (s.seatId === seatId ? Object.freeze({ ...s, status: 'excluded' as const }) : s)),
+    current.seats.map((s) => (s.seatId === seatId ? Object.freeze({ ...s, status: 'excluded' as const }) : s)),
   );
   const record: ExclusionRecord = Object.freeze({ seatId, ruleId: rule.id });
-  const exclusions = Object.freeze([...(state.exclusions ?? []), record]);
-  return { ok: true, value: markVerified(Object.freeze({ ...state, seats, exclusions })) };
+  const exclusions = Object.freeze([...(current.exclusions ?? []), record]);
+  return { ok: true, value: markVerified(Object.freeze({ ...current, seats, exclusions })) };
 }

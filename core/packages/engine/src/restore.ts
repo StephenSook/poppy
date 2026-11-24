@@ -4,6 +4,7 @@ import type { RecordedBallot, RoundState } from './ballots.js';
 import { validateExclusionRules } from './exclusion.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import type { SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
+import { markVerified } from './verified.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
@@ -125,13 +126,18 @@ function copySeat(value: unknown): SeatState {
   const ballots = copyArray(read('ballots'), 'seats.ballots', copyEntry);
   const status = oneOf<SeatStatus>(read('status'), SEAT_STATUSES, 'seats.status');
   const assignedAt = read('assignedAt');
-  return Object.freeze({
+  const seatDeadline = read('seatDeadline');
+  const replacesSeatId = read('replacesSeatId');
+  const seat: { -readonly [K in keyof SeatState]: SeatState[K] } = {
     seatId,
     studyIdentity,
     ballots,
     status,
     assignedAt: assignedAt === null ? null : finiteNumber(assignedAt, 'seats.assignedAt'),
-  });
+  };
+  if (seatDeadline !== undefined) seat.seatDeadline = finiteNumber(seatDeadline, 'seats.seatDeadline');
+  if (replacesSeatId !== undefined) seat.replacesSeatId = nonEmptyString(replacesSeatId, 'seats.replacesSeatId');
+  return Object.freeze(seat);
 }
 
 /**
@@ -194,37 +200,4 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
       }),
     };
   }
-}
-
-/**
- * The states transitions trust: those returned by `restoreRoundState` and those built by engine
- * functions from frozen records of plain data. There is no structural fallback, because a frozen
- * object can still hold a getter whose value changes.
- */
-const verified = new WeakSet<object>();
-
-/** Records a state that the engine built itself. Returns it. Internal to the package. */
-export function markVerified<T extends RoundState>(state: T): T {
-  verified.add(state);
-  return state;
-}
-
-/** True when the state was built by the engine or returned by `restoreRoundState`. */
-export function isVerified(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && verified.has(state);
-}
-
-/**
- * Returns a ValidationError with reason `state-not-frozen` unless the state was built by the
- * engine or returned by `restoreRoundState`. Every transition calls it first.
- */
-export function checkFrozenState(state: unknown): { ok: false; error: EngineError } | null {
-  if (isVerified(state)) return null;
-  return {
-    ok: false,
-    error: engineError('ValidationError', 'The round state must be restored or produced by the engine.', {
-      field: 'state',
-      reason: 'state-not-frozen',
-    }),
-  };
 }

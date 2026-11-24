@@ -1,7 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
-import { isVerified, markVerified } from './restore.js';
+import { isVerified, markVerified } from './verified.js';
 import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 

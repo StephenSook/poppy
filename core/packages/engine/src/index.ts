@@ -26,6 +26,8 @@ export type { RecordedBallot, RoundState } from './ballots.js';
 export { closeSeat, createRoundState, recordSeatBallot, requestSeat } from './seats.js';
 export { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
 export type { ExclusionRecord, ExclusionRule, SeatExclusionInput } from './exclusion.js';
+export { advance, createReplacementSeat } from './release.js';
+export type { ReplacementResult } from './release.js';
 export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';
