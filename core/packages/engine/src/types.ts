@@ -29,6 +29,10 @@ export interface PrivateMapping {
   pairId: string;
   left: Arm;
   right: Arm;
+  /** Server-only. The caller's own id of the workflow this pair belongs to. Used to build a Ballot. */
+  workflowId: string;
+  /** Server-only. The caller's own id of the task this pair belongs to. Used to build a Ballot. */
+  taskId: string;
 }
 
 /** What the client sends. Nothing else is read from the client. */

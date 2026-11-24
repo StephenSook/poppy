@@ -65,7 +65,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - The workflow Arm is on the left in half of a seat's pairs (difference at most 1), and the same holds within each workflow.
   - _Requirements: 1.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-- [ ] 12. Build the Pair_View and the private mapping
+- [x] 12. Build the Pair_View and the private mapping
   - Implement `buildPairView(outputs, idSource)` returning `{ view, mapping }`. It draws `pairId`, `leftOutputId` and `rightOutputId` from the caller's `IdSource`, never from the Seeded_Generator, and the view has no field naming the Arm, creator, workflow id, workflow version, model, baseline or Side_Label.
   - The function takes no seed and no generator.
   - Check that ids are unique within a round, and reject an id that repeats.

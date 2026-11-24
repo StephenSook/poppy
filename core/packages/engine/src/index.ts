@@ -19,5 +19,7 @@ export { buildSchedule } from './schedule.js';
 export type { ScheduledBallot, SeatPlan, SeatSchedule } from './schedule.js';
 export { assignSides } from './sides.js';
 export type { SeatPairInput, SideAssignment, SidePlacement } from './sides.js';
+export { buildPairView, parsePairView, serializePairView } from './blinding.js';
+export type { BuiltPair, IdSource, PairOutputs } from './blinding.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
 export type { CountedRoundSeed, PracticeSeed } from './seeds.js';
