@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_RESAMPLE_COUNT, MAX_RESAMPLE_DRAWS } from './constants.js';
 import { parseRatingVerdict, serializeRatingVerdict } from './serialize.js';
 import { makeWinShare } from './winShare.js';
 import type { RatingVerdict, RatingWorkflowEntry } from './types.js';
@@ -182,8 +183,9 @@ describe('parseRatingVerdict refuses bytes the serializer cannot write', () => {
   it('not-sorted: ascending order is by UTF-16 code unit, not by locale', () => {
     const upper = { ...a, workflowId: 'B' };
     const lower = { ...b, workflowId: 'a' };
-    expect(parseRatingVerdict(withWorkflows([upper, lower])).ok).toBe(true);
-    expect(reasonOf(withWorkflows([lower, upper]))).toEqual({
+    const last = { ...c, workflowId: 'b' };
+    expect(parseRatingVerdict(withWorkflows([upper, lower, last])).ok).toBe(true);
+    expect(reasonOf(withWorkflows([lower, upper, last]))).toEqual({
       field: 'workflows[1].workflowId',
       reason: 'not-sorted',
     });
@@ -233,5 +235,133 @@ describe('parseRatingVerdict refuses bytes the serializer cannot write', () => {
     const bytes = serializeRatingVerdict(VERDICT);
     const r = parseRatingVerdict(bytes);
     expect(r.ok && serializeRatingVerdict(r.value)).toEqual(bytes);
+  });
+});
+
+describe('parseRatingVerdict refuses verdicts computeWith never produces', () => {
+  // The serializer writes any non-negative safe integers, so a changed verdict object gives the
+  // bytes of a verdict the engine could not have computed.
+  const withEntry0 = (patch: Partial<RatingWorkflowEntry>): Uint8Array =>
+    serializeRatingVerdict({
+      ...VERDICT,
+      workflows: [{ ...(VERDICT.workflows[0] as RatingWorkflowEntry), ...patch }, ...VERDICT.workflows.slice(1)],
+    });
+  const withTop = (patch: Partial<RatingVerdict>): Uint8Array =>
+    serializeRatingVerdict({ ...VERDICT, ...patch });
+  const refused = (bytes: Uint8Array, field: string, reason: string): void => {
+    expect(reasonOf(bytes)).toEqual({ field, reason });
+  };
+
+  /** One workflow, `tasks` tasks, one counted ballot per task, so the denominator is 2 x tasks. */
+  const single = (tasks: number, resampleCount: number): RatingVerdict => {
+    const s = makeWinShare(tasks, 2 * tasks);
+    return {
+      ...VERDICT,
+      plan: {
+        workflowsPerArena: 1,
+        tasksPerWorkflow: tasks,
+        countedBallotsPerTaskPerWorkflow: 1,
+        seats: tasks,
+        ballotsPerSeat: 1,
+        tasksPerWorkflowPerSeat: 1,
+      },
+      resampleCount,
+      workflows: [
+        {
+          workflowId: 'wf-a',
+          attemptNumber: 1,
+          lowerPercentileBp: 250,
+          upperPercentileBp: 9750,
+          point: s,
+          lower: s,
+          upper: s,
+          listed: false,
+        },
+      ],
+    };
+  };
+
+  it('attemptNumber other than 1 or 2', () => {
+    for (const n of [0, 3]) {
+      refused(withEntry0({ attemptNumber: n }), 'workflows[0].attemptNumber', 'not-1-or-2');
+    }
+  });
+
+  it('percentiles that differ from the gate for the attempt', () => {
+    refused(withEntry0({ lowerPercentileBp: 125 }), 'workflows[0].lowerPercentileBp', 'percentile-mismatch');
+    refused(withEntry0({ upperPercentileBp: 9875 }), 'workflows[0].upperPercentileBp', 'percentile-mismatch');
+    // Attempt 2 with the attempt 1 percentiles.
+    refused(withEntry0({ attemptNumber: 2 }), 'workflows[0].lowerPercentileBp', 'percentile-mismatch');
+  });
+
+  it('listed that differs from 2 x lower.numerator > lower.denominator', () => {
+    refused(withEntry0({ listed: false }), 'workflows[0].listed', 'listed-mismatch');
+    // Exactly half is not listed, so listed true is refused.
+    const half = { ...(VERDICT.workflows[1] as RatingWorkflowEntry), listed: true };
+    refused(
+      serializeRatingVerdict({ ...VERDICT, workflows: [VERDICT.workflows[0] as RatingWorkflowEntry, half, VERDICT.workflows[2] as RatingWorkflowEntry] }),
+      'workflows[1].listed',
+      'listed-mismatch',
+    );
+  });
+
+  it('lower bound above the upper bound', () => {
+    refused(
+      withEntry0({ lower: makeWinShare(5, 6), upper: makeWinShare(3, 6), listed: true }),
+      'workflows[0].lower',
+      'lower-above-upper',
+    );
+  });
+
+  it('a share denominator that is not 2 x counted ballots x tasks', () => {
+    for (const name of ['point', 'lower', 'upper'] as const) {
+      refused(
+        withEntry0({ [name]: makeWinShare(3, 12) }),
+        `workflows[0].${name}.denominator`,
+        'denominator-mismatch',
+      );
+    }
+  });
+
+  it('a plan that validatePlan refuses', () => {
+    refused(withTop({ plan: { ...VERDICT.plan, seats: 4 } }), 'plan', 'plan-refused');
+    refused(withTop({ plan: { ...VERDICT.plan, tasksPerWorkflowPerSeat: 0 } }), 'plan', 'plan-refused');
+  });
+
+  it('a resampleCount outside 1 to MAX_RESAMPLE_COUNT', () => {
+    refused(withTop({ resampleCount: 0 }), 'resampleCount', 'out-of-range');
+    refused(withTop({ resampleCount: MAX_RESAMPLE_COUNT + 1 }), 'resampleCount', 'out-of-range');
+    for (const n of [1, MAX_RESAMPLE_COUNT]) {
+      expect(parseRatingVerdict(withTop({ resampleCount: n })).ok).toBe(true);
+    }
+  });
+
+  it('resampleCount x tasksPerWorkflow above MAX_RESAMPLE_DRAWS', () => {
+    const atLimit = single(MAX_RESAMPLE_DRAWS / MAX_RESAMPLE_COUNT, MAX_RESAMPLE_COUNT);
+    expect(parseRatingVerdict(serializeRatingVerdict(atLimit)).ok).toBe(true);
+    const over = single(MAX_RESAMPLE_DRAWS / MAX_RESAMPLE_COUNT + 1, MAX_RESAMPLE_COUNT);
+    refused(serializeRatingVerdict(over), 'resampleCount', 'work-limit');
+  });
+
+  it('an empty workflows list', () => {
+    refused(withTop({ workflows: [] }), 'workflows', 'empty');
+  });
+
+  it('a number of entries other than workflowsPerArena', () => {
+    const [a, b] = VERDICT.workflows as [RatingWorkflowEntry, RatingWorkflowEntry];
+    refused(withTop({ workflows: [a, b] }), 'workflows', 'count-mismatch');
+    const d = { ...a, workflowId: 'wf-d' };
+    refused(withTop({ workflows: [...VERDICT.workflows, d] }), 'workflows', 'count-mismatch');
+  });
+
+  it('an empty workflowId, seed or seedCommitment', () => {
+    refused(withEntry0({ workflowId: '' }), 'workflows[0].workflowId', 'empty-string');
+    refused(withTop({ seed: '' }), 'seed', 'empty-string');
+    refused(withTop({ seedCommitment: '' }), 'seedCommitment', 'empty-string');
+  });
+
+  it('a format error is still reported before a rule error', () => {
+    const text = DESIGN_EXAMPLE.replace('"resampleCount":5', '"resampleCount":0');
+    refused(enc(`${text}\n`), 'bytes', 'trailing-bytes');
   });
 });

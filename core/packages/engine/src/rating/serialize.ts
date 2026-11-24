@@ -1,9 +1,14 @@
 import { engineError } from '../errors.js';
 import type { EngineError } from '../errors.js';
-import { PLAN_FIELDS } from '../plan.js';
+import { PLAN_FIELDS, validatePlan } from '../plan.js';
 import type { Result, RoundPlan } from '../types.js';
-import { computeRatingVerdict } from './compute.js';
-import { PERCENTILE_METHOD } from './constants.js';
+import { computeRatingVerdict, isListed } from './compute.js';
+import {
+  GATE_PERCENTILES_BP,
+  MAX_RESAMPLE_COUNT,
+  MAX_RESAMPLE_DRAWS,
+  PERCENTILE_METHOD,
+} from './constants.js';
 import type {
   BoundaryFlag,
   RatingInput,
@@ -289,7 +294,49 @@ function readVerdict(r: Reader): RatingVerdict {
   return Object.freeze(o) as unknown as RatingVerdict;
 }
 
-/** Reads serialized bytes back. Checks format and the writer's own rules; it never recomputes anything. */
+/**
+ * The rules computeWith keeps in every verdict it returns, checked on the parsed value. Each is a
+ * test of the writer's own output (a range, a count, a relation between two stored numbers). None
+ * reads a vote or draws a resample, so nothing is recomputed. The first failure is thrown.
+ */
+function checkWriterRules(v: RatingVerdict): void {
+  if (v.seed === '') fail('seed', 'empty-string');
+  if (v.seedCommitment === '') fail('seedCommitment', 'empty-string');
+
+  if (!validatePlan(v.plan).ok) fail('plan', 'plan-refused');
+  if (v.resampleCount < 1 || v.resampleCount > MAX_RESAMPLE_COUNT) {
+    fail('resampleCount', 'out-of-range');
+  }
+  if (v.resampleCount * v.plan.tasksPerWorkflow > MAX_RESAMPLE_DRAWS) {
+    fail('resampleCount', 'work-limit');
+  }
+
+  if (v.workflows.length === 0) fail('workflows', 'empty');
+  if (v.workflows.length !== v.plan.workflowsPerArena) fail('workflows', 'count-mismatch');
+
+  const denominator = 2 * v.plan.countedBallotsPerTaskPerWorkflow * v.plan.tasksPerWorkflow;
+  v.workflows.forEach((e, i) => {
+    const at = `workflows[${String(i)}]`;
+    if (e.workflowId === '') fail(`${at}.workflowId`, 'empty-string');
+    if (e.attemptNumber !== 1 && e.attemptNumber !== 2) fail(`${at}.attemptNumber`, 'not-1-or-2');
+    const gate = GATE_PERCENTILES_BP[e.attemptNumber];
+    if (e.lowerPercentileBp !== gate.lower) fail(`${at}.lowerPercentileBp`, 'percentile-mismatch');
+    if (e.upperPercentileBp !== gate.upper) fail(`${at}.upperPercentileBp`, 'percentile-mismatch');
+    for (const name of ['point', 'lower', 'upper'] as const) {
+      if (e[name].denominator !== denominator) fail(`${at}.${name}.denominator`, 'denominator-mismatch');
+    }
+    // Same denominator on both sides, so comparing numerators is comparing the fractions.
+    if (e.lower.numerator * e.upper.denominator > e.upper.numerator * e.lower.denominator) {
+      fail(`${at}.lower`, 'lower-above-upper');
+    }
+    if (e.listed !== isListed(e.lower)) fail(`${at}.listed`, 'listed-mismatch');
+  });
+}
+
+/**
+ * Reads serialized bytes back. Checks the format, then the rules the writer keeps in every
+ * verdict it writes. It never recomputes anything.
+ */
 export function parseRatingVerdict(bytes: Uint8Array): Result<RatingVerdict, EngineError> {
   const error = (field: string, reason: string): Result<RatingVerdict, EngineError> => ({
     ok: false,
@@ -309,6 +356,7 @@ export function parseRatingVerdict(bytes: Uint8Array): Result<RatingVerdict, Eng
   try {
     const verdict = readVerdict(reader);
     if (reader.pos !== text.length) return error('bytes', 'trailing-bytes');
+    checkWriterRules(verdict);
     return { ok: true, value: verdict };
   } catch (e) {
     if (e instanceof ParseFailure) return error(e.field, e.reason);

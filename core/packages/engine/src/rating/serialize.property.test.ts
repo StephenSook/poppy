@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { PLAN_FIELDS } from '../plan.js';
-import { computeRatingVerdict } from './compute.js';
+import { isListed, computeRatingVerdict, makeWinShare } from './compute.js';
+import { GATE_PERCENTILES_BP } from './constants.js';
 import { parseRatingVerdict, serializeRatingVerdict } from './serialize.js';
-import { boundaryFlag } from './winShare.js';
-import type { RatingInput, RatingResult, RatingVerdict } from './types.js';
+import type {
+  RatingInput,
+  RatingResult,
+  RatingVerdict,
+  RatingWorkflowEntry,
+  WinShare,
+} from './types.js';
 
 // All fixtures here are synthetic. They are not real votes, runs, seeds or ids.
 // The hash is a toy function, not SHA-256.
@@ -42,57 +47,82 @@ const textArb = fc
   })
   .map((cs) => cs.join(''));
 
-const intArb = fc.oneof(
-  fc.nat(1000),
-  fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }),
-);
-
-// A share the serializer can write: a non-zero denominator, a numerator not above it, and the
-// flag the two integers give.
-const shareArb = fc
-  .tuple(fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }), fc.double({ min: 0, max: 1, noNaN: true }))
-  .chain(([denominator, f]) =>
-    fc.oneof(
-      fc.constant(0),
-      fc.constant(denominator),
-      fc.constant(Math.min(denominator, Math.floor(f * denominator))),
-    ).map((numerator) => ({ numerator, denominator })),
-  )
-  .map(({ numerator, denominator }) => ({ numerator, denominator, flag: boundaryFlag(numerator, denominator) }));
-
-const entryArb = fc.record(
-  {
-    workflowId: textArb,
-    attemptNumber: intArb,
-    lowerPercentileBp: intArb,
-    upperPercentileBp: intArb,
-    point: shareArb,
-    lower: shareArb,
-    upper: shareArb,
-    listed: fc.boolean(),
-  },
-  { noNullPrototype: true },
-);
+// A verdict the writer can produce. It keeps every rule computeWith keeps: a valid plan, a
+// resampleCount in range, non-empty seed, commitment and ids, one entry per planned workflow in
+// ascending code-unit order, gate percentiles that match the attempt, the one denominator
+// 2 x b x T on every share, lower at or below upper, a flag from the integers, and listed from the
+// lower bound. Numbers stay small because the plan rules bound them; the serializer's own range
+// check is covered by serialize.test.ts.
+const idArb = fc
+  .array(fc.constantFrom('a', 'Z', '7', ' ', '"', '\\', '\n', '\t', '\u00e9', '?', '{', ':'), {
+    minLength: 1,
+    maxLength: 12,
+  })
+  .map((cs) => cs.join(''));
 
 const verdictArb: fc.Arbitrary<RatingVerdict> = fc
   .record({
-    version: fc.constant(1 as const),
-    percentileMethod: fc.constant('hyndman-fan-1' as const),
-    plan: fc.tuple(...PLAN_FIELDS.map(() => intArb)).map((vals) => {
-      const plan: Record<string, number> = {};
-      PLAN_FIELDS.forEach((f, i) => {
-        plan[f] = vals[i] as number;
+    w: fc.integer({ min: 1, max: 4 }),
+    tpp: fc.integer({ min: 1, max: 3 }),
+    k: fc.integer({ min: 1, max: 3 }),
+    b: fc.integer({ min: 1, max: 4 }),
+  })
+  .chain((p) => {
+    const t = p.w * p.tpp * p.k;
+    const d = 2 * p.b * t;
+    const shareOf = (numerator: number): WinShare => makeWinShare(numerator, d);
+    const entryFor = (workflowId: string): fc.Arbitrary<RatingWorkflowEntry> =>
+      fc
+        .record({
+          attempt: fc.constantFrom(1 as const, 2 as const),
+          point: fc.integer({ min: 0, max: d }),
+          bounds: fc.tuple(fc.integer({ min: 0, max: d }), fc.integer({ min: 0, max: d })),
+        })
+        .map(({ attempt, point, bounds }) => {
+          const lo = Math.min(...bounds);
+          const hi = Math.max(...bounds);
+          const gate = GATE_PERCENTILES_BP[attempt];
+          const lower = shareOf(lo);
+          return {
+            workflowId,
+            attemptNumber: attempt,
+            lowerPercentileBp: gate.lower,
+            upperPercentileBp: gate.upper,
+            point: shareOf(point),
+            lower,
+            upper: shareOf(hi),
+            listed: isListed(lower),
+          };
+        });
+    return fc
+      .record({
+        ids: fc.uniqueArray(idArb, { minLength: p.w, maxLength: p.w }),
+        resampleCount: fc.integer({ min: 1, max: 1000 }),
+        seed: idArb,
+        seedCommitment: idArb,
+      })
+      .chain(({ ids, resampleCount, seed, seedCommitment }) => {
+        const sorted = [...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+        return fc.tuple(...sorted.map(entryFor)).map(
+          (workflows): RatingVerdict => ({
+            version: 1,
+            percentileMethod: 'hyndman-fan-1',
+            plan: {
+              workflowsPerArena: p.w,
+              tasksPerWorkflow: t,
+              countedBallotsPerTaskPerWorkflow: p.b,
+              seats: p.w * p.k * p.b,
+              ballotsPerSeat: p.w * p.tpp,
+              tasksPerWorkflowPerSeat: p.tpp,
+            },
+            resampleCount,
+            seed,
+            seedCommitment,
+            workflows,
+          }),
+        );
       });
-      return plan;
-    }),
-    resampleCount: intArb,
-    seed: textArb,
-    seedCommitment: textArb,
-    workflows: fc
-      .uniqueArray(entryArb, { minLength: 1, maxLength: 4, selector: (e) => e.workflowId })
-      .map((list) => [...list].sort((a, b) => (a.workflowId < b.workflowId ? -1 : 1))),
-  }, { noNullPrototype: true })
-  .map((v) => v as unknown as RatingVerdict);
+  });
 
 // A verdict computed by the engine from a small valid synthetic input.
 const computedVerdictArb: fc.Arbitrary<RatingVerdict> = fc
