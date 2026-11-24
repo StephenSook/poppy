@@ -278,6 +278,34 @@ function walk(value: unknown, ctx: Walk, ancestors: Set<object>): unknown {
   return result;
 }
 
+/**
+ * True if any string or key in the walked result still holds a body, under the same
+ * normalization as the redaction. The result is JSON-shaped and has no cycle.
+ */
+function holdsBody(value: unknown, bodies: readonly string[]): boolean {
+  const found = (text: string): boolean => {
+    const norm = normalize(text).norm;
+    return bodies.some((b) => norm.includes(b));
+  };
+  if (typeof value === 'string') return found(value);
+  if (typeof value !== 'object' || value === null) return false;
+  if (Array.isArray(value)) return value.some((v) => holdsBody(v, bodies));
+  for (const [key, v] of Object.entries(value)) {
+    if (found(key) || holdsBody(v, bodies)) return true;
+  }
+  return false;
+}
+
+function redactionIncomplete(): { ok: false; error: EngineError } {
+  // Never a body, a commitment or an id.
+  return {
+    ok: false,
+    error: engineError('HeldOutError', 'The redacted output did not pass the final check.', {
+      reason: 'redaction-incomplete',
+    }),
+  };
+}
+
 function sealedBodiesError(reason: 'sealed-bodies-missing' | 'sealed-bodies-mismatch'): {
   ok: false;
   error: EngineError;
@@ -320,7 +348,11 @@ function sealedBodiesError(reason: 'sealed-bodies-missing' | 'sealed-bodies-mism
  * 'sealed-bodies-missing' }`. Sealed bodies that are given but do not cover the commitments (a
  * body that hashes to no commitment, only some commitments covered, a hash that throws or
  * returns a non-string, or a set with no valid commitments) give `{ reason:
- * 'sealed-bodies-mismatch' }`. The details never hold a body, a commitment or an id.
+ * 'sealed-bodies-mismatch' }`. After the walk, every string and every key of the result is
+ * searched again for every body, with the same matching. Text the redaction adds, such as
+ * `REDACTED_TEXT` or a `#n` suffix on a renamed key, can rebuild a body, so if any body is still
+ * found the result is a HeldOutError with details `{ reason: 'redaction-incomplete' }` and no
+ * output, never a partly redacted one. The details never hold a body, a commitment or an id.
  */
 export function redactForCreator(
   taskSet: TaskSet | readonly TaskSet[],
@@ -357,8 +389,13 @@ export function redactForCreator(
     }
   }
   bodies.delete('');
-  const v = walk(output, { bodies: [...bodies], heldTaskIds }, new Set<object>());
-  return { ok: true, value: v === undefined ? null : v };
+  const list = [...bodies];
+  const v = walk(output, { bodies: list, heldTaskIds }, new Set<object>());
+  const value = v === undefined ? null : v;
+  // The redaction adds text (REDACTED_TEXT, a `#n` key suffix) that can rebuild a body, so the
+  // whole result is checked again and a result that still holds a body is never returned.
+  if (holdsBody(value, list)) return redactionIncomplete();
+  return { ok: true, value };
 }
 
 function heldOut(reason: string): { ok: false; error: EngineError } {

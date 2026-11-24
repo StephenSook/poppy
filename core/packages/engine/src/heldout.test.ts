@@ -215,6 +215,41 @@ describe('redactForCreator', () => {
       const { sealedBodies: _omit, ...retired } = makeSet('set-1', 'valid');
       expect(redactForCreator(retired, quoting, hash).ok).toBe(true);
     });
+
+    describe('checks the redacted result again', () => {
+      // A body that the redaction text itself holds.
+      const REBUILT = 'held-out task body removed';
+      const rebuilding: TaskSet = {
+        id: 'set-rebuild',
+        commitments: [{ taskId: 'task-rebuild', commitment: hash(REBUILT) }],
+        sealedBodies: [REBUILT],
+      };
+
+      it('errors with redaction-incomplete when the redaction text rebuilds a body', () => {
+        expect(REDACTED_TEXT).toContain(REBUILT);
+        const r = redactForCreator(rebuilding, REBUILT, hash);
+        expectError(r, 'redaction-incomplete');
+        expect('value' in r).toBe(false);
+      });
+
+      it('holds no body, commitment or id in the redaction-incomplete error', () => {
+        const r = redactForCreator(rebuilding, { out: `see ${REBUILT}` }, hash);
+        expect(r.ok).toBe(false);
+        if (r.ok) return;
+        expect(r.error.details).toEqual({ reason: 'redaction-incomplete' });
+        const text = JSON.stringify(r.error);
+        for (const secret of [REBUILT, hash(REBUILT), 'task-rebuild', 'set-rebuild']) {
+          expect(text).not.toContain(secret);
+        }
+      });
+
+      it('still returns a normal redaction', () => {
+        const r = redactForCreator(base, { text: `quoted: ${BODY_A} end`, [BODY_B]: 1 }, hash);
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        expect(r.value).toEqual({ text: `quoted: ${REDACTED_TEXT} end`, [REDACTED_TEXT]: 1 });
+      });
+    });
   });
 });
 
