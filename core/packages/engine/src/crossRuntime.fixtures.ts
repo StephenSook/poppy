@@ -66,6 +66,43 @@ function summarize(output: unknown): string {
   });
 }
 
+/**
+ * SYNTHETIC rating fixtures. Every result, id and seed below is made up for this check. They are
+ * not votes and not data from any real round. The seed commitment uses the toy `hash` above, not
+ * SHA-256.
+ */
+const RATING_FIXTURES: { name: string; seed: string; resampleCount?: number; attempts: [number, number]; results: engine.RatingResult[] }[] = [
+  // Mixed results, two seeds, default resample count (1,000).
+  { name: 'synthetic-mixed-a', seed: 'rating-seed-a', attempts: [1, 1], results: ['workflow', 'baseline', 'tie', 'workflow', 'workflow', 'workflow', 'tie', 'workflow'] },
+  { name: 'synthetic-mixed-b', seed: 'rating-seed-b', resampleCount: 250, attempts: [1, 2], results: ['baseline', 'workflow', 'tie', 'baseline', 'workflow', 'tie', 'workflow', 'baseline'] },
+  // Boundary cases: one workflow wins everything, the other loses everything.
+  { name: 'synthetic-boundary', seed: 'rating-seed-c', resampleCount: 100, attempts: [2, 1], results: ['workflow', 'workflow', 'workflow', 'workflow', 'baseline', 'baseline', 'baseline', 'baseline'] },
+];
+
+export function ratingOutputs(): { name: string; bytes: string }[] {
+  return RATING_FIXTURES.map((f) => {
+    // Records are workflows x tasks x 1 counted ballot, in workflow-major order.
+    const records: engine.RatingRecord[] = WF.flatMap((workflowId, w) =>
+      TK.map((taskId, t) => ({ workflowId, taskId, result: f.results[w * TK.length + t] as engine.RatingResult })),
+    );
+    const attempts: engine.AttemptEntry[] = WF.map((workflowId, w) => ({ workflowId, attemptNumber: f.attempts[w] as number }));
+    const input: engine.RatingInput = {
+      plan: PLAN,
+      workflowIds: WF,
+      taskIds: TK,
+      records,
+      attempts,
+      ...(f.resampleCount === undefined ? {} : { resampleCount: f.resampleCount }),
+      seed: f.seed,
+      seedCommitment: hash(f.seed),
+      hash,
+    };
+    const result = engine.recomputeRatingVerdict(input);
+    if (!result.ok) throw new Error(`fixture setup failed: ${f.name} ${result.error.code}`);
+    return { name: f.name, bytes: Array.from(result.value, (b) => b.toString(16).padStart(2, '0')).join('') };
+  });
+}
+
 export function runFixtures(): string {
   const out: Record<string, unknown> = {};
 
@@ -177,6 +214,8 @@ export function runFixtures(): string {
   out.practicePair = engine.buildPracticePair(request, retired, ok(engine.createGenerator(SEED)), idSource('pp'), hash);
   out.retired = [engine.isRetired(retired, hash), engine.isRetired(sealed, hash)];
   out.redacted = engine.redactForCreator(sealed, { note: 'see body zero here', n: 3 }, hash);
+
+  out.rating = ratingOutputs();
 
   return summarize(out);
 }
