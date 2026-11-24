@@ -102,7 +102,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for each rule.
   - _Requirements: 5.1, 5.2, 5.3, 5.5, 6.1, 6.7_
 
-- [ ] 16. Translate a Choice to an Arm result
+- [x] 16. Translate a Choice to an Arm result
   - Implement the translation inside the private mapping only, run after the ballot is recorded.
   - _Requirements: 5.6_
 

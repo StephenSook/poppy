@@ -452,6 +452,18 @@
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795498222264
       }
+    ],
+    "16. Translate a Choice to an Arm result": [
+      {
+        "executionId": "4a9fe403-0078-48e7-9835-002ee5d3241e",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498294136
+      },
+      {
+        "executionId": "4a9fe403-0078-48e7-9835-002ee5d3241e",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498391594
+      }
     ]
   }
 }
