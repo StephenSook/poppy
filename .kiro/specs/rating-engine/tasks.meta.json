@@ -19,6 +19,10 @@
     "17. Write the property test for Property 6: Serialization round-trips and the parser refuses every malformed variant it names": {
       "status": "passed",
       "lastRunTimestamp": 1795552873818
+    },
+    "19. Write the property test for Property 7: Order invariance": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553242359
     }
   },
   "executionHistory": {
@@ -246,6 +250,18 @@
         "executionId": "93bebbe0-ad86-45d6-aacb-a2155d67a896",
         "chatSessionId": "sess_2c89575e-1d4f-4f8e-bf40-5daf3c0a0313",
         "timestamp": 1795553095501
+      }
+    ],
+    "19. Write the property test for Property 7: Order invariance": [
+      {
+        "executionId": "ce1bb5d0-6d2f-48b1-ba55-9b9361f581ae",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553195694
+      },
+      {
+        "executionId": "ce1bb5d0-6d2f-48b1-ba55-9b9361f581ae",
+        "chatSessionId": "sess_412f0907-4e63-4829-8685-c0e2144d9ce1",
+        "timestamp": 1795553284199
       }
     ]
   }

@@ -131,7 +131,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add unit tests: a valid input returns the bytes of the design.md example, an invalid input returns the validation error, and the barrel's export list matches the design.md list exactly.
   - _Requirements: 7.3, 9.1, 9.2_
 
-- [ ] 19. Write the property test for Property 7: Order invariance
+- [x] 19. Write the property test for Property 7: Order invariance
   - For any valid input and any independent permutation of the records, the workflow ids, the task ids or the attempt entries, assert `recomputeRatingVerdict` returns byte-identical output, comparing every field.
   - Tag: `Feature: rating-engine, Property 7`, `numRuns` of at least 100.
   - _Requirements: 8.1_
