@@ -23,7 +23,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add unit tests for the constant values, the percentile basis points (250 and 9750, 125 and 9875) and the frozen shape.
   - _Requirements: 1.1, 1.9, 5.2, 5.3, 5.7, 6.1_
 
-- [ ] 4. Validate the input, plan, ids, attempts, resample count, seed, commitment and hash type
+- [x] 4. Validate the input, plan, ids, attempts, resample count, seed, commitment and hash type
   - Add `src/rating/validate.ts` with `validateRatingInput`, covering the checks of Requirement 1 in order up to the hash-is-a-function check: input not an object, plan not an object or a missing field (checked before `validatePlan`, no default filled), `validatePlan` with its `PlanError` returned unchanged, `workflowIds`, `taskIds`, `attemptNumber`, `resampleCount` (absent gives 1,000), `seed`, `seedCommitment`, and `hash` `not-a-function`.
   - Read every field as an own data property with no getter call, and never mutate the input.
   - Put only `field` and `reason` in every error. Use the reason codes of the design.md table.
