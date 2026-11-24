@@ -48,7 +48,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add synthetic unit tests for a mixed workflow, all `workflow` (flag `upper`), all `baseline` (flag `lower`), all `tie` (3/6, flag `none`), and every decisive record `workflow` with one `tie` (flag `none`).
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11, 3.12_
 
-- [ ] 8. Write the property test for Property 3: Exact win share and boundary flag
+- [x] 8. Write the property test for Property 3: Exact win share and boundary flag
   - For any valid input and any workflow, assert the point numerator equals a direct recount of Half_Win_Points over that workflow's records, the denominator equals 2 x its record count, the fraction lies in [0, 1], and the flag is `upper` iff every record is `workflow`, `lower` iff every record is `baseline`, else `none`.
   - Tag: `Feature: rating-engine, Property 3`, `numRuns` of at least 100.
   - _Requirements: 3.2, 3.3, 3.4, 3.7, 3.8, 3.9, 3.12_
