@@ -173,7 +173,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 6.1, 6.2**
   - Suggested subject: `test(contract): property test for strict request schemas`.
 
-- [ ] 18. Write the property test for Property 8: no tally in voter responses (schema level)
+- [x] 18. Write the property test for Property 8: no tally in voter responses (schema level)
   - File: `core/packages/contract/test/no-tally.property.test.ts`.
   - Schema-level part only: the `seat-done` branch of `NextPairResponse`, `BallotRecordedResponse`, `SeatResponse` and `SeatProgressResponse` hold none of `left`, `right`, `tie`, `workflowWins`, `baselineWins`, `total`, `perWorkflow`, `perTask`, and `BallotRecordedResponse` has no member that could depend on `choice` (its only members are `requestId` and `recorded: true`, and it has no `reveal`).
   - The live-body part (the same body for `left`, `right` and `tie` over generated round states) belongs to the `services/api` spec, because it needs handlers.
