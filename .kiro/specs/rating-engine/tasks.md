@@ -75,7 +75,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add known-answer tests: all won (listed, flags `upper`, for two different seeds), all lost (not listed, flags `lower`), all ties (point 3/6, flag `none`, not listed), and the hand-worked scripted-generator case, expecting lower 1/6 flag `none`, upper 6/6 flag `upper`, point 3/6 and not listed. Label every fixture synthetic.
   - _Requirements: 3.1, 3.12, 4.5, 4.9, 4.10, 4.11, 5.4, 5.6, 6.1, 6.3, 6.4, 7.1, 7.3, 7.4, 7.5_
 
-- [ ] 12. Write the property test for Property 1: Ordered validation and side-effect-free failure
+- [x] 12. Write the property test for Property 1: Ordered validation and side-effect-free failure
   - For all Rating_Inputs, and for all ways of breaking the input at exactly one position in the Requirement 1.21 check order (input not-an-object, plan not-an-object or missing-field, `validatePlan`, then criteria 1.6, 1.7, 1.8, 1.10, 1.11, 1.12, 1.13, then Requirement 2, then 1.14, 1.15, 1.16, 1.17, 1.18, 1.19, records checked in input order within 1.15 to 1.18), assert the Rating_Engine returns exactly the error of that one check and no later check's error, even if the input also violates a later check.
   - Assert the generator-factory argument of `computeWith` is never called on any failing input. Pass a counting factory and assert zero calls.
   - Assert the returned error's details hold only `field` and `reason`, with no id, seed, commitment, hash output, result or count, and that the input is unchanged.
