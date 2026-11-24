@@ -55,7 +55,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 3: Exact win share and boundary flag**
   - **Validates: Requirements 3.2, 3.3, 3.4, 3.7, 3.8, 3.9, 3.12**
 
-- [ ] 9. Add the draw map and the resampling
+- [x] 9. Add the draw map and the resampling
   - Add `src/rating/draw.ts` with `drawTaskIndex` (rejection sampling on `nextUint32()` with `limit = 2^32 - (2^32 mod T)`, `index = u mod T`, never `nextInt`) and `drawMultiplicities` (resamples in ascending index, slots in ascending order, one `Int32Array` of multiplicities).
   - Extend `compute.ts` to turn multiplicities into one `Int32Array` of resample numerators per workflow over the fixed denominator `2 x b x T`, each sorted ascending numerically.
   - Build the generator through `random.ts` only. Export none of these internals from either entry point.
