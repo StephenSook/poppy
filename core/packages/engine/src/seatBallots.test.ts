@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, recordSeatBallot, requestSeat, restoreRoundState } from './index.js';
+import { DEFAULT_ROUND_PLAN, buildSchedule, createGenerator, createRoundState, emptyRoundState, recordSeatBallot, requestSeat, restoreRoundState } from './index.js';
 import type { Ballot, EngineError, RoundPlan, RoundState, SeatScheduleEntry, SeatState } from './index.js';
 
 function deepFreeze<T>(value: T): T {
@@ -25,8 +25,10 @@ function seat(id: string, over: Partial<SeatState> = {}): SeatState {
 }
 
 function stateWith(...seats: SeatState[]): RoundState {
-  // Transitions accept only frozen states, like those the engine returns.
-  return deepFreeze({ ballots: [], seats: seats.map((s) => ({ ...s, ballots: s.ballots.map((e) => ({ ...e })) })) });
+  // Transitions accept only engine-built or restored states.
+  const r = restoreRoundState({ ballots: [], seats });
+  if (!r.ok) throw new Error('setup failed');
+  return r.value;
 }
 
 function ballot(token: string, over: Partial<Ballot> = {}): Ballot {
@@ -472,5 +474,138 @@ describe('restoreRoundState', () => {
     if (r.ok) return;
     expect(r.error.code).toBe('ValidationError');
     expect(r.error.details).toEqual({ field, reason });
+  });
+
+  it('rejects two seats with the same seatId, so a valid ballot cannot later read as off schedule', () => {
+    const r = restoreRoundState({ ballots: [], seats: [seat('s'), seat('s')] });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field: 'seats.seatId', reason: 'duplicate-seat-id' });
+    expect(restoreRoundState({ ballots: [], seats: [seat('s'), seat('t')] }).ok).toBe(true);
+  });
+
+  it.each([
+    ['a hole in ballots', { ballots: Array(1), seats: [] }, 'ballots'],
+    ['a hole in seats', { ballots: [], seats: Object.assign(new Array<SeatState>(3), { 0: seat('seat-0'), 2: seat('seat-2') }) }, 'seats'],
+    ['a hole in scheduled entries', { ballots: [], seats: [{ ...seat('seat-0'), ballots: Object.assign(new Array<SeatScheduleEntry>(2), { 1: HAND_SCHEDULE[1] }) }] }, 'seats.ballots'],
+  ])('rejects %s as a missing array slot', (_name, value, field) => {
+    const r = restoreRoundState(value);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error.code).toBe('ValidationError');
+    expect(r.error.details).toEqual({ field, reason: 'missing-array-slot' });
+  });
+
+  it('returns fresh dense arrays, so a later write works', () => {
+    const r = restoreRoundState({ ballots: [], seats: [seat('seat-0')] });
+    if (!r.ok) throw new Error('restore failed');
+    expect(Object.keys(r.value.seats)).toEqual(['0']);
+    const written = recordSeatBallot(r.value, ballot('1'), 2);
+    expect(written.ok).toBe(true);
+  });
+
+  it('rejects an accessor property and copies plain data values only', () => {
+    let reads = 0;
+    const tricky = { ...seat('seat-0') } as Record<string, unknown>;
+    Object.defineProperty(tricky, 'status', {
+      enumerable: true,
+      get: () => {
+        reads++;
+        return 'open';
+      },
+    });
+    const r = restoreRoundState({ ballots: [], seats: [tricky] });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.details).toEqual({ field: 'seats.status', reason: 'accessor-property' });
+    expect(reads).toBe(0);
+  });
+});
+
+describe('trusted states', () => {
+  function notTrusted(state: RoundState): void {
+    const seated = requestSeat(state, 'p9', 2);
+    expect(seated.ok).toBe(false);
+    if (!seated.ok) expect(seated.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
+    const written = recordSeatBallot(state, ballot('tok-x', { seatId: 'seat-0' }), 2);
+    expect(written.ok).toBe(false);
+    if (!written.ok) expect(written.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
+  }
+
+  it('refuses a frozen state whose recorded vote is a getter, so the vote cannot change', () => {
+    const s0 = scheduled();
+    const e = entriesOf(s0, 'seat-0')[0] as SeatScheduleEntry;
+    const s1 = ok(s0, ballot('tok-1', { seatId: 'seat-0', workflowId: e.workflowId, taskId: e.taskId }));
+    const stored = s1.ballots[0];
+    if (stored === undefined) throw new Error('setup failed');
+    let flips = 0;
+    const fake = { ...stored.ballot } as Record<string, unknown>;
+    Object.defineProperty(fake, 'choice', { enumerable: true, get: () => (flips++ === 0 ? 'left' : 'right') });
+    const forged = Object.freeze({
+      ballots: Object.freeze([Object.freeze({ ballot: Object.freeze(fake), recordedAt: stored.recordedAt })]),
+      seats: s1.seats,
+    }) as unknown as RoundState;
+    expect(Object.isFrozen(forged.ballots[0]?.ballot)).toBe(true);
+    notTrusted(forged);
+    const restored = restoreRoundState(forged);
+    expect(restored.ok).toBe(false);
+    if (!restored.ok) expect(restored.error.details).toEqual({ field: 'ballots.ballot.choice', reason: 'accessor-property' });
+  });
+
+  it('refuses a deeply frozen copy of an engine state', () => {
+    notTrusted(deepFreeze(structuredClone(scheduled())));
+  });
+
+  it('accepts emptyRoundState', () => {
+    const r = requestSeat(emptyRoundState(), 'p0', 1);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.details).toEqual({ field: 'seat', reason: 'no-seat-available' });
+    expect(recordSeatBallot(emptyRoundState(), ballot('j', { evidenceClass: 'judge' }), 1).ok).toBe(true);
+  });
+});
+
+describe('createRoundState reads its inputs once', () => {
+  function freshSchedule() {
+    const g = createGenerator('seat-ballots-seed');
+    if (!g.ok) throw new Error('setup failed');
+    const r = buildSchedule(PLAN, g.value);
+    if (!r.ok) throw new Error('setup failed');
+    return r.value;
+  }
+
+  it('builds the state from the schedule values it checked', () => {
+    const s = freshSchedule();
+    const first = s.seats[0]?.ballots[0];
+    if (first === undefined) throw new Error('setup failed');
+    let reads = 0;
+    const entry = { workflowIndex: first.workflowIndex } as { workflowIndex: number; taskIndex: number };
+    Object.defineProperty(entry, 'taskIndex', {
+      enumerable: true,
+      get: () => (reads++ === 0 ? first.taskIndex : PLAN.tasksPerWorkflow),
+    });
+    const seats = s.seats.map((p, i) => (i === 0 ? { ...p, ballots: [entry, ...p.ballots.slice(1)] } : p));
+    const r = createRoundState(PLAN, { seats }, WORKFLOW_IDS, TASK_IDS);
+    expect(reads).toBe(1);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const built = r.value.seats[0]?.ballots[0];
+    expect(built).toEqual({
+      workflowIndex: first.workflowIndex,
+      taskIndex: first.taskIndex,
+      workflowId: WORKFLOW_IDS[first.workflowIndex],
+      taskId: TASK_IDS[first.taskIndex],
+    });
+  });
+
+  it('builds the state from the id values it checked', () => {
+    let reads = 0;
+    const ids = [...WORKFLOW_IDS];
+    Object.defineProperty(ids, 0, { enumerable: true, get: () => (reads++ === 0 ? 'wf-0' : '') });
+    const r = createRoundState(PLAN, freshSchedule(), ids, TASK_IDS);
+    expect(reads).toBe(1);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const used = new Set(r.value.seats.flatMap((s) => s.ballots.map((e) => e.workflowId)));
+    expect(used).toEqual(new Set(WORKFLOW_IDS));
   });
 });

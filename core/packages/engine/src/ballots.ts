@@ -1,5 +1,6 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
+import { isVerified, markVerified } from './restore.js';
 import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
@@ -23,9 +24,12 @@ export interface RoundState {
   readonly seats: readonly SeatState[];
 }
 
-/** A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. */
+/**
+ * A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. The
+ * result is an engine-built state, so transitions accept it.
+ */
 export function emptyRoundState(): RoundState {
-  return Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]) });
+  return markVerified(Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]) }));
 }
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
@@ -131,8 +135,9 @@ export function recordBallot(
   }
 
   const stored: RecordedBallot = Object.freeze({ ballot: copy, recordedAt: now });
-  return {
-    ok: true,
-    value: Object.freeze({ ...state, ballots: Object.freeze([...state.ballots, stored]) }),
-  };
+  const next: RoundState = Object.freeze({ ...state, ballots: Object.freeze([...state.ballots, stored]) });
+  // A state built from a trusted state and a frozen plain copy is trusted too. A state built
+  // from any other input is not, so this internal writer cannot launder an untrusted state.
+  if (isVerified(state)) markVerified(next);
+  return { ok: true, value: next };
 }

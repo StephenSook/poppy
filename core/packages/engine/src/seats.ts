@@ -45,20 +45,76 @@ function isIndex(n: unknown): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 }
 
-function checkIds(ids: unknown, length: number, field: 'workflowIds' | 'taskIds'): EngineError | null {
+/** One entry of the plain schedule snapshot. Values are as read, before any check. */
+interface EntrySnapshot {
+  readonly workflowIndex: unknown;
+  readonly taskIndex: unknown;
+}
+
+/** One seat of the snapshot. `ballots` is null when the caller's value was not an array. */
+interface SeatPlanSnapshot {
+  readonly seatIndex: unknown;
+  readonly ballots: readonly EntrySnapshot[] | null;
+}
+
+interface ScheduleSnapshot {
+  readonly seats: readonly SeatPlanSnapshot[];
+}
+
+/** Copies an array slot by slot. Each slot and the length are read exactly once. */
+function copySlots<T>(items: readonly unknown[], copy: (item: unknown) => T): T[] {
+  const length = items.length;
+  const out: T[] = [];
+  for (let i = 0; i < length; i++) out.push(copy(items[i]));
+  return out;
+}
+
+function field(value: unknown, key: string): unknown {
+  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
+}
+
+/**
+ * Reads the caller's schedule once into plain data. Every later check and the built state use
+ * only this snapshot. Returns null when the schedule or its seats is not an array.
+ */
+function snapshotSchedule(schedule: unknown): ScheduleSnapshot | null {
+  const seats = field(schedule, 'seats');
+  if (!Array.isArray(seats)) return null;
+  return {
+    seats: copySlots(seats, (plan) => {
+      const seatIndex = field(plan, 'seatIndex');
+      const ballots = field(plan, 'ballots');
+      return {
+        seatIndex,
+        ballots: Array.isArray(ballots)
+          ? copySlots(ballots, (b) => {
+              const workflowIndex = field(b, 'workflowIndex');
+              const taskIndex = field(b, 'taskIndex');
+              return { workflowIndex, taskIndex };
+            })
+          : null,
+      };
+    }),
+  };
+}
+
+/** Reads an id list once into a plain array, or returns null when it is not an array. */
+function snapshotIds(ids: unknown): unknown[] | null {
+  return Array.isArray(ids) ? copySlots(ids, (id) => id) : null;
+}
+
+function checkIds(ids: readonly unknown[] | null, length: number, field: 'workflowIds' | 'taskIds'): EngineError | null {
   const fail = (reason: string): EngineError =>
     engineError('ValidationError', `${field} is not valid.`, { field, reason });
-  if (!Array.isArray(ids) || ids.length !== length) return fail('wrong-length');
+  if (ids === null || ids.length !== length) return fail('wrong-length');
   if (!ids.every((id) => typeof id === 'string' && id.length > 0)) return fail('not-a-non-empty-string');
   if (new Set(ids).size !== ids.length) return fail('duplicate-id');
   return null;
 }
 
-/** Checks the schedule against the plan. Returns the reason of the first mismatch, or null. */
-function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
-  if (typeof schedule !== 'object' || schedule === null || !Array.isArray(schedule.seats)) {
-    return 'not-a-schedule';
-  }
+/** Checks the schedule snapshot against the plan. Returns the reason of the first mismatch, or null. */
+function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string | null {
+  if (schedule === null) return 'not-a-schedule';
   if (schedule.seats.length !== p.seats) return 'seat-count-mismatch';
   const seen = new Set<number>();
   for (const plan of schedule.seats) {
@@ -69,7 +125,7 @@ function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
   let total = 0;
   const perPair = new Array<number>(p.workflowsPerArena * p.tasksPerWorkflow).fill(0);
   for (const plan of schedule.seats) {
-    if (!Array.isArray(plan.ballots)) return 'not-a-schedule';
+    if (plan.ballots === null) return 'not-a-schedule';
     const perWorkflow = new Array<number>(p.workflowsPerArena).fill(0);
     const tasksInSeat = new Set<number>();
     let repeated = false;
@@ -129,6 +185,12 @@ function checkSchedule(schedule: SeatSchedule, p: RoundPlan): string | null {
  * its entries as `{ workflowId, taskId }` pairs resolved from the lists, in schedule order, and
  * also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable. A bad list is
  * a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }` and never an id.
+ *
+ * The schedule and both id lists are read once, at entry, into one plain snapshot: each array
+ * slot and each `seatIndex`, `ballots`, `workflowIndex` and `taskIndex` field is read exactly
+ * once. Every check above runs on that snapshot, and the state is built from the same snapshot,
+ * so a getter that returns a different value on a later read cannot pass the checks with one
+ * value and build the state with another.
  */
 export function createRoundState(
   plan: RoundPlan,
@@ -140,29 +202,40 @@ export function createRoundState(
   if (!validated.ok) return validated;
   const p = validated.value;
 
-  const badSchedule = checkSchedule(schedule, p);
-  if (badSchedule !== null) {
-    return invalid('The schedule does not match the round plan.', 'schedule', badSchedule);
+  // One read of each caller value. Every check below and the built state use these snapshots,
+  // so a getter cannot pass the checks with one value and build the state with another.
+  const snap = snapshotSchedule(schedule);
+  const wfIds = snapshotIds(workflowIds);
+  const tkIds = snapshotIds(taskIds);
+
+  const badSchedule = checkSchedule(snap, p);
+  if (badSchedule !== null || snap === null) {
+    return invalid('The schedule does not match the round plan.', 'schedule', badSchedule ?? 'not-a-schedule');
   }
-  const badWorkflows = checkIds(workflowIds, p.workflowsPerArena, 'workflowIds');
+  const badWorkflows = checkIds(wfIds, p.workflowsPerArena, 'workflowIds');
   if (badWorkflows !== null) return { ok: false, error: badWorkflows };
-  const badTasks = checkIds(taskIds, p.tasksPerWorkflow, 'taskIds');
+  const badTasks = checkIds(tkIds, p.tasksPerWorkflow, 'taskIds');
   if (badTasks !== null) return { ok: false, error: badTasks };
+  // The checks passed, so the snapshots hold valid indices and non-empty string ids.
+  const wf = wfIds as readonly string[];
+  const tk = tkIds as readonly string[];
 
   const seats: readonly SeatState[] = Object.freeze(
-    schedule.seats.map((seatPlan) =>
+    snap.seats.map((seatPlan) =>
       Object.freeze({
-        seatId: `seat-${seatPlan.seatIndex}`,
+        seatId: `seat-${seatPlan.seatIndex as number}`,
         studyIdentity: null,
         ballots: Object.freeze(
-          seatPlan.ballots.map((b) =>
-            Object.freeze({
-              workflowIndex: b.workflowIndex,
-              taskIndex: b.taskIndex,
-              workflowId: workflowIds[b.workflowIndex] as string,
-              taskId: taskIds[b.taskIndex] as string,
-            }),
-          ),
+          (seatPlan.ballots ?? []).map((b) => {
+            const workflowIndex = b.workflowIndex as number;
+            const taskIndex = b.taskIndex as number;
+            return Object.freeze({
+              workflowIndex,
+              taskIndex,
+              workflowId: wf[workflowIndex] as string,
+              taskId: tk[taskIndex] as string,
+            });
+          }),
         ),
         status: 'open' as const,
         assignedAt: null,
@@ -186,7 +259,7 @@ export function createRoundState(
  *
  * The input state is never changed. The new seat, the seats array and the new state are frozen.
  * No clock is read, and no seat deadline is set here. The state must come from the engine or from
- * `restoreRoundState`; a state with any record or array not frozen is a ValidationError with
+ * `restoreRoundState`; any other state, even a deeply frozen one, is a ValidationError with
  * details `{ field: 'state', reason: 'state-not-frozen' }`, checked first.
  */
 export function requestSeat(
@@ -259,8 +332,8 @@ function seatError(message: string, field: string, reason: string): { ok: false;
  * and stored. A ballot object whose getters return different values on later reads cannot pass
  * the checks as one ballot and be stored as another.
  *
- * The state must come from the engine or from `restoreRoundState`. A state with any record or
- * array not frozen is a ValidationError with details `{ field: 'state', reason:
+ * The state must come from the engine or from `restoreRoundState`. Any other state, even a
+ * deeply frozen one, is a ValidationError with details `{ field: 'state', reason:
  * 'state-not-frozen' }`, checked before the ballot is read.
  */
 export function recordSeatBallot(

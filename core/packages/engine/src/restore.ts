@@ -20,6 +20,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Reads one own property as a plain data value. A getter or setter is refused, so a value cannot
+ * change between the check and the copy. A missing own property reads as undefined.
+ */
+function dataValue(target: object, key: string, field: string): unknown {
+  const d = Object.getOwnPropertyDescriptor(target, key);
+  if (d === undefined) return undefined;
+  if (!('value' in d)) throw new Invalid(field, 'accessor-property');
+  return d.value;
+}
+
 function nonEmptyString(value: unknown, field: string): string {
   if (typeof value !== 'string' || value.length === 0) throw new Invalid(field, 'not-a-non-empty-string');
   return value;
@@ -42,9 +53,24 @@ function oneOf<T extends string>(value: unknown, allowed: readonly string[], fie
   return value as T;
 }
 
-function array(value: unknown, field: string): readonly unknown[] {
+/**
+ * Copies an array slot by slot into a fresh frozen array. A missing slot (a hole or a short
+ * length) is refused with `missing-array-slot`, and an accessor slot with `accessor-property`.
+ */
+function copyArray<T>(value: unknown, field: string, copy: (item: unknown) => T): readonly T[] {
   if (!Array.isArray(value)) throw new Invalid(field, 'not-an-array');
-  return value;
+  const length = dataValue(value, 'length', field);
+  if (typeof length !== 'number' || !Number.isSafeInteger(length) || length < 0) {
+    throw new Invalid(field, 'not-an-array');
+  }
+  const out: T[] = [];
+  for (let i = 0; i < length; i++) {
+    const d = Object.getOwnPropertyDescriptor(value, String(i));
+    if (d === undefined) throw new Invalid(field, 'missing-array-slot');
+    if (!('value' in d)) throw new Invalid(field, 'accessor-property');
+    out.push(copy(d.value));
+  }
+  return Object.freeze(out);
 }
 
 function object(value: unknown, field: string): Record<string, unknown> {
@@ -54,14 +80,15 @@ function object(value: unknown, field: string): Record<string, unknown> {
 
 function copyBallot(value: unknown): Ballot {
   const raw = object(value, 'ballots.ballot');
+  const read = (key: string): unknown => dataValue(raw, key, `ballots.ballot.${key}`);
   const ids = {} as Record<(typeof BALLOT_ID_FIELDS)[number], string>;
-  for (const f of BALLOT_ID_FIELDS) ids[f] = nonEmptyString(raw[f], `ballots.ballot.${f}`);
+  for (const f of BALLOT_ID_FIELDS) ids[f] = nonEmptyString(read(f), `ballots.ballot.${f}`);
   return Object.freeze({
     ballotToken: ids.ballotToken,
     pairId: ids.pairId,
-    choice: oneOf<Choice>(raw['choice'], CHOICES, 'ballots.ballot.choice'),
+    choice: oneOf<Choice>(read('choice'), CHOICES, 'ballots.ballot.choice'),
     seatId: ids.seatId,
-    evidenceClass: oneOf<EvidenceClass>(raw['evidenceClass'], EVIDENCE_CLASSES, 'ballots.ballot.evidenceClass'),
+    evidenceClass: oneOf<EvidenceClass>(read('evidenceClass'), EVIDENCE_CLASSES, 'ballots.ballot.evidenceClass'),
     taskId: ids.taskId,
     workflowId: ids.workflowId,
   });
@@ -69,29 +96,38 @@ function copyBallot(value: unknown): Ballot {
 
 function copyRecorded(value: unknown): RecordedBallot {
   const raw = object(value, 'ballots');
-  const ballot = copyBallot(raw['ballot']);
-  return Object.freeze({ ballot, recordedAt: finiteNumber(raw['recordedAt'], 'ballots.recordedAt') });
+  const ballot = copyBallot(dataValue(raw, 'ballot', 'ballots.ballot'));
+  return Object.freeze({
+    ballot,
+    recordedAt: finiteNumber(dataValue(raw, 'recordedAt', 'ballots.recordedAt'), 'ballots.recordedAt'),
+  });
 }
 
 function copyEntry(value: unknown): SeatScheduleEntry {
   const raw = object(value, 'seats.ballots');
+  const read = (key: string): unknown => dataValue(raw, key, `seats.ballots.${key}`);
   return Object.freeze({
-    workflowIndex: index(raw['workflowIndex'], 'seats.ballots.workflowIndex'),
-    taskIndex: index(raw['taskIndex'], 'seats.ballots.taskIndex'),
-    workflowId: nonEmptyString(raw['workflowId'], 'seats.ballots.workflowId'),
-    taskId: nonEmptyString(raw['taskId'], 'seats.ballots.taskId'),
+    workflowIndex: index(read('workflowIndex'), 'seats.ballots.workflowIndex'),
+    taskIndex: index(read('taskIndex'), 'seats.ballots.taskIndex'),
+    workflowId: nonEmptyString(read('workflowId'), 'seats.ballots.workflowId'),
+    taskId: nonEmptyString(read('taskId'), 'seats.ballots.taskId'),
   });
 }
 
 function copySeat(value: unknown): SeatState {
   const raw = object(value, 'seats');
-  const identity = raw['studyIdentity'];
-  const assignedAt = raw['assignedAt'];
+  const read = (key: string): unknown => dataValue(raw, key, `seats.${key}`);
+  const seatId = nonEmptyString(read('seatId'), 'seats.seatId');
+  const identity = read('studyIdentity');
+  const studyIdentity = identity === null ? null : nonEmptyString(identity, 'seats.studyIdentity');
+  const ballots = copyArray(read('ballots'), 'seats.ballots', copyEntry);
+  const status = oneOf<SeatStatus>(read('status'), SEAT_STATUSES, 'seats.status');
+  const assignedAt = read('assignedAt');
   return Object.freeze({
-    seatId: nonEmptyString(raw['seatId'], 'seats.seatId'),
-    studyIdentity: identity === null ? null : nonEmptyString(identity, 'seats.studyIdentity'),
-    ballots: Object.freeze(array(raw['ballots'], 'seats.ballots').map(copyEntry)),
-    status: oneOf<SeatStatus>(raw['status'], SEAT_STATUSES, 'seats.status'),
+    seatId,
+    studyIdentity,
+    ballots,
+    status,
     assignedAt: assignedAt === null ? null : finiteNumber(assignedAt, 'seats.assignedAt'),
   });
 }
@@ -106,18 +142,26 @@ function copySeat(value: unknown): SeatState {
  * is a ValidationError with details `{ field, reason }`, where field is a path such as
  * `seats.status`, and never the value itself.
  *
+ * Only plain data is copied. Each known field is read once, as an own data property; a getter or
+ * setter is refused with reason `accessor-property`. The ballots, the seats and each seat's
+ * scheduled entries are copied slot by slot into fresh arrays, and a missing slot (an array hole)
+ * is refused with reason `missing-array-slot`. Two seats with the same seatId are refused with
+ * details `{ field: 'seats.seatId', reason: 'duplicate-seat-id' }`.
+ *
  * The result is a deep copy that holds only the known fields, and every record and array in it
  * is frozen. The input is never kept or changed.
  *
- * Transitions accept only a frozen state. Callers must pass a state returned by
- * `restoreRoundState` or by another engine function; any other state is refused with reason
- * `state-not-frozen`.
+ * Transitions accept only a state returned by `restoreRoundState` or built by an engine function
+ * (`emptyRoundState`, `createRoundState`, `requestSeat`, `recordSeatBallot`). Any other state,
+ * even a deeply frozen one, is refused with reason `state-not-frozen`.
  */
 export function restoreRoundState(value: unknown): Result<RoundState, EngineError> {
   try {
     const raw = object(value, 'state');
-    const ballots = Object.freeze(array(raw['ballots'], 'ballots').map(copyRecorded));
-    const seats = Object.freeze(array(raw['seats'], 'seats').map(copySeat));
+    const ballots = copyArray(dataValue(raw, 'ballots', 'ballots'), 'ballots', copyRecorded);
+    const seats = copyArray(dataValue(raw, 'seats', 'seats'), 'seats', copySeat);
+    const seatIds = new Set(seats.map((s) => s.seatId));
+    if (seatIds.size !== seats.length) throw new Invalid('seats.seatId', 'duplicate-seat-id');
     return { ok: true, value: markVerified(Object.freeze({ ballots, seats })) };
   } catch (e) {
     if (!(e instanceof Invalid)) throw e;
@@ -132,39 +176,29 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
 }
 
 /**
- * States known to be deeply frozen: those that passed the full check, and those the engine built
- * from such a state. A frozen state cannot change, so the memo never goes stale, and it changes
- * no result; it only saves repeating the deep walk on every transition.
+ * The states transitions trust: those returned by `restoreRoundState` and those built by engine
+ * functions from frozen records of plain data. There is no structural fallback, because a frozen
+ * object can still hold a getter whose value changes.
  */
 const verified = new WeakSet<object>();
 
-/** Records a state the engine built from a verified state and frozen records. Returns it. */
+/** Records a state that the engine built itself. Returns it. Internal to the package. */
 export function markVerified<T extends RoundState>(state: T): T {
   verified.add(state);
   return state;
 }
 
+/** True when the state was built by the engine or returned by `restoreRoundState`. */
+export function isVerified(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && verified.has(state);
+}
+
 /**
- * Returns a ValidationError with reason `state-not-frozen` unless the state, its ballot history,
- * each recorded ballot and Ballot, its seats, each seat and each scheduled entry are frozen.
- * Every transition calls it first.
+ * Returns a ValidationError with reason `state-not-frozen` unless the state was built by the
+ * engine or returned by `restoreRoundState`. Every transition calls it first.
  */
 export function checkFrozenState(state: unknown): { ok: false; error: EngineError } | null {
-  if (typeof state === 'object' && state !== null && verified.has(state)) return null;
-  const frozen = (v: unknown): boolean => typeof v === 'object' && v !== null && Object.isFrozen(v);
-  const s = state as RoundState;
-  const ok =
-    frozen(s) &&
-    frozen(s.ballots) &&
-    frozen(s.seats) &&
-    Array.isArray(s.ballots) &&
-    Array.isArray(s.seats) &&
-    s.ballots.every((r) => frozen(r) && frozen(r.ballot)) &&
-    s.seats.every((seat) => frozen(seat) && frozen(seat.ballots) && seat.ballots.every(frozen));
-  if (ok) {
-    verified.add(s);
-    return null;
-  }
+  if (isVerified(state)) return null;
   return {
     ok: false,
     error: engineError('ValidationError', 'The round state must be restored or produced by the engine.', {
