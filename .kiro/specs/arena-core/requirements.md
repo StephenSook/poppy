@@ -4,7 +4,7 @@
 
 arena-core is the blind-vote engine of poppy. It lives in `core/packages/engine` and is pure TypeScript. It has no network access, no database access and no clock reads. Time and the random seed are passed in as arguments, so the same inputs give the same outputs in the browser and on the server.
 
-The engine covers blinding, side assignment, round planning, seat rules, ballot recording, evidence classes, seat exclusion, seat replacement, round completion, the round deadline, tally recomputation and held-out task protection. The rating fit and intervals belong to the rating-engine spec. HTTP routes belong to the api-contract spec. Storage belongs to the data-model spec.
+The engine covers blinding, side assignment, round planning, seat rules, ballot recording, evidence classes, seat exclusion, seat replacement, round completion, the round deadline, tally recomputation, held-out task protection, seed secrecy and the ballot input boundary. The rating fit and intervals belong to the rating-engine spec. HTTP routes belong to the api-contract spec. Storage belongs to the data-model spec.
 
 Plan arithmetic used throughout this document:
 
@@ -31,6 +31,11 @@ Decision: "all 12 tasks different" means the 12 task identities in one seat are 
 - **Filled_Seat**: A Seat whose ballots are all cast before its Seat_Deadline, whose exclusion decision has been made, and that is neither excluded nor released.
 - **Released_Seat**: A Seat that was excluded, or whose Seat_Deadline passed before all its ballots were cast, and whose ballot schedule was given to a Replacement_Seat.
 - **Replacement_Seat**: A new Seat that takes over the ballot schedule of one Released_Seat and is held by a different Study_Identity.
+- **Server**: The trusted side that calls the Engine, stores records and holds the private mapping. It is never the browser for a Counted_Round.
+- **Counted_Round**: A Round whose Ballots can be Counted_Ballots.
+- **Counted_Round_Seed**: The seed behind side assignment and opaque ids for a Counted_Round. It is server-only.
+- **Practice_Seed**: The seed behind a Practice_Pair built in a browser. It is separate from every Counted_Round_Seed.
+- **Voter_Submission**: What a client sends to cast a vote: `pairId`, `ballotToken` and `choice`, plus the voter's session.
 - **Ballot**: One recorded choice by a voter on one Pair_View.
 - **Choice**: One of `left`, `right` or `tie`.
 - **Ballot_Token**: An opaque unique token that identifies one Ballot submission.
@@ -243,3 +248,20 @@ Decision: "all 12 tasks different" means the 12 task identities in one seat are 
 11. IF a Round is complete or closed, THEN THE Engine SHALL release no Seat and create no Replacement_Seat.
 12. FOR ALL valid Round_Plans and release histories, the sum of planned ballots across all Active_Seats SHALL equal the Round_Plan's planned total (invariant).
 13. FOR ALL ballot histories and release histories, the Verdict input SHALL never contain a Ballot from a Released_Seat (property).
+
+### Requirement 13: Seed Secrecy and Ballot Input
+
+**User Story:** As a buyer, I want the side assignment seed to stay secret and a voter to send only their choice, so that nobody can unblind a round or forge the facts of a ballot.
+
+#### Acceptance Criteria
+
+1. THE Server SHALL keep the Counted_Round_Seed out of every voter-facing value.
+2. THE Server SHALL keep the Counted_Round_Seed, and any generator state derived from it, out of every build and every value delivered to a browser for a Counted_Round.
+3. WHEN a Practice_Pair is built in a browser, THE Engine SHALL use a Practice_Seed that is separate from every Counted_Round_Seed.
+4. THE Engine SHALL accept a Practice_Seed only if it was not derived from any Counted_Round_Seed and no Counted_Round_Seed can be derived from it.
+5. THE Server SHALL accept a Voter_Submission that carries exactly the fields `pairId`, `ballotToken` and `choice`, plus the voter's session.
+6. WHEN the Server builds a Ballot from a Voter_Submission, THE Server SHALL take `seatId` and `evidenceClass` from its own stored records for the session, and SHALL take `taskId` and `workflowId` from the private mapping for the `pairId`.
+7. THE Server SHALL take no value for `seatId`, `taskId`, `workflowId` or `evidenceClass` from the client.
+8. IF a Voter_Submission carries any field other than `pairId`, `ballotToken`, `choice` and the session, THEN THE Server SHALL reject the submission with a validation error and SHALL record no Ballot.
+9. IF the `pairId` of a Voter_Submission is not in the private mapping for the voter's Seat, THEN THE Server SHALL reject the submission with an error and SHALL record no Ballot.
+10. FOR ALL Voter_Submissions that differ only in extra fields, THE Server SHALL record no Ballot for a submission that has an extra field (invariant).
