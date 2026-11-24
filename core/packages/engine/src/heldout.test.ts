@@ -132,6 +132,18 @@ describe('redactForCreator', () => {
     expect(out).toBe(`x ${REDACTED_TEXT} y`);
   });
 
+  it('matches a final sigma and a sharp s against their capitals', () => {
+    const single = (body: string): TaskSet => ({
+      id: 'set-fold',
+      commitments: [{ taskId: 'task-fold', commitment: hash(body) }],
+      sealedBodies: [body],
+    });
+    expect(okValue(redactForCreator(single('ΤΕΛΟΣ'), 'Quote: τελος.', hash))).toBe(`Quote: ${REDACTED_TEXT}.`);
+    expect(okValue(redactForCreator(single('STRASSE'), 'See straße here', hash))).toBe(
+      `See ${REDACTED_TEXT} here`,
+    );
+  });
+
   it('treats a set with an invalid marker as not retired', () => {
     const s = makeSet('set-1', 'valid');
     const invalid: TaskSet = { ...s, retirement: { ...s.retirement!, taskSetId: 'other' } };
