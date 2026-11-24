@@ -189,7 +189,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - A request on an `open` or `closed` round returns a `VerdictGateError` carrying the status code, now or later.
   - _Requirements: 8.4, 8.5, 8.6, 8.8, 8.12_
 
-- [ ] 31. Write the property test for Property 4: completion
+- [x] 31. Write the property test for Property 4: completion
   - Adding a ballot never makes a complete round incomplete.
   - A verdict request on an `open` round returns an error carrying `open` and produces no verdict input.
   - A round that completed before the round deadline stays `complete` after it.
@@ -197,21 +197,21 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 4: Completion**
   - **Validates: Requirements 8.1, 8.2, 8.5, 8.7, 8.13**
 
-- [ ] 32. Write the property test for Property 13: round deadline
+- [x] 32. Write the property test for Property 13: round deadline
   - When the round deadline passes and the round is not complete, `roundStatus` returns `closed`, and no verdict input is produced, now or later.
   - The closed state is not a loss for any workflow. Later ballots, exclusions, releases and replacements do not change it.
   - _Requirements: 8.3, 8.9, 8.10, 8.11, 8.12, 8.14_
   - **Property 13: Round deadline**
   - **Validates: Requirements 8.3, 8.9, 8.10, 8.11, 8.12, 8.14**
 
-- [ ] 33. Write the property test for Property 14: verdict gate
+- [x] 33. Write the property test for Property 14: verdict gate
   - On a complete round, the first request returns the Verdict input and every later request returns the earlier record.
   - The Verdict input holds exactly the planned total of Counted_Ballots.
   - _Requirements: 8.4, 8.6, 8.8_
   - **Property 14: Verdict gate**
   - **Validates: Requirements 8.4, 8.6, 8.8**
 
-- [ ] 34. Write the property test for Property 11: exclusion independence
+- [x] 34. Write the property test for Property 11: exclusion independence
   - Changing every Choice in a seat leaves that seat's exclusion decision unchanged.
   - Exclusion removes whole seats only, and a reason outside the frozen list is rejected.
   - An exclusion on a complete round returns an error and changes nothing.
@@ -219,7 +219,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 11: Exclusion independence**
   - **Validates: Requirements 7.3, 7.4, 7.5, 7.6, 7.7, 7.10**
 
-- [ ] 35. Write the property test for Property 12: release and replacement
+- [x] 35. Write the property test for Property 12: release and replacement
   - The Verdict input never contains a ballot from a Released_Seat.
   - A released seat gets exactly one Replacement_Seat with the same planned ballots, held by an identity that held no seat in the round.
   - The planned ballots across Active_Seats equal the plan total after any release history. Nothing is released or replaced once the round is complete or closed.
@@ -227,21 +227,21 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 12: Release and replacement**
   - **Validates: Requirements 12.3, 12.4, 12.5, 12.8, 12.9, 12.11, 12.12, 12.13**
 
-- [ ] 36. Protect held-out tasks
+- [x] 36. Protect held-out tasks
   - Implement `redactForCreator` so a creator-facing output holds a task body only when its Task_Set is retired, and treats a set with an invalid retirement marker as not retired.
   - Implement `buildPracticePair` for tasks in retired sets only, and reject any other with a `HeldOutError`.
   - Hold only hash commitments for sealed tasks, with the hash function passed in so the engine imports no crypto module.
   - Example tests for each rule.
-  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.7_
+  - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7_
 
-- [ ] 37. Write the property test for Property 6: held-out isolation
+- [x] 37. Write the property test for Property 6: held-out isolation
   - No creator-facing output contains a task body from a Task_Set that is not retired, including a set whose retirement marker cannot be validated.
   - A Practice_Pair is built only from a retired set.
   - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7_
   - **Property 6: Held-out isolation**
   - **Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.6, 10.7**
 
-- [ ] 38. Write the property test for Property 15: determinism and purity
+- [x] 38. Write the property test for Property 15: determinism and purity
   - The same arguments give identical outputs on repeated calls.
   - Operations return new values and leave their inputs unchanged, checked on deeply frozen inputs.
   - No operation reads the clock, the network, a database or ambient randomness.
@@ -249,7 +249,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 15: Determinism and purity**
   - **Validates: Requirements 2.1, 2.3, 4.11, 9.2, 9.3, 11.1, 11.2, 11.3, 11.4, 11.5**
 
-- [ ] 39. Export the public API and add the cross-runtime check
+- [x] 39. Export the public API and add the cross-runtime check
   - Add one `index.ts` that exports only the public operations and types, and keeps `PrivateMapping` and seeds out of any browser-facing entry point.
   - Run the same fixtures in Node and in a browser-like Vitest environment and compare the outputs byte for byte.
   - _Requirements: 11.5, 13.2_

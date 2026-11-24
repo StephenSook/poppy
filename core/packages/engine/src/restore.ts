@@ -3,11 +3,13 @@ import type { EngineError } from './errors.js';
 import type { RecordedBallot, RoundState, VerdictRequestRecord } from './ballots.js';
 import { isRoundComplete } from './complete.js';
 import { selectVerdictBallots } from './evidence.js';
-import { validateExclusionRules } from './exclusion.js';
+import { decideSeatExclusion, validateExclusionRules } from './exclusion.js';
 import type { ExclusionRecord, ExclusionRule } from './exclusion.js';
 import type { SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
+import { checkSchedule } from './seats.js';
 import { markVerified } from './verified.js';
-import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
+import type { Ballot, Choice, EvidenceClass, Result, RoundPlan } from './types.js';
+import { validatePlan } from './plan.js';
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
 const EVIDENCE_CLASSES: readonly string[] = ['counted', 'judge', 'guest'] satisfies readonly EvidenceClass[];
@@ -119,6 +121,91 @@ function copyEntry(value: unknown): SeatScheduleEntry {
   });
 }
 
+const PLAN_KEYS = [
+  'workflowsPerArena',
+  'tasksPerWorkflow',
+  'countedBallotsPerTaskPerWorkflow',
+  'seats',
+  'ballotsPerSeat',
+  'tasksPerWorkflowPerSeat',
+] as const;
+
+/**
+ * Copies the stored plan from own data properties and validates it with `validatePlan`. Every
+ * field must be present, so a missing field is not filled from the defaults.
+ */
+function copyPlan(value: unknown): RoundPlan {
+  if (value === undefined) throw new Invalid('plan', 'missing');
+  const raw = object(value, 'plan');
+  const partial: Record<string, unknown> = {};
+  for (const key of PLAN_KEYS) {
+    const v = dataValue(raw, key, `plan.${key}`);
+    if (v === undefined) throw new Invalid(`plan.${key}`, 'missing');
+    partial[key] = v;
+  }
+  const checked = validatePlan(partial);
+  if (!checked.ok) throw new Invalid('plan', String(checked.error.details.check ?? 'invalid'));
+  return Object.freeze(checked.value);
+}
+
+/**
+ * Checks the seats against the stored plan (Requirement 12.12). A seat that another seat replaces
+ * is covered by that replacement. The seats that no seat replaces are the Active_Seats and the
+ * Released_Seats that still wait for a replacement, and they must be exactly the planned seat
+ * count and carry the planned total of ballots. Every schedule has the planned length.
+ */
+function checkPlan(seats: readonly SeatState[], plan: RoundPlan): void {
+  const replaced = new Set<string>();
+  for (const s of seats) if (s.replacesSeatId !== undefined) replaced.add(s.replacesSeatId);
+  const slots = seats.filter((s) => !replaced.has(s.seatId));
+  if (slots.length !== plan.seats) throw new Invalid('seats', 'seat-count-mismatch');
+  for (const s of seats) {
+    if (s.ballots.length !== plan.ballotsPerSeat) throw new Invalid('seats.ballots', 'plan-length-mismatch');
+  }
+  const total = slots.reduce((sum, s) => sum + s.ballots.length, 0);
+  if (total !== plan.workflowsPerArena * plan.tasksPerWorkflow * plan.countedBallotsPerTaskPerWorkflow) {
+    throw new Invalid('seats.ballots', 'planned-total-mismatch');
+  }
+  // The same plan-against-schedule checks as createRoundState, on the seats no seat replaces.
+  // A replacement carries its released seat's schedule, so those seats stand for the whole round.
+  const bad = checkSchedule(
+    {
+      seats: slots.map((s, i) => ({
+        seatIndex: i,
+        ballots: s.ballots.map((e) => ({ workflowIndex: e.workflowIndex, taskIndex: e.taskIndex })),
+      })),
+    },
+    plan,
+  );
+  if (bad !== null) throw new Invalid('seats.ballots', bad);
+  // Each plan index names one id and each id names one index, across all seats, released and
+  // replaced ones included. The two-way check keeps a seat from holding one task twice.
+  const workflowOf = new Map<number, string>();
+  const workflowIndexOf = new Map<string, number>();
+  const taskOf = new Map<number, string>();
+  const taskIndexOf = new Map<string, number>();
+  for (const s of seats) {
+    for (const e of s.ballots) {
+      if (
+        (workflowOf.get(e.workflowIndex) ?? e.workflowId) !== e.workflowId ||
+        (workflowIndexOf.get(e.workflowId) ?? e.workflowIndex) !== e.workflowIndex
+      ) {
+        throw new Invalid('seats.ballots.workflowId', 'index-id-mismatch');
+      }
+      workflowOf.set(e.workflowIndex, e.workflowId);
+      workflowIndexOf.set(e.workflowId, e.workflowIndex);
+      if (
+        (taskOf.get(e.taskIndex) ?? e.taskId) !== e.taskId ||
+        (taskIndexOf.get(e.taskId) ?? e.taskIndex) !== e.taskIndex
+      ) {
+        throw new Invalid('seats.ballots.taskId', 'index-id-mismatch');
+      }
+      taskOf.set(e.taskIndex, e.taskId);
+      taskIndexOf.set(e.taskId, e.taskIndex);
+    }
+  }
+}
+
 function sameEntry(a: SeatScheduleEntry, b: SeatScheduleEntry): boolean {
   return (
     a.workflowIndex === b.workflowIndex &&
@@ -148,6 +235,14 @@ function checkConsistency(
   }
 
   const byId = new Map<string, SeatState>(seats.map((s) => [s.seatId, s]));
+  // Live requestSeat refuses an identity that holds any seat in the state, whatever its status,
+  // so no identity appears on two seats.
+  const identities = new Set<string>();
+  for (const s of seats) {
+    if (s.studyIdentity === null) continue;
+    if (identities.has(s.studyIdentity)) throw new Invalid('seats.studyIdentity', 'duplicate-study-identity');
+    identities.add(s.studyIdentity);
+  }
   const scheduleLength = seats.length === 0 ? 0 : (seats[0] as SeatState).ballots.length;
   for (const s of seats) {
     if (s.ballots.length === 0) throw new Invalid('seats.ballots', 'empty-schedule');
@@ -211,6 +306,35 @@ function checkConsistency(
   }
 }
 
+/**
+ * Checks the exclusion records against the seats and the frozen rules. `excludeSeat` writes one
+ * record and sets the seat to `excluded`, and the next `advance` sets it to `released` and keeps
+ * the record. So a seat named by a record is `excluded` or `released`, and a seat is named once.
+ * Every Invalid names a field and a reason, never an id.
+ */
+function checkExclusions(
+  seats: readonly SeatState[],
+  exclusions: readonly ExclusionRecord[],
+  rules: readonly ExclusionRule[],
+): void {
+  const byId = new Map<string, SeatState>(seats.map((s) => [s.seatId, s]));
+  const ruleIds = new Set(rules.map((r) => r.id));
+  const named = new Set<string>();
+  for (const e of exclusions) {
+    const seat = byId.get(e.seatId);
+    if (seat === undefined) throw new Invalid('exclusions.seatId', 'seat-not-found');
+    if (!ruleIds.has(e.ruleId)) throw new Invalid('exclusions.ruleId', 'rule-not-in-frozen-list');
+    if (named.has(e.seatId)) throw new Invalid('exclusions.seatId', 'duplicate-exclusion');
+    named.add(e.seatId);
+    if (seat.status !== 'excluded' && seat.status !== 'released') {
+      throw new Invalid('seats.status', 'excluded-record-seat-status');
+    }
+  }
+  for (const s of seats) {
+    if (s.status === 'excluded' && !named.has(s.seatId)) throw new Invalid('seats.status', 'excluded-seat-without-record');
+  }
+}
+
 function sameRecorded(a: RecordedBallot, b: RecordedBallot | undefined): boolean {
   if (b === undefined || a.recordedAt !== b.recordedAt) return false;
   return (
@@ -263,6 +387,21 @@ function copySeat(value: unknown): SeatState {
  * is a ValidationError with details `{ field, reason }`, where field is a path such as
  * `seats.status`, and never the value itself.
  *
+ * The stored `plan` is required when the state has any seat, and is validated with `validatePlan`
+ * (a missing plan is refused with `{ field: 'plan', reason: 'missing' }`, a missing plan field
+ * with `plan.<field>`, an invalid plan with `{ field: 'plan', reason: <plan check> }`). A state
+ * with no seats may have no plan, as `emptyRoundState` builds it, since no counted ballot can
+ * exist without a seat. The seats must match the plan (Requirement 12.12): the seats that no
+ * other seat replaces number exactly `plan.seats` (`seats`, `seat-count-mismatch`), every
+ * schedule has `plan.ballotsPerSeat` entries (`seats.ballots`, `plan-length-mismatch`), and those
+ * seats hold the planned total of ballots (`seats.ballots`, `planned-total-mismatch`). Then the
+ * schedules of those seats pass `checkSchedule`, the check that `createRoundState` runs, and a
+ * mismatch is refused as `{ field: 'seats.ballots', reason: <checkSchedule reason> }`, for
+ * example `task-quota-mismatch`. Last, workflowIndex and workflowId name each other one to one, and
+ * so do taskIndex and taskId, across all seats, released and replaced ones included, else
+ * `{ field: 'seats.ballots.workflowId' | 'seats.ballots.taskId', reason: 'index-id-mismatch' }`.
+ * These checks run after the consistency checks below.
+ *
  * Only plain data is copied. Each known field is read once, as an own data property; a getter or
  * setter is refused with reason `accessor-property`. The ballots, the seats and each seat's
  * scheduled entries are copied slot by slot into fresh arrays, and a missing slot (an array hole)
@@ -275,7 +414,9 @@ function copySeat(value: unknown): SeatState {
  * A state the engine could never produce is refused, with a field and a reason and never an id:
  * two ballots with one ballotToken (`ballots.ballotToken`, `duplicate-ballot-token`); a seat with
  * an empty schedule (`seats.ballots`, `empty-schedule`) or a schedule of another length than the
- * first seat's (`schedule-length-mismatch`); an unassigned seat that is not open
+ * first seat's (`schedule-length-mismatch`); a studyIdentity on more than one seat, whatever the
+ * seats' statuses (`seats.studyIdentity`, `duplicate-study-identity`, the rule `requestSeat`
+ * applies); an unassigned seat that is not open
  * (`seats.status`, `unassigned-seat-not-open`); a counted ballot whose seat is missing
  * (`ballots.seatId`, `seat-not-found`) or unassigned (`seat-not-assigned`, so an unassigned seat can
  * hold no counted ballot), or that has no unused
@@ -292,6 +433,16 @@ function copySeat(value: unknown): SeatState {
  * `recordedAt` is at or after its seat's
  * `seatDeadline` or at or after the `roundDeadline` is refused with `{ field: 'ballots.recordedAt',
  * reason: 'after-deadline' }`.
+ *
+ * Exclusion records are checked against the seats and the frozen rules. A record must name an
+ * existing seat (`exclusions.seatId`, `seat-not-found`) and a rule in the frozen list
+ * (`exclusions.ruleId`, `rule-not-in-frozen-list`), and a seat is named once
+ * (`exclusions.seatId`, `duplicate-exclusion`). A named seat is `excluded`, or `released` after
+ * the sweep of `advance`, else `{ field: 'seats.status', reason: 'excluded-record-seat-status' }`.
+ * An `excluded` seat needs a record (`seats.status`, `excluded-seat-without-record`). Each
+ * `filled` seat is run through `decideSeatExclusion` again, on the stored ballots, times and
+ * rules, and one that the live close would have excluded is refused (`seats.status`,
+ * `filled-seat-excluded-by-rule`).
  *
  * A stored `verdictRequest` is accepted only for the restored state itself: the round must be
  * complete and not closed, else `{ field: 'verdictRequest', reason: 'round-not-complete' }`, and
@@ -322,6 +473,9 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
     } = {};
     // The Round_Deadline is required, so a missing or non-finite value is refused.
     const roundDeadline = finiteNumber(dataValue(raw, 'roundDeadline', 'roundDeadline'), 'roundDeadline');
+    const planRaw = dataValue(raw, 'plan', 'plan');
+    // A state with no seats may have no plan (`emptyRoundState`), and then no counted ballot can exist.
+    const plan = planRaw === undefined && seats.length === 0 ? undefined : copyPlan(planRaw);
     const closedRaw = dataValue(raw, 'closed', 'closed');
     if (closedRaw !== undefined) {
       if (closedRaw !== true) throw new Invalid('closed', 'unknown');
@@ -368,7 +522,19 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
       });
     }
     checkConsistency(ballots, seats, roundDeadline);
-    const restored = markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra }));
+    if (plan !== undefined) checkPlan(seats, plan);
+    checkExclusions(seats, extra.exclusions ?? [], extra.exclusionRules ?? []);
+    const restored = markVerified(
+      Object.freeze({ ballots, seats, ...(plan === undefined ? {} : { plan }), roundDeadline, ...extra }),
+    );
+    // closeSeat marks a seat filled only when decideSeatExclusion finds no rule for it. That
+    // function reads only stored data (the seat, its counted ballots and times, the frozen
+    // rules), so it runs again here and a filled seat that the live close would exclude is refused.
+    for (const s of seats) {
+      if (s.status !== 'filled') continue;
+      const decided = decideSeatExclusion(restored, s.seatId);
+      if (!decided.ok || decided.value !== null) throw new Invalid('seats.status', 'filled-seat-excluded-by-rule');
+    }
     if (extra.verdictRequest !== undefined) {
       // A stored request must belong to this state: the round is complete and not closed, and
       // its input is exactly the Counted_Ballots that the state selects (Requirement 8.8).

@@ -7,6 +7,7 @@ import {
   createGenerator,
   createReplacementSeat,
   createRoundState,
+  emptyRoundState,
   recordSeatBallot,
   requestSeat,
   restoreRoundState,
@@ -158,6 +159,27 @@ describe('restoreRoundState refuses a state the engine could never produce', () 
       p.ballots.push(structuredClone(p.ballots[0]) as Plain['ballots'][number]);
     });
     refused(r, 'ballots.ballotToken', 'duplicate-ballot-token');
+  });
+
+  it('refuses a studyIdentity that appears on two seats and names no identity', () => {
+    const r = restoreEdited(filledState(), (p) => {
+      const first = seatAt(p, 0);
+      const second = seatAt(p, 1);
+      second.studyIdentity = first.studyIdentity;
+      second.assignedAt = first.assignedAt;
+      second.seatDeadline = first.seatDeadline;
+    });
+    refused(r, 'seats.studyIdentity', 'duplicate-study-identity');
+    expect(JSON.stringify(r)).not.toContain('voter-');
+  });
+
+  it('refuses a studyIdentity shared by a released seat and its replacement', () => {
+    const r = restoreEdited(replacedState(), (p) => {
+      const last = seatAt(p, p.seats.length - 1);
+      const origin = p.seats.find((s) => s.status === 'released') as Record<string, unknown>;
+      last.studyIdentity = origin.studyIdentity;
+    });
+    refused(r, 'seats.studyIdentity', 'duplicate-study-identity');
   });
 
   it('refuses a seat with an empty schedule', () => {
@@ -452,3 +474,205 @@ describe('restoreRoundState reads exclusion rules as plain data', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('restoreRoundState checks the stored plan (Requirement 12.12)', () => {
+  it('keeps the plan that createRoundState stored, through a restore', () => {
+    expect(round().plan).toEqual(PLAN);
+    expect(ok(restoreRoundState(JSON.parse(JSON.stringify(replacedState())))).plan).toEqual(PLAN);
+  });
+
+  it('refuses a state with no plan, a missing plan field or an invalid plan', () => {
+    refused(restoreEdited(round(), (p) => void delete p.plan), 'plan', 'missing');
+    refused(
+      restoreEdited(round(), (p) => void delete (p.plan as Record<string, unknown>).seats),
+      'plan.seats',
+      'missing',
+    );
+    refused(
+      restoreEdited(round(), (p) => {
+        (p.plan as Record<string, unknown>).tasksPerWorkflowPerSeat = 5;
+      }),
+      'plan',
+      'per-seat-cap',
+    );
+  });
+
+  it('refuses a seat count that is not the planned seat count', () => {
+    refused(restoreEdited(round(), (p) => void p.seats.pop()), 'seats', 'seat-count-mismatch');
+  });
+
+  it('refuses a schedule whose length is not the planned length', () => {
+    refused(
+      restoreEdited(round(), (p) => {
+        for (const seat of p.seats) (seat.ballots as unknown[]).pop();
+      }),
+      'seats.ballots',
+      'plan-length-mismatch',
+    );
+  });
+
+  it('counts a replaced seat once, through its replacement', () => {
+    const state = replacedState();
+    expect(state.seats).toHaveLength(PLAN.seats + 1);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+  });
+
+  it('restores an emptyRoundState state, which has no seats and no plan, through JSON', () => {
+    const empty = ok(emptyRoundState(ROUND_DEADLINE));
+    expect(empty.plan).toBeUndefined();
+    const restored = ok(restoreRoundState(JSON.parse(JSON.stringify(empty))));
+    expect(restored).toEqual(empty);
+  });
+
+  it('refuses a schedule that pushes one task over its quota', () => {
+    const state = filledState();
+    const r = restoreEdited(state, (p) => {
+      // Seat 1 is open with no ballots. One entry moves to a task the seat does not hold, in the
+      // same workflow, so that pair is one over its quota and the old pair one under.
+      const seat = entries(seatAt(p, 1));
+      const held = new Set(seat.map((e) => e.taskIndex as number));
+      const free = TASK_IDS.findIndex((_, t) => !held.has(t));
+      if (free < 0) throw new Error('setup failed');
+      const entry = seat[0] as Record<string, unknown>;
+      entry.taskIndex = free;
+      entry.taskId = TASK_IDS[free];
+    });
+    refused(r, 'seats.ballots', 'task-quota-mismatch');
+    noIds(r);
+  });
+
+  it('refuses a plan index that maps to two ids', () => {
+    const state = filledState();
+    const task = restoreEdited(state, (p) => {
+      const entry = entries(seatAt(p, 1))[0] as Record<string, unknown>;
+      entry.taskId = TASK_IDS[((entry.taskIndex as number) + 1) % TASK_IDS.length];
+    });
+    refused(task, 'seats.ballots.taskId', 'index-id-mismatch');
+    noIds(task);
+    const workflow = restoreEdited(state, (p) => {
+      const entry = entries(seatAt(p, 1))[0] as Record<string, unknown>;
+      entry.workflowId = WORKFLOW_IDS[((entry.workflowIndex as number) + 1) % WORKFLOW_IDS.length];
+    });
+    refused(workflow, 'seats.ballots.workflowId', 'index-id-mismatch');
+    noIds(workflow);
+  });
+
+  it('refuses two plan indices that map to one id', () => {
+    const state = round();
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    const task = restoreEdited(state, (p) => {
+      for (const seat of p.seats) {
+        for (const e of entries(seat)) {
+          if (e.taskIndex === 1) e.taskId = TASK_IDS[0];
+        }
+      }
+    });
+    refused(task, 'seats.ballots.taskId', 'index-id-mismatch');
+    noIds(task);
+    const workflow = restoreEdited(state, (p) => {
+      for (const seat of p.seats) {
+        for (const e of entries(seat)) {
+          if (e.workflowIndex === 1) e.workflowId = WORKFLOW_IDS[0];
+        }
+      }
+    });
+    refused(workflow, 'seats.ballots.workflowId', 'index-id-mismatch');
+    noIds(workflow);
+  });
+});
+
+/**
+ * An engine state under TWIN_PLAN with the FAST rule (min 1000 ms): both seats assigned at 0,
+ * seat 0 casts its schedule at 100 and is closed (excluded), seat 1 casts at 5000 and is filled.
+ */
+function excludedTwinState(): RoundState {
+  const g = ok(createGenerator('restore-twin-seed'));
+  const s = ok(buildSchedule(TWIN_PLAN, g));
+  const start = ok(createRoundState(TWIN_PLAN, s, ['wf-0'], ['task-0'], ROUND_DEADLINE, [FAST]));
+  const a = ok(requestSeat(start, 'voter-1', 0, DEADLINE));
+  const b = ok(requestSeat(a.state, 'voter-2', 0, DEADLINE));
+  const castA = castAll(b.state, a.seat, TWIN_PLAN.ballotsPerSeat, 100);
+  const closedA = ok(closeSeat(castA, a.seat.seatId, 200));
+  if (closedA.outcome !== 'excluded') throw new Error('setup failed');
+  const castB = castAll(closedA.state, b.seat, TWIN_PLAN.ballotsPerSeat, 5000);
+  const closedB = ok(closeSeat(castB, b.seat.seatId, 6000));
+  if (closedB.outcome !== 'filled') throw new Error('setup failed');
+  return closedB.state;
+}
+
+describe('restoreRoundState checks exclusion records against seat status', () => {
+  it('restores the state the engine produces, with a released seat that has a record', () => {
+    const state = excludedTwinState();
+    expect(state.exclusions?.length).toBe(1);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+    const excluded = restoreEdited(state, (p) => {
+      seatAt(p, 0).status = 'excluded';
+    });
+    expect(excluded.ok).toBe(true);
+  });
+
+  it('refuses an excluded seat whose status was changed to filled', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'filled';
+    });
+    refused(r, 'seats.status', 'excluded-record-seat-status');
+    noIds(r);
+  });
+
+  it('refuses a filled seat that the rule excludes, when the record is also deleted', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'filled';
+      p.exclusions = [];
+    });
+    refused(r, 'seats.status', 'filled-seat-excluded-by-rule');
+    noIds(r);
+  });
+
+  it('refuses an excluded seat with no record', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'excluded';
+      p.exclusions = [];
+    });
+    refused(r, 'seats.status', 'excluded-seat-without-record');
+    noIds(r);
+  });
+
+  it('refuses a record on an open seat', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      seatAt(p, 0).status = 'open';
+    });
+    refused(r, 'seats.status', 'excluded-record-seat-status');
+  });
+
+  it('refuses a record that names no seat or a rule outside the frozen list', () => {
+    const noSeat = restoreEdited(excludedTwinState(), (p) => {
+      (p.exclusions as Record<string, unknown>[])[0]!.seatId = 'no-such-seat';
+    });
+    refused(noSeat, 'exclusions.seatId', 'seat-not-found');
+    noIds(noSeat);
+    const noRule = restoreEdited(excludedTwinState(), (p) => {
+      (p.exclusions as Record<string, unknown>[])[0]!.ruleId = 'no-such-rule';
+    });
+    refused(noRule, 'exclusions.ruleId', 'rule-not-in-frozen-list');
+    noIds(noRule);
+  });
+
+  it('refuses two records for one seat', () => {
+    const r = restoreEdited(excludedTwinState(), (p) => {
+      const list = p.exclusions as Record<string, unknown>[];
+      list.push({ ...list[0] });
+    });
+    refused(r, 'exclusions.seatId', 'duplicate-exclusion');
+    noIds(r);
+  });
+});
+
+/** The error holds no workflow, task, seat or identity id. */
+function noIds(r: ReturnType<typeof restoreRoundState>): void {
+  expect(r.ok).toBe(false);
+  if (r.ok) return;
+  const text = JSON.stringify(r.error);
+  for (const id of [...WORKFLOW_IDS, ...TASK_IDS]) expect(text).not.toContain(`"${id}"`);
+  expect(text).not.toMatch(/\b(?:wf|task|seat)-\d+\b/);
+  expect(text).not.toContain('voter-');
+}

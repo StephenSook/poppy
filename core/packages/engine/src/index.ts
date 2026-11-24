@@ -1,3 +1,13 @@
+/**
+ * The full public surface of the engine, for server-side code.
+ *
+ * This entry includes PrivateMapping and the seed and generator operations, so no browser bundle
+ * may import it. Browser code imports `@poppy/engine/browser` (browser.ts), which leaves those out.
+ *
+ * Internal helpers (translateChoice, armResultToChoice, translateBallotRecord, recordBallot,
+ * checkRoundDeadline) are exported from no entry point. The only writer of counted ballots is
+ * recordSeatBallot.
+ */
 export type {
   Arm,
   Ballot,
@@ -40,5 +50,16 @@ export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';
 export type { ArmResult } from './translate.js';
+export { buildPracticePair, isRetired, redactForCreator, REDACTED_TEXT } from './heldout.js';
+export type {
+  CreatorFacingOutput,
+  HashFn,
+  PracticePair,
+  PracticeRequest,
+  RetirementMarker,
+  RevealedTask,
+  TaskCommitment,
+  TaskSet,
+} from './heldout.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
 export type { CountedRoundSeed, PracticeSeed } from './seeds.js';

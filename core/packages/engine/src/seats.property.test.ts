@@ -6,7 +6,6 @@ import { buildSchedule } from './schedule.js';
 import type { SeatSchedule } from './schedule.js';
 import { createRoundState, recordSeatBallot, requestSeat } from './seats.js';
 import type { SeatState } from './seats.js';
-import { restoreRoundState } from './restore.js';
 import type { RoundState } from './ballots.js';
 import type { Ballot, EvidenceClass, RoundPlan } from './types.js';
 
@@ -492,49 +491,46 @@ describe('seat rules', () => {
 
     // Feature: arena-core, Property 7
     it('Feature: arena-core, Property 7: a fifth counted ballot on one workflow gives workflow-cap-reached', () => {
-      // A valid schedule never offers a fifth entry on one workflow, and createRoundState rejects
-      // a schedule that breaks its plan, so this round is hand-made: one assigned seat with n
-      // (5 to 8) entries on one workflow.
-      const hand = fc.integer({ min: 5, max: 8 }).chain((n) =>
-        fc.tuple(
-          fc.constant(n),
-          fc.shuffledSubarray(Array.from({ length: n }, (_, i) => i), { minLength: 5, maxLength: n }),
-          fc.constantFrom('next', 'repeat', 'unscheduled'),
-        ),
+      // The state is one the engine produces: the default plan gives a seat exactly four entries
+      // on each workflow, so four counted ballots on one workflow fill its cap. A valid schedule
+      // has no fifth entry on a workflow, so the fifth ballot names a task of the seat that is
+      // scheduled on another workflow ('next'), a task already shown ('repeat') or an unknown one.
+      const WF = Array.from({ length: DEFAULT_ROUND_PLAN.workflowsPerArena }, (_, i) => `w:${i}`);
+      const TK = Array.from({ length: DEFAULT_ROUND_PLAN.tasksPerWorkflow }, (_, i) => `t:${i}`);
+      const hand = fc.tuple(
+        seedArb,
+        fc.shuffledSubarray([0, 1, 2, 3], { minLength: 4, maxLength: 4 }),
+        fc.constantFrom('next', 'repeat', 'unscheduled'),
       );
       fc.assert(
-        fc.property(hand, ([n, order, fifthKind]) => {
-          const taskIds = Array.from({ length: n }, (_, i) => `t:${i}`);
-          const handSeat: SeatState = {
-            seatId: 'seat-0',
-            studyIdentity: 'who-0',
-            ballots: taskIds.map((taskId, i) => ({ workflowIndex: 0, taskIndex: i, workflowId: 'w:a', taskId })),
-            status: 'open',
-            assignedAt: NOW,
-            seatDeadline: NOW + 1_000_000,
-          };
-          // Transitions accept only engine-produced or restored states.
-          const restored = restoreRoundState({ ballots: [], seats: [handSeat], roundDeadline: ROUND_DEADLINE });
-          if (!restored.ok) throw new Error('expected a restored state');
-          let state: RoundState = restored.value;
+        fc.property(hand, ([seed, order, fifthKind]) => {
+          const taken = requestSeat(buildRound({ ...DEFAULT_ROUND_PLAN }, seed, WF, TK).initial, 'who-0', NOW, NOW + 1_000_000);
+          if (!taken.ok) throw new Error('expected a seat');
+          let state: RoundState = taken.value.state;
+          const seat = taken.value.seat;
+          const wf = at(seat.ballots, 0).workflowId;
+          const onWf = seat.ballots.filter((e) => e.workflowId === wf);
+          const elsewhere = seat.ballots.filter((e) => e.workflowId !== wf);
+          const taskIds = onWf.map((e) => e.taskId);
+          expect(taskIds).toHaveLength(4);
           const make = (token: string, taskId: string): Ballot => ({
             ballotToken: token,
             pairId: `pair-${token}`,
             choice: 'left',
-            seatId: 'seat-0',
+            seatId: seat.seatId,
             evidenceClass: 'counted',
             taskId,
-            workflowId: 'w:a',
+            workflowId: wf,
           });
-          for (const i of order.slice(0, 4)) {
+          for (const i of order) {
             const r = recordSeatBallot(state, make(`tok-${i}`, at(taskIds, i)), NOW);
             expect(r.ok).toBe(true);
             if (r.ok) state = r.value;
           }
-          expect(counted(state, 'seat-0')).toHaveLength(4);
+          expect(counted(state, seat.seatId)).toHaveLength(4);
           const taskId =
             fifthKind === 'next'
-              ? at(taskIds, at(order, 4))
+              ? at(elsewhere, 0).taskId
               : fifthKind === 'repeat'
                 ? at(taskIds, at(order, 0))
                 : 'x:unscheduled';

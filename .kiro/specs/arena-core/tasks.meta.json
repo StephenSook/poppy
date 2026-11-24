@@ -27,6 +27,38 @@
     "26. Write the property test for Property 3: ballots and tally": {
       "status": "passed",
       "lastRunTimestamp": 1795503851658
+    },
+    "31. Write the property test for Property 4: completion": {
+      "status": "passed",
+      "lastRunTimestamp": 1795532980277
+    },
+    "32. Write the property test for Property 13: round deadline": {
+      "status": "passed",
+      "lastRunTimestamp": 1795533190258
+    },
+    "33. Write the property test for Property 14: verdict gate": {
+      "status": "passed",
+      "lastRunTimestamp": 1795533341550
+    },
+    "34. Write the property test for Property 11: exclusion independence": {
+      "status": "passed",
+      "lastRunTimestamp": 1795533491809
+    },
+    "35. Write the property test for Property 12: release and replacement": {
+      "status": "passed",
+      "lastRunTimestamp": 1795535510291
+    },
+    "37. Write the property test for Property 6: held-out isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795536323320
+    },
+    "27. Write the property test for Property 5: practice isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795537073784
+    },
+    "38. Write the property test for Property 15: determinism and purity": {
+      "status": "passed",
+      "lastRunTimestamp": 1795537073810
     }
   },
   "executionHistory": {
@@ -693,6 +725,124 @@
         "executionId": "d486c891-78f3-4ae0-b4e2-96d6518e503d",
         "chatSessionId": "sess_166e5fde-80c0-454a-af25-c7e4b445368b",
         "timestamp": 1795529819831
+      }
+    ],
+    "31. Write the property test for Property 4: completion": [
+      {
+        "executionId": "5ec6e8f3-61e8-44fd-bf60-e0f8cd8e9175",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795532931002
+      },
+      {
+        "executionId": "5ec6e8f3-61e8-44fd-bf60-e0f8cd8e9175",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533001734
+      }
+    ],
+    "32. Write the property test for Property 13: round deadline": [
+      {
+        "executionId": "4dad74b2-302d-4b10-ad5d-9424b5da9438",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533114784
+      },
+      {
+        "executionId": "4dad74b2-302d-4b10-ad5d-9424b5da9438",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533208370
+      }
+    ],
+    "33. Write the property test for Property 14: verdict gate": [
+      {
+        "executionId": "b06de766-6657-4d04-bffe-8a5638e7322c",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533282563
+      },
+      {
+        "executionId": "b06de766-6657-4d04-bffe-8a5638e7322c",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533366601
+      }
+    ],
+    "34. Write the property test for Property 11: exclusion independence": [
+      {
+        "executionId": "908e4dd8-e5a8-4642-9aa0-d20337a2226e",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533430058
+      },
+      {
+        "executionId": "908e4dd8-e5a8-4642-9aa0-d20337a2226e",
+        "chatSessionId": "sess_efc64182-466d-4803-9f29-0b5e91015317",
+        "timestamp": 1795533510805
+      }
+    ],
+    "35. Write the property test for Property 12: release and replacement": [
+      {
+        "executionId": "012f0bdd-1b78-4baa-bca0-d55f95c2bb78",
+        "chatSessionId": "sess_f3d466cb-9f4f-4084-a5dc-72911dc26dd5",
+        "timestamp": 1795533575976
+      },
+      {
+        "executionId": "22886bff-21ea-4919-b634-da4c49ac20bc",
+        "chatSessionId": "sess_f3d466cb-9f4f-4084-a5dc-72911dc26dd5",
+        "timestamp": 1795535554452
+      }
+    ],
+    "36. Protect held-out tasks": [
+      {
+        "executionId": "ed871e51-24f1-436c-bc98-62ad649099c8",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795535743951
+      },
+      {
+        "executionId": "ed871e51-24f1-436c-bc98-62ad649099c8",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795535914402
+      },
+      {
+        "executionId": "3f5a8b0a-5abd-45dc-882e-4fb7212d0b52",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795535999487
+      },
+      {
+        "executionId": "3f5a8b0a-5abd-45dc-882e-4fb7212d0b52",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795536110766
+      }
+    ],
+    "37. Write the property test for Property 6: held-out isolation": [
+      {
+        "executionId": "25bf91c8-3006-4cff-9e90-6653fe48a1ea",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795536211876
+      },
+      {
+        "executionId": "25bf91c8-3006-4cff-9e90-6653fe48a1ea",
+        "chatSessionId": "sess_7e458f0c-afef-4a01-9a25-9f38aa8208c4",
+        "timestamp": 1795536359021
+      }
+    ],
+    "38. Write the property test for Property 15: determinism and purity": [
+      {
+        "executionId": "f5eeaf2f-67e5-4277-b06f-59465b85de68",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795536427698
+      },
+      {
+        "executionId": "f5eeaf2f-67e5-4277-b06f-59465b85de68",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795536688337
+      }
+    ],
+    "39. Export the public API and add the cross-runtime check": [
+      {
+        "executionId": "8772d20f-e98d-4b96-97a6-58b587c828bc",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795536792722
+      },
+      {
+        "executionId": "8772d20f-e98d-4b96-97a6-58b587c828bc",
+        "chatSessionId": "sess_9db70f0d-5f92-4b89-bd0c-15e0a6c72497",
+        "timestamp": 1795537101036
       }
     ]
   }

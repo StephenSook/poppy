@@ -9,19 +9,23 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json",
     "lint": "eslint src",
+    "golden:update": "node --experimental-transform-types tools/golden-update.ts",
     "scan:sealed": "node tools/text-scan/sealed-cli.ts",
     "test": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@typescript-eslint/parser": "^8.0.0",
+    "esbuild": "0.28.2",
     "eslint": "^9.0.0",
     "fast-check": "^4.0.0",
+    "happy-dom": "21.0.4",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
   }

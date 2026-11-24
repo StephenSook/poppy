@@ -57,18 +57,18 @@ function isIndex(n: unknown): n is number {
 }
 
 /** One entry of the plain schedule snapshot. Values are as read, before any check. */
-interface EntrySnapshot {
+export interface EntrySnapshot {
   readonly workflowIndex: unknown;
   readonly taskIndex: unknown;
 }
 
 /** One seat of the snapshot. `ballots` is null when the caller's value was not an array. */
-interface SeatPlanSnapshot {
+export interface SeatPlanSnapshot {
   readonly seatIndex: unknown;
   readonly ballots: readonly EntrySnapshot[] | null;
 }
 
-interface ScheduleSnapshot {
+export interface ScheduleSnapshot {
   readonly seats: readonly SeatPlanSnapshot[];
 }
 
@@ -124,7 +124,7 @@ function checkIds(ids: readonly unknown[] | null, length: number, field: 'workfl
 }
 
 /** Checks the schedule snapshot against the plan. Returns the reason of the first mismatch, or null. */
-function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string | null {
+export function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string | null {
   if (schedule === null) return 'not-a-schedule';
   if (schedule.seats.length !== p.seats) return 'seat-count-mismatch';
   const seen = new Set<number>();
@@ -273,7 +273,7 @@ export function createRoundState(
       }),
     ),
   );
-  const base = { ballots: Object.freeze([]), seats };
+  const base = { ballots: Object.freeze([]), seats, plan: Object.freeze({ ...p }) };
   const withRules = rules === undefined ? base : { ...base, exclusionRules: rules };
   return {
     ok: true,
