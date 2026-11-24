@@ -12,6 +12,8 @@ import type { Ballot, EvidenceClass, RoundPlan } from './types.js';
 
 const NUM_RUNS = 100;
 const NOW = 1;
+/** A Round_Deadline far beyond every time these properties use, so the round never closes. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 
 const W_MAX = 4;
 const K_MAX = 4;
@@ -109,7 +111,7 @@ function buildRound(plan: RoundPlan, seed: string, workflowIds: string[], taskId
   if (!g.ok) throw new Error('expected a generator');
   const s = buildSchedule(plan, g.value);
   if (!s.ok) throw new Error('expected a schedule');
-  const r = createRoundState(plan, s.value, workflowIds, taskIds);
+  const r = createRoundState(plan, s.value, workflowIds, taskIds, ROUND_DEADLINE);
   if (!r.ok) throw new Error('expected a round state');
   return { plan, schedule: s.value, workflowIds, taskIds, initial: r.value };
 }
@@ -511,7 +513,7 @@ describe('seat rules', () => {
             assignedAt: NOW,
           };
           // Transitions accept only engine-produced or restored states.
-          const restored = restoreRoundState({ ballots: [], seats: [handSeat] });
+          const restored = restoreRoundState({ ballots: [], seats: [handSeat], roundDeadline: ROUND_DEADLINE });
           if (!restored.ok) throw new Error('expected a restored state');
           let state: RoundState = restored.value;
           const make = (token: string, taskId: string): Ballot => ({

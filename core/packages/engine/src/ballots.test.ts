@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { emptyRoundState, recordBallot } from './ballots.js';
+import { emptyRoundState as emptyRoundStateWith, recordBallot } from './ballots.js';
 import type { Ballot, RoundState, VoterBallotSubmission } from './index.js';
+
+/** An empty round whose Round_Deadline lies far beyond every time these tests use. */
+function emptyRoundState(): RoundState {
+  const r = emptyRoundStateWith(Number.MAX_SAFE_INTEGER);
+  if (!r.ok) throw new Error('setup failed');
+  return r.value;
+}
 
 const base: Ballot = {
   ballotToken: 'tok-1',

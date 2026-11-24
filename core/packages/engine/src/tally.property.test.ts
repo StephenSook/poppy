@@ -14,6 +14,8 @@ import type { Arm, Ballot, Choice, RoundState, SeatState, Tally, TallyHistoryEnt
 
 const NUM_RUNS = 100;
 const DEADLINE = 10_000;
+/** A Round_Deadline far beyond every time these properties use, so the round never closes. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 const CAST_AT = 5_000;
 const CLOSE_AT = 6_000;
 const MAX_SEATS = 8;
@@ -77,7 +79,7 @@ function initial(seed: string): RoundState {
   if (!g.ok) throw new Error('expected a generator');
   const s = buildSchedule({ ...DEFAULT_ROUND_PLAN }, g.value);
   if (!s.ok) throw new Error('expected a schedule');
-  const r = createRoundState({ ...DEFAULT_ROUND_PLAN }, s.value, WORKFLOW_IDS, TASK_IDS);
+  const r = createRoundState({ ...DEFAULT_ROUND_PLAN }, s.value, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE);
   if (!r.ok) throw new Error('expected a round state');
   return r.value;
 }

@@ -19,6 +19,8 @@ const WORKFLOW_IDS = Array.from({ length: PLAN.workflowsPerArena }, (_, i) => `w
 const TASK_IDS = Array.from({ length: PLAN.tasksPerWorkflow }, (_, i) => `task-${i}`);
 const FAST: ExclusionRule = { id: 'too-fast', kind: 'min-seat-duration', minMs: 1000 };
 const DEADLINE = 10_000;
+/** A Round_Deadline far beyond every time these tests use, so the round never closes here. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 
 function ok<T>(r: { ok: true; value: T } | { ok: false; error: { code: string } }): T {
   if (!r.ok) throw new Error(`unexpected error: ${r.error.code}`);
@@ -28,7 +30,7 @@ function ok<T>(r: { ok: true; value: T } | { ok: false; error: { code: string } 
 function round(rules?: readonly ExclusionRule[]): RoundState {
   const g = ok(createGenerator('release-test-seed'));
   const s = ok(buildSchedule(PLAN, g));
-  return ok(createRoundState(PLAN, s, WORKFLOW_IDS, TASK_IDS, rules));
+  return ok(createRoundState(PLAN, s, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE, rules));
 }
 
 function ballot(seat: SeatState, i: number, prefix = 'tok'): Ballot {

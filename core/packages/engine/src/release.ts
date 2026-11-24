@@ -1,6 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import type { RoundState } from './ballots.js';
+import { isRoundComplete } from './complete.js';
 import { checkFrozenState, markVerified } from './verified.js';
 import type { SeatState } from './seats.js';
 import type { Result } from './types.js';
@@ -49,7 +50,11 @@ function isLate(state: RoundState, seat: SeatState, now: number): boolean {
  * ballots are kept, not changed or removed. An open seat whose ballots were all cast in time is
  * left for `closeSeat`. Filled and released seats are not touched.
  *
- * `now` is an argument and no clock is read. When nothing is released the input state is
+ * It then applies the round close (8.10, 8.13): when `now` is at or after the state's
+ * `roundDeadline` and the round is not complete, the returned state has `closed: true`. A complete
+ * round is never closed. Making a closed or complete round reject later changes is not done here.
+ *
+ * `now` is an argument and no clock is read. When nothing is released or closed the input state is
  * returned unchanged. The input state is never changed. The state must come from the engine or
  * from `restoreRoundState`, else a ValidationError with reason `state-not-frozen`.
  */
@@ -66,8 +71,17 @@ export function advance(state: RoundState, now: number): Result<RoundState, Engi
     }
     return s;
   });
+  const next: RoundState = changed ? Object.freeze({ ...state, seats: Object.freeze(seats) }) : state;
+
+  // The round close (Requirements 8.10, 8.13): at or after the Round_Deadline a round that is not
+  // complete is closed. A complete round is never closed, so it stays complete.
+  const closes =
+    next.closed !== true &&
+    now >= next.roundDeadline &&
+    !isRoundComplete(next);
+  if (closes) return { ok: true, value: markVerified(Object.freeze({ ...next, closed: true as const })) };
   if (!changed) return { ok: true, value: state };
-  return { ok: true, value: markVerified(Object.freeze({ ...state, seats: Object.freeze(seats) })) };
+  return { ok: true, value: markVerified(next) };
 }
 
 /**

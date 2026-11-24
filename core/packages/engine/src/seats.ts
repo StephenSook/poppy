@@ -1,6 +1,6 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
-import { recordBallot } from './ballots.js';
+import { checkRoundDeadline, recordBallot } from './ballots.js';
 import { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
 import type { ExclusionRule } from './exclusion.js';
 import type { RoundState } from './ballots.js';
@@ -196,6 +196,11 @@ function checkSchedule(schedule: ScheduleSnapshot | null, p: RoundPlan): string 
  * also keeps `workflowIndex` and `taskIndex` so the plan position stays traceable. A bad list is
  * a ValidationError with details `{ field: 'workflowIds' | 'taskIds', reason }` and never an id.
  *
+ * The required `roundDeadline` is the Round_Deadline (Requirement 8.9). It is stored in the
+ * state, and `advance` closes the round at or after it. A missing value is a ValidationError with
+ * details `{ field: 'roundDeadline', reason: 'missing' }`, and a value that is not a finite number
+ * one with reason `invalid`. It is checked after the plan and before everything else.
+ *
  * The optional `exclusionRules` list is checked with `validateExclusionRules` and frozen into the
  * state (Requirements 7.1, 7.2). A bad list is a ValidationError with field `exclusionRules...`.
  *
@@ -210,11 +215,14 @@ export function createRoundState(
   schedule: SeatSchedule,
   workflowIds: readonly string[],
   taskIds: readonly string[],
+  roundDeadline: number,
   exclusionRules?: readonly ExclusionRule[],
 ): Result<RoundState, EngineError> {
   const validated = validatePlan(plan);
   if (!validated.ok) return validated;
   const p = validated.value;
+  const badDeadline = checkRoundDeadline(roundDeadline);
+  if (badDeadline !== null) return badDeadline;
   // The rule list is fixed here, before the round starts, and frozen into the state
   // (Requirements 7.1, 7.2). No later call can add, remove or change a rule.
   let rules: readonly ExclusionRule[] | undefined;
@@ -265,9 +273,10 @@ export function createRoundState(
     ),
   );
   const base = { ballots: Object.freeze([]), seats };
+  const withRules = rules === undefined ? base : { ...base, exclusionRules: rules };
   return {
     ok: true,
-    value: markVerified(Object.freeze(rules === undefined ? base : { ...base, exclusionRules: rules })),
+    value: markVerified(Object.freeze({ ...withRules, roundDeadline })),
   };
 }
 

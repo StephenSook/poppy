@@ -15,6 +15,8 @@ const PLAN: RoundPlan = { ...DEFAULT_ROUND_PLAN };
 const WORKFLOW_IDS = Array.from({ length: PLAN.workflowsPerArena }, (_, i) => `wf-${i}`);
 const TASK_IDS = Array.from({ length: PLAN.tasksPerWorkflow }, (_, i) => `task-${i}`);
 const DEADLINE = 10_000;
+/** A Round_Deadline far beyond every time these tests use, so the round never closes here. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 const CHOICES: readonly Choice[] = ['left', 'right', 'tie'];
 
 function round(): RoundState {
@@ -22,7 +24,7 @@ function round(): RoundState {
   if (!g.ok) throw new Error('setup failed');
   const s = buildSchedule(PLAN, g.value);
   if (!s.ok) throw new Error('setup failed');
-  const r = createRoundState(PLAN, s.value, WORKFLOW_IDS, TASK_IDS);
+  const r = createRoundState(PLAN, s.value, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE);
   if (!r.ok) throw new Error('setup failed');
   return r.value;
 }
@@ -135,7 +137,7 @@ describe('tally', () => {
   });
 
   it('rejects a state the engine did not build', () => {
-    const r = tally([], { ballots: [], seats: [] });
+    const r = tally([], { ballots: [], seats: [], roundDeadline: ROUND_DEADLINE });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.details).toEqual({ field: 'state', reason: 'state-not-frozen' });
   });

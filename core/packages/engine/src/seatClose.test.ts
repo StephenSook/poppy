@@ -15,13 +15,15 @@ const WORKFLOW_IDS = Array.from({ length: PLAN.workflowsPerArena }, (_, i) => `w
 const TASK_IDS = Array.from({ length: PLAN.tasksPerWorkflow }, (_, i) => `task-${i}`);
 const FAST: ExclusionRule = { id: 'too-fast', kind: 'min-seat-duration', minMs: 1000 };
 const DEADLINE = 10_000;
+/** A Round_Deadline far beyond every time these tests use, so the round never closes here. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 
 function round(rules?: readonly ExclusionRule[]): RoundState {
   const g = createGenerator('seat-close-test-seed');
   if (!g.ok) throw new Error('setup failed');
   const s = buildSchedule(PLAN, g.value);
   if (!s.ok) throw new Error('setup failed');
-  const r = createRoundState(PLAN, s.value, WORKFLOW_IDS, TASK_IDS, rules);
+  const r = createRoundState(PLAN, s.value, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE, rules);
   if (!r.ok) throw new Error('setup failed');
   return r.value;
 }

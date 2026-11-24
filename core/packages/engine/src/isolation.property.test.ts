@@ -26,6 +26,8 @@ import type {
 const NUM_RUNS = 100;
 const DEADLINE = 10_000;
 const SHORT_DEADLINE = 100;
+/** A Round_Deadline far beyond every time these properties use, so the round never closes. */
+const ROUND_DEADLINE = Number.MAX_SAFE_INTEGER;
 const CHOICES: readonly Choice[] = ['left', 'right', 'tie'];
 const FAST: ExclusionRule = { id: 'too-fast', kind: 'min-seat-duration', minMs: 1000 };
 
@@ -107,7 +109,7 @@ function initial(seed: string): RoundState {
   if (!g.ok) throw new Error('expected a generator');
   const s = buildSchedule({ ...DEFAULT_ROUND_PLAN }, g.value);
   if (!s.ok) throw new Error('expected a schedule');
-  const r = createRoundState({ ...DEFAULT_ROUND_PLAN }, s.value, WORKFLOW_IDS, TASK_IDS, [{ ...FAST }]);
+  const r = createRoundState({ ...DEFAULT_ROUND_PLAN }, s.value, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE, [{ ...FAST }]);
   if (!r.ok) throw new Error('expected a round state');
   return r.value;
 }

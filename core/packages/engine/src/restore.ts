@@ -146,7 +146,9 @@ function copySeat(value: unknown): SeatState {
  * The full shape is validated: the state, every recorded ballot and its Ballot (the five id
  * fields non-empty strings, a known choice and evidenceClass, a finite recordedAt), and every
  * seat (a non-empty seatId, a non-empty studyIdentity or null, a known status, a finite
- * assignedAt or null, and scheduled entries with index positions and non-empty ids). A bad value
+ * assignedAt or null, and scheduled entries with index positions and non-empty ids), and a finite
+ * `roundDeadline`, which is required: a missing or non-finite one is refused with details
+ * `{ field: 'roundDeadline', reason: 'not-a-finite-number' }`. A bad value
  * is a ValidationError with details `{ field, reason }`, where field is a path such as
  * `seats.status`, and never the value itself.
  *
@@ -172,7 +174,18 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
     if (seatIds.size !== seats.length) throw new Invalid('seats.seatId', 'duplicate-seat-id');
     const rulesRaw = dataValue(raw, 'exclusionRules', 'exclusionRules');
     const exclusionsRaw = dataValue(raw, 'exclusions', 'exclusions');
-    const extra: { exclusionRules?: readonly ExclusionRule[]; exclusions?: readonly ExclusionRecord[] } = {};
+    const extra: {
+      exclusionRules?: readonly ExclusionRule[];
+      exclusions?: readonly ExclusionRecord[];
+      closed?: true;
+    } = {};
+    // The Round_Deadline is required, so a missing or non-finite value is refused.
+    const roundDeadline = finiteNumber(dataValue(raw, 'roundDeadline', 'roundDeadline'), 'roundDeadline');
+    const closedRaw = dataValue(raw, 'closed', 'closed');
+    if (closedRaw !== undefined) {
+      if (closedRaw !== true) throw new Invalid('closed', 'unknown');
+      extra.closed = true;
+    }
     if (rulesRaw !== undefined) {
       const checked = validateExclusionRules(copyArray(rulesRaw, 'exclusionRules', (r) => r));
       if (!checked.ok) {
@@ -189,7 +202,7 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
         });
       });
     }
-    return { ok: true, value: markVerified(Object.freeze({ ballots, seats, ...extra })) };
+    return { ok: true, value: markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra })) };
   } catch (e) {
     if (!(e instanceof Invalid)) throw e;
     return {

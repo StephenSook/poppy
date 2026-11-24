@@ -173,7 +173,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 5: Practice isolation**
   - **Validates: Requirements 6.2, 6.3, 6.4, 6.5, 6.6**
 
-- [ ] 28. Derive the round status and close the round
+- [x] 28. Derive the round status and close the round
   - Implement `roundStatus(state, now)` returning `'open'`, `'complete'` or `'closed'`. It is `complete` when every Active_Seat is a Filled_Seat, and `open` while at least one is not and the Round_Deadline has not passed.
   - When the Round_Deadline passes and the round is not complete, it is `closed`. A round that completed earlier stays `complete`. Neither `open` nor `closed` is recorded as a loss.
   - The Round_Deadline is an argument, with no clock read. Extend `advance` to apply the close.
