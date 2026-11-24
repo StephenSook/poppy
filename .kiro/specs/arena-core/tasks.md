@@ -211,7 +211,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 14: Verdict gate**
   - **Validates: Requirements 8.4, 8.6, 8.8**
 
-- [ ] 34. Write the property test for Property 11: exclusion independence
+- [x] 34. Write the property test for Property 11: exclusion independence
   - Changing every Choice in a seat leaves that seat's exclusion decision unchanged.
   - Exclusion removes whole seats only, and a reason outside the frozen list is rejected.
   - An exclusion on a complete round returns an error and changes nothing.
