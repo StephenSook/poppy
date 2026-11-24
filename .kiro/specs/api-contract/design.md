@@ -297,20 +297,20 @@ All `GET`, no token, no idempotency. The slice holds ten public routes: P1, P2, 
 
 | # | Method and path | Response (200) | Problems | Slice |
 |---|---|---|---|---|
-| P1 | `GET /v1/health` | `{ requestId, status: 'ok' }` | internal-error | yes |
-| P2 | `GET /v1/health/db` | `{ requestId, status: 'ok', checkedAt }` | dependency-unavailable, internal-error | yes |
-| P3 | `GET /v1/status` | `StatusResponse` | rate-limited, internal-error | yes |
-| P4 | `GET /v1/openapi.json` | the committed document, verbatim | internal-error | yes |
-| P5 | `GET /v1/docs` | HTML page for the document (`text/html`) | internal-error | PLANNED |
-| P6 | `GET /v1/arenas` | `ArenaListResponse` | rate-limited, internal-error | yes |
-| P7 | `GET /v1/rounds/{roundId}` | `RoundCardResponse` | not-found, rate-limited, internal-error | yes |
+| P1 | `GET /v1/health` | `{ requestId, status: 'ok' }` | validation-error, internal-error | yes |
+| P2 | `GET /v1/health/db` | `{ requestId, status: 'ok', checkedAt }` | validation-error, dependency-unavailable, internal-error | yes |
+| P3 | `GET /v1/status` | `StatusResponse` | validation-error, rate-limited, internal-error | yes |
+| P4 | `GET /v1/openapi.json` | the committed document, verbatim | validation-error, internal-error | yes |
+| P5 | `GET /v1/docs` | HTML page for the document (`text/html`) | validation-error, internal-error | PLANNED |
+| P6 | `GET /v1/arenas` | `ArenaListResponse` | validation-error, rate-limited, internal-error | yes |
+| P7 | `GET /v1/rounds/{roundId}` | `RoundCardResponse` | validation-error, not-found, rate-limited, internal-error | yes |
 | P8 | `GET /v1/verdicts` | `VerdictListResponse` (complete rounds only) | validation-error, not-found, rate-limited, internal-error | yes |
-| P9 | `GET /v1/rounds/{roundId}/verdict` | `VerdictResponse` | not-found, rate-limited, internal-error | yes |
+| P9 | `GET /v1/rounds/{roundId}/verdict` | `VerdictResponse` | validation-error, not-found, rate-limited, internal-error | yes |
 | P10 | `GET /v1/exports/{releaseId}` | `ExportManifestResponse` | not-found, validation-error, rate-limited, internal-error | yes |
 | P11 | `GET /v1/exports/{releaseId}/{fileName}` | file bytes, allowlisted names only | not-found, validation-error, rate-limited, internal-error | yes |
-| P12 | `GET /v1/task-sets/{taskSetId}/commitments` | `TaskCommitmentsResponse` | not-found, rate-limited, internal-error | PLANNED |
+| P12 | `GET /v1/task-sets/{taskSetId}/commitments` | `TaskCommitmentsResponse` | validation-error, not-found, rate-limited, internal-error | PLANNED |
 
-Query and path parameters are strict. An unknown query parameter is `validation-error`.
+Query and path parameters are strict. An unknown query parameter is `validation-error`. Every route that declares a strict request part (params, query, headers or body) lists `validation-error`, including routes with an empty strict query.
 
 P2 runs one cheap read against the database. A failure is `dependency-unavailable` (503) with `dependency: 'database'`. It reads no round data and returns nothing but the status and the check time.
 
@@ -417,9 +417,9 @@ All under a `voter` session. The session fixes the study identity. A voter never
 |---|---|---|---|---|---|---|
 | V1 | `POST /v1/invitations/redeem` | `{ invitationCode }` | `RedeemResponse` | validation-error, not-found, rate-limited, internal-error | none: the invitation is single-use | yes |
 | V2 | `POST /v1/rounds/{roundId}/seat` | `{}` | `SeatResponse` | unauthorized, forbidden, validation-error, not-found, idempotency-key-reused, conflict-round-state, rate-limited, internal-error | `Idempotency-Key` required | yes |
-| V3 | `GET /v1/rounds/{roundId}/seat/next-pair` | none | `NextPairResponse` | unauthorized, forbidden, not-found, conflict-round-state, rate-limited, internal-error | none: repeated reads return the same pair and token until it is answered | yes |
+| V3 | `GET /v1/rounds/{roundId}/seat/next-pair` | none | `NextPairResponse` | unauthorized, forbidden, validation-error, not-found, conflict-round-state, rate-limited, internal-error | none: repeated reads return the same pair and token until it is answered | yes |
 | V4 | `POST /v1/rounds/{roundId}/ballots` | `VoterBallotSubmission` | `BallotRecordedResponse` | unauthorized, forbidden, validation-error, not-found, conflict-round-state, rate-limited, internal-error | none: the `ballotToken` is the idempotency key | yes |
-| V5 | `GET /v1/rounds/{roundId}/seat/progress` | none | `SeatProgressResponse` | unauthorized, forbidden, not-found, rate-limited, internal-error | none | yes |
+| V5 | `GET /v1/rounds/{roundId}/seat/progress` | none | `SeatProgressResponse` | unauthorized, forbidden, validation-error, not-found, rate-limited, internal-error | none | yes |
 
 ```ts
 export const RedeemBody = request({ invitationCode: z.string().min(1).max(256) });

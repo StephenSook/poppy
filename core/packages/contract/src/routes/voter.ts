@@ -126,6 +126,7 @@ export const getNextPair = createRoute({
   responses: {
     200: { description: 'The next pair, or seat-done', content: json(NextPairResponse) },
     ...problems('get', VOTER_PATHS.nextPair, [
+      'validation-error',
       'unauthorized',
       'forbidden',
       'not-found',
@@ -171,6 +172,7 @@ export const getSeatProgress = createRoute({
   responses: {
     200: { description: 'This seat progress', content: json(SeatProgressResponse) },
     ...problems('get', VOTER_PATHS.progress, [
+      'validation-error',
       'unauthorized',
       'forbidden',
       'not-found',

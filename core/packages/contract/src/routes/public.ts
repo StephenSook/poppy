@@ -164,7 +164,7 @@ export const getHealth = createRoute({
   request: { query: NoQuery },
   responses: {
     200: { description: 'The service is up', content: json(HealthResponse) },
-    ...problems(PUBLIC_PATHS.health, ['internal-error']),
+    ...problems(PUBLIC_PATHS.health, ['validation-error', 'internal-error']),
   },
 });
 
@@ -176,7 +176,7 @@ export const getHealthDb = createRoute({
   request: { query: NoQuery },
   responses: {
     200: { description: 'The database answered one cheap read', content: json(HealthDbResponse) },
-    ...problems(PUBLIC_PATHS.healthDb, ['dependency-unavailable', 'internal-error']),
+    ...problems(PUBLIC_PATHS.healthDb, ['validation-error', 'dependency-unavailable', 'internal-error']),
   },
 });
 
@@ -188,7 +188,7 @@ export const getStatus = createRoute({
   request: { query: NoQuery },
   responses: {
     200: { description: 'Budget and run facts, each with its evidence', content: json(StatusResponse) },
-    ...problems(PUBLIC_PATHS.status, ['rate-limited', 'internal-error']),
+    ...problems(PUBLIC_PATHS.status, ['validation-error', 'rate-limited', 'internal-error']),
   },
 });
 
@@ -204,7 +204,7 @@ export const getOpenApiDocument = createRoute({
       headers: RequestIdHeader,
       content: json(z.looseObject({ openapi: z.string() })),
     },
-    ...problems(PUBLIC_PATHS.openapi, ['internal-error']),
+    ...problems(PUBLIC_PATHS.openapi, ['validation-error', 'internal-error']),
   },
 });
 
@@ -216,7 +216,7 @@ export const getArenas = createRoute({
   request: { query: NoQuery },
   responses: {
     200: { description: 'The arenas', content: json(ArenaListResponse) },
-    ...problems(PUBLIC_PATHS.arenas, ['rate-limited', 'internal-error']),
+    ...problems(PUBLIC_PATHS.arenas, ['validation-error', 'rate-limited', 'internal-error']),
   },
 });
 
@@ -228,7 +228,7 @@ export const getRound = createRoute({
   request: { params: RoundParams, query: NoQuery },
   responses: {
     200: { description: 'The round card', content: json(RoundCardResponse) },
-    ...problems(PUBLIC_PATHS.round, ['not-found', 'rate-limited', 'internal-error']),
+    ...problems(PUBLIC_PATHS.round, ['validation-error', 'not-found', 'rate-limited', 'internal-error']),
   },
 });
 
@@ -252,7 +252,7 @@ export const getVerdict = createRoute({
   request: { params: RoundParams, query: NoQuery },
   responses: {
     200: { description: 'The stored verdict and its recompute data', content: json(VerdictResponse) },
-    ...problems(PUBLIC_PATHS.verdict, ['not-found', 'rate-limited', 'internal-error']),
+    ...problems(PUBLIC_PATHS.verdict, ['validation-error', 'not-found', 'rate-limited', 'internal-error']),
   },
 });
 
