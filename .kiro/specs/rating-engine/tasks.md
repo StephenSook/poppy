@@ -68,7 +68,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add unit tests of the `n = 1000` table: bp 250 gives index 24, 9750 gives 974, 125 gives 12, 9875 gives 987. Add tests for `n = 1` and `n = 4` (lower index 0, upper index 3) and for a gate exactly at one half (not listed) and just above (listed).
   - _Requirements: 4.9, 5.1, 5.2, 5.3, 5.4, 5.5, 5.7_
 
-- [ ] 11. Assemble computeWith and computeRatingVerdict
+- [x] 11. Assemble computeWith and computeRatingVerdict
   - In `compute.ts`, add `computeWith(input, makeGenerator)` that validates, scores, draws, picks the bounds per workflow from that workflow's own records and the shared resamples, applies the gate, sorts the entries by workflow id and returns a frozen `RatingVerdict`. Add `computeRatingVerdict` that passes `random.ts`'s `createGenerator`.
   - Keep no state between calls, read no clock and offer no partial-round operation.
   - Add a unit test that a valid input returns `ok: true` with all fields of design.md.
