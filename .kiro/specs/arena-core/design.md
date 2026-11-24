@@ -1,0 +1,301 @@
+# Design Document
+
+## Overview
+
+arena-core is the blind-vote engine of poppy. It lives in `core/packages/engine` and is a library of pure TypeScript functions. It does no I/O. It makes no network call, no database call, no file read and no clock read. It uses no ambient randomness.
+
+Everything the engine needs comes in as an argument: the current time, the round deadline, the seat deadlines, the seed, the hash commitments, and the full ballot history. Everything it produces is a return value. The caller (the API, the worker or the browser) stores state and passes it back in. Given the same arguments, the engine returns the same values in the browser and on the server.
+
+Scope follows the requirements document. The rating fit and intervals belong to the rating-engine spec. HTTP routes belong to the api-contract spec. Storage belongs to the data-model spec. The engine produces the Verdict input. It does not compute the Verdict.
+
+## Design principles
+
+- **Pure functions over values.** Each operation takes a state value and returns a new state value plus a result or an error. No operation changes its input.
+- **Time and seed are arguments.** Every operation that depends on time takes `now`. Every operation that draws chance takes a Seeded_Generator. A missing seed is a validation error (Requirement 2.7).
+- **Seed secrecy (Requirements 13.1 to 13.4).** The seed behind side assignment and opaque ids is server-only. It never appears in a Pair_View, in any voter-facing value, or in anything the browser build receives for a counted round. Practice pairs in the browser use their own separate seed, which has no link to any counted-round seed.
+- **The client sends choices, not facts.** A voter submits only `pairId`, `ballotToken` and `choice`, plus its session. The caller fills every other ballot field from its own stored records and the private mapping, never from the client (Requirements 13.5 to 13.7).
+- **Machine codes, not display text.** `roundStatus` returns codes. The UI maps them to words.
+- **Recompute from history.** Tallies and round state come from the full ballot history passed in. The engine holds no running total (Requirement 9).
+- **Errors are values.** Operations return `Result<T, EngineError>`. They do not throw for expected failures.
+- **No word that names an app.** Source, fixtures, tests and comments use neutral terms (Requirement 11.6).
+- **No sealed text.** Source and fixtures hold only hash commitments for sealed tasks (Requirements 10.5 and 11.7).
+
+## Architecture
+
+Modules inside `core/packages/engine/src`, each a set of pure functions:
+
+| Module | Job | Requirements |
+|---|---|---|
+| `random` | Seeded_Generator: a small deterministic generator built from a seed. No `Math.random`. | 2, 11.4 |
+| `plan` | Validate a Round_Plan, apply defaults, build the seat schedule. | 3 |
+| `blinding` | Build Pair_Views and the separate private mapping. Serialize and parse. | 1 |
+| `sides` | Assign Side_Labels from the generator, balanced within a seat. | 2 |
+| `seats` | Seat requests, seat rules, seat close, Filled_Seat marking. | 4 |
+| `ballots` | Validate and record ballots, idempotence, conflict, Choice to Arm translation. | 5 |
+| `evidence` | Evidence_Class tagging and Verdict input filtering. | 6 |
+| `exclusion` | Frozen Exclusion_Rules and seat exclusion decisions. | 7 |
+| `release` | Seat release and Replacement_Seat creation. | 12 |
+| `round` | Round_State derivation, deadline close, one-time Verdict gate. | 8 |
+| `tally` | Tallies per workflow and per task from full history. | 9 |
+| `heldout` | Task_Set protection, creator-facing redaction, Practice_Pair rules. | 10 |
+
+Data flow for one round:
+
+1. The caller builds a Round_Plan and calls `plan` to validate it and get a seat schedule.
+2. The caller calls `blinding` and `sides` on the server with a seed to get Pair_Views and the private mapping. Only the Pair_Views go to voters. The seed stays on the server.
+3. Voters send a VoterBallotSubmission. The caller builds the full Ballot from its own records and the private mapping, then calls `ballots` and `seats` with the stored history and `now`. The engine returns the new history or an error.
+4. The caller calls `round` with the history, `now` and the round deadline to get the status code (`open`, `complete` or `closed`). When the code is `complete`, the caller may request the Verdict gate once.
+5. The gate returns the Verdict input. The rating-engine computes the Verdict from it.
+
+## Components and interfaces
+
+The sketches below show the shape of the interfaces. They are not final signatures.
+
+```ts
+type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+
+type Choice = 'left' | 'right' | 'tie';
+type EvidenceClass = 'counted' | 'judge' | 'guest';
+
+interface RoundPlan {
+  workflowsPerArena: number;
+  tasksPerWorkflow: number;
+  countedBallotsPerTaskPerWorkflow: number;
+  seats: number;
+  ballotsPerSeat: number;
+  tasksPerWorkflowPerSeat: number;
+}
+
+// Voter-facing. No arm, creator, workflow, model, baseline or side field.
+interface PairView {
+  pairId: string;          // opaque
+  leftOutputId: string;    // opaque
+  rightOutputId: string;   // opaque
+  leftOutput: string;
+  rightOutput: string;
+}
+
+// Server-only. A separate type from PairView.
+interface PrivateMapping {
+  pairId: string;
+  left: Arm;
+  right: Arm;
+}
+
+// What the client sends (Requirements 13.5 to 13.8). Nothing else is read from the client.
+// The session identifies the voter. It is handled by the caller and is not a Ballot field.
+interface VoterBallotSubmission {
+  pairId: string;          // opaque id from the Pair_View the voter saw
+  ballotToken: string;     // opaque, unique per submission
+  choice: Choice;
+}
+
+// The server-side record. The caller builds it; the client never sends it.
+interface Ballot {
+  ballotToken: string;     // from the client
+  pairId: string;          // from the client
+  choice: Choice;          // from the client
+  seatId: string;          // from the caller's session and seat records
+  evidenceClass: EvidenceClass; // from the caller's session and seat records
+  taskId: string;          // from the private mapping for pairId
+  workflowId: string;      // from the private mapping for pairId
+}
+```
+
+Where each Ballot field comes from:
+
+| Field | Source |
+|---|---|
+| `ballotToken`, `pairId`, `choice` | The client, in the VoterBallotSubmission. |
+| `seatId` | The caller's stored seat record for the session's Study_Identity. |
+| `evidenceClass` | The caller's stored record of the session: a counted seat holder, a judge or a guest. |
+| `taskId`, `workflowId` | The caller's private mapping for `pairId`. |
+
+The caller rejects a submission that carries any field other than these (Requirement 13.8). It also rejects a submission whose `pairId` is not in the private mapping for that seat, before it calls the engine (Requirement 13.9). The engine still validates the Choice, the Evidence_Class and the seat rules on the finished Ballot (Requirements 4.6, 4.7, 5.2 and 6.7). A client cannot choose its own seat, task, workflow or evidence class.
+
+Key operations:
+
+- `validatePlan(partial) -> Result<RoundPlan, PlanError>`: applies the defaults, checks Requirements 3.3 to 3.5, 3.9 and 3.10, and names the failing check and values.
+- `buildSchedule(plan, seed) -> Result<SeatSchedule, PlanError>`: assigns tasks to seats so every task of every workflow gets the planned ballot count, and no seat repeats a task.
+- `buildPairView(output pair, generator) -> { view: PairView; mapping: PrivateMapping }`: generates opaque ids from the generator, never from workflow, creator or Arm. It takes the generator, not the seed, so the seed is never part of the view or the mapping.
+- `assignSides(seat pairs, generator) -> Result<SideAssignment, ValidationError>`: balances the workflow Arm across left and right overall and within each workflow.
+- `requestSeat(state, studyIdentity, now) -> Result<SeatState, SeatError>`
+- `recordBallot(state, ballot, now) -> Result<RoundState, BallotError>`: takes the server-side Ballot, never a VoterBallotSubmission.
+- `excludeSeat(state, seatId, reason, now) -> Result<RoundState, ExclusionError>`
+- `advance(state, now) -> RoundState`: applies seat-deadline releases and the round-deadline close. Every operation calls it first.
+- `roundStatus(state, now) -> 'open' | 'complete' | 'closed'`: machine codes, mapped to display words in the table below.
+- `requestVerdictInput(state, now) -> Result<VerdictInput, VerdictGateError>`
+- `tally(history, state) -> Tally`
+- `redactForCreator(taskSet, output) -> CreatorFacingOutput`
+- `buildPracticePair(task, taskSet, generator) -> Result<PracticePair, HeldOutError>`
+
+### Round status codes
+
+`roundStatus` returns a machine code. The UI shows the display words. The requirement wording stays as written.
+
+| Code | Meaning | Requirement state | UI words |
+|---|---|---|---|
+| `open` | Not every Active_Seat is a Filled_Seat and the Round_Deadline has not passed. | `not enough votes yet` (can still change) | "not enough votes yet" |
+| `complete` | Every Active_Seat is a Filled_Seat. Final. | complete | "complete" |
+| `closed` | The Round_Deadline passed and the round was not complete. Final. | `not enough votes yet` (final) | "not enough votes yet" |
+
+The words "not enough votes yet" are display text for `open` and `closed`. Neither code is a loss for any workflow. Error values carry the code, not the display text.
+
+## Data models
+
+State values the caller stores and passes back:
+
+- **RoundState**: plan, frozen Exclusion_Rules, seats (with status), ballot history, round deadline, status, and an optional verdict request record.
+- **SeatState**: seat id, Study_Identity, scheduled ballots, Seat_Deadline, status, and `replacesSeatId` when it is a Replacement_Seat.
+- **Seat status**: `open`, `filled`, `excluded` or `released`. A seat is `released` when it was excluded or when its Seat_Deadline passed before all its ballots were cast.
+- **Exclusion record**: seat id and the Exclusion_Rule that applied (Requirement 7.8).
+- **Verdict request record**: the Verdict input and the time of the request. A later request returns this record (Requirement 8.6).
+- **Commitment**: the hash of a sealed task. Sealed text never appears in these values.
+
+## Key design decisions
+
+**Round_State is derived, with one exception.** Status comes from the seats, the history, `now` and the round deadline. The only stored fact is the close: once a round has closed or completed, the engine marks it final and rejects every later change (Requirements 7.10, 8.7, 8.14 and 12.11). This keeps the final state stable even if the history is replayed.
+
+**One sweep before every operation.** `advance(state, now)` releases seats whose Seat_Deadline passed and closes a round whose Round_Deadline passed. Putting this in one function keeps deadline handling in one place and makes it testable on its own.
+
+**Exclusion is decided at seat close.** A seat reaches Seat_Close when all its ballots are cast or its Seat_Deadline passes. The engine evaluates the Exclusion_Rules at that point, on inputs that hold no Choice and no Arm result, before the seat can become a Filled_Seat (Requirements 7.5, 7.9 and 4.9).
+
+**Release creates a replacement.** When a seat is excluded or its deadline passes, the engine marks it released and creates one Replacement_Seat with the same scheduled ballots. The caller supplies the new Study_Identity and the new Seat_Deadline. The engine rejects a Study_Identity that holds or held any seat in the round (Requirements 12.4 and 12.5). Released ballots stay in the history but never enter the Verdict input.
+
+**Verdict gate returns input, not a verdict.** The gate returns the Verdict input once for a complete round. The rating-engine computes the Verdict from that input. The caller stores the result against the verdict request record.
+
+**Idempotence by token.** A ballot with a known Ballot_Token and the same Choice is a no-op. The same token with a different Choice returns a conflict error and keeps the first ballot (Requirement 5.5).
+
+**Opaque ids come from the generator.** Pair ids and output ids are drawn from the Seeded_Generator, so no id can be derived from the workflow id, creator or Arm (Requirement 1.3).
+
+**The seed stays on the server.** For a counted round, the caller creates the generator on the server, builds the Pair_Views and the private mapping there, and sends only the Pair_Views to the browser. The seed and the generator state never leave the server. If the seed leaked, a reader could rebuild the side assignment. For practice pairs, the browser may build pairs itself, using a practice seed that is separate from every counted-round seed and that is not derived from one. **Requirements 13.1 to 13.4.**
+
+## Error handling
+
+All expected failures are values in `EngineError`. Each error has a code, a message and the values involved.
+
+| Error | Cause | Requirement |
+|---|---|---|
+| `PlanError` | A plan check fails or a field is not a positive integer. | 3.8, 3.9, 3.10 |
+| `ValidationError` | A missing seed, an unknown Choice, a missing or unknown Evidence_Class, or a submission with an extra field. | 2.7, 5.2, 6.7, 13.8 |
+| `SeatError` | No seat available, a fifth ballot on one workflow, a repeated task, or a ballot for a released seat. | 4.6, 4.7, 4.8, 12.10 |
+| `ConflictError` | The same Ballot_Token with a different Choice. | 5.5 |
+| `ExclusionError` | A reason not in the frozen list, or an exclusion on a complete round. | 7.3, 7.10 |
+| `VerdictGateError` | A verdict request on a round whose status is `open` or `closed`. It carries that status code. | 8.5, 8.12 |
+| `HeldOutError` | A Practice_Pair for a task in a set that is not retired. | 10.4 |
+
+## Testing strategy
+
+- **Property tests** use fast-check with `numRuns` of at least 100. Each is tagged `Feature: arena-core, Property <N>`.
+- **Example tests** cover the default plan, the 25-seat plan, and the named error cases.
+- **Static checks** scan engine source, fixtures, tests and comments for a word that names an app, for sealed task text, and for an uppercase spelling of the product name (Requirements 11.6 to 11.8).
+- **Purity check** fails if engine source imports a network, file system, database or clock module, or calls `Date.now`, `new Date()` or `Math.random` (Requirements 11.1 to 11.4). An ESLint rule enforces this.
+- **Cross-runtime check** runs the same fixtures in Node and in a browser-like environment and compares outputs byte for byte (Requirement 11.5).
+- Tests use generators for plans, seeds, seat histories and ballot histories. Generated data is synthetic and never claims to be a real vote.
+
+## Correctness properties
+
+A property holds for all valid inputs. Each property below is planned as one fast-check test with `numRuns` of at least 100 and the tag `Feature: arena-core, Property <N>`.
+
+### Property 1: Blinding
+
+For any round and any seed, no voter-facing view contains an arm, creator, workflow, model, baseline or side label. A view serialized to JSON has no field and no value that names any of them. Two inputs that differ only in those fields produce views identical except for the outputs and opaque ids.
+
+The seed is also absent. For any seed, the serialized Pair_View and every other voter-facing value contain no seed and no generator state, in any encoding the test checks (decimal, hex and base64 of the seed). The values built for the browser for a counted round contain no seed either. A practice pair uses a practice seed that differs from, and cannot be derived from, any counted-round seed.
+
+**Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.7, 13.1, 13.2, 13.3, 13.4**
+
+### Property 2: Side assignment
+
+For any seed, each output appears exactly once per pair. Sides come only from the seed: the same seed and inputs give the same sides, and no other source of randomness is read. Within one seat, the workflow Arm is on the left in half of the pairs (a difference of at most 1 when the count is odd), and the same holds within each workflow.
+
+**Validates: Requirements 1.1, 2.2, 2.3, 2.4, 2.5, 2.6**
+
+### Property 3: Ballots and tally
+
+Recording any ballot twice gives the same state as recording it once. The counted tally equals a recount from the full history, in any order of ballots, with or without duplicates. For each workflow, left, right and tie counts sum to the number of Counted_Ballots from Filled_Seats for that workflow.
+
+**Validates: Requirements 5.3, 5.4, 9.1, 9.3, 9.4, 9.5, 9.6**
+
+### Property 4: Completion
+
+Adding a ballot never makes a complete round incomplete. A request for a verdict on a round whose status is `open` returns an error that carries the code `open`, and no verdict input is produced. A round that completed before the round deadline stays `complete` after it.
+
+**Validates: Requirements 8.1, 8.2, 8.5, 8.7, 8.13**
+
+### Property 5: Practice isolation
+
+Judge and guest ballots never change the counted tally, the Verdict input or a listing. Adding or removing any number of them leaves the Verdict input unchanged. Adding Counted_Ballots from a seat that is not a Filled_Seat also leaves it unchanged.
+
+**Validates: Requirements 6.2, 6.3, 6.4, 6.5, 6.6**
+
+### Property 6: Held-out isolation
+
+No creator-facing output contains a task body from a Task_Set that is not retired. This includes a Task_Set whose retirement marker cannot be validated. A Practice_Pair is built only from a retired set.
+
+**Validates: Requirements 10.1, 10.2, 10.3, 10.4, 10.6, 10.7**
+
+### Property 7: Seat rules
+
+No seat repeats a task, and nobody exceeds 4 counted ballots on one workflow. In a default-plan seat, the 12 task identities are pairwise different, with 4 for each of the 3 workflows. A study identity holds at most one seat per round.
+
+**Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7**
+
+### Property 8: Plan arithmetic and schedule
+
+For any valid Round_Plan, the plan passes the three checks and the schedule gives every task of every workflow exactly the planned ballot count and every seat exactly the planned ballots per seat. The sum of planned ballots across seats equals workflows x tasks per workflow x counted ballots per task per workflow. Any plan that fails a check is rejected with an error that names the check.
+
+**Validates: Requirements 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12**
+
+### Property 9: Pair view round trip
+
+Serializing a Pair_View and parsing it gives an equivalent Pair_View.
+
+**Validates: Requirement 1.6**
+
+### Property 10: Choice translation round trip
+
+Translating a Choice to an Arm result and back with the same private mapping returns the original Choice. The translation happens only inside the private mapping, after the ballot is recorded.
+
+**Validates: Requirements 5.6, 5.7**
+
+### Property 11: Exclusion independence
+
+Changing every Choice in a seat leaves that seat's exclusion decision unchanged. Exclusion removes whole seats only. A reason not in the frozen list is rejected. An exclusion on a complete round returns an error and changes no seat, no state and no verdict.
+
+**Validates: Requirements 7.3, 7.4, 7.5, 7.6, 7.7, 7.10**
+
+### Property 12: Release and replacement
+
+The Verdict input never contains a ballot from a Released_Seat. A released seat gets exactly one Replacement_Seat with the same planned ballots, held by a Study_Identity that held no seat in the round. The sum of planned ballots across Active_Seats equals the plan total after any release history. No seat is released and no replacement is created once the round is complete or closed.
+
+**Validates: Requirements 12.3, 12.4, 12.5, 12.8, 12.9, 12.11, 12.12, 12.13**
+
+### Property 13: Round deadline
+
+When the round deadline has passed and the round is not complete, `roundStatus` returns `closed`, which the UI shows as "not enough votes yet". The closed round gives no verdict input, now or later, and the state is not recorded as a loss for any workflow. Later ballots, exclusions, releases and replacements do not change a closed round.
+
+**Validates: Requirements 8.3, 8.9, 8.10, 8.11, 8.12, 8.14**
+
+### Property 14: Verdict gate
+
+For a complete round, the first verdict request returns the Verdict input and every later request returns the earlier record without computing a second one. The Verdict input holds exactly the planned total of Counted_Ballots.
+
+**Validates: Requirements 8.4, 8.6, 8.8**
+
+### Property 15: Determinism and purity
+
+The same arguments give identical outputs on repeated calls. No operation reads the clock, the network, a database or ambient randomness. Operations return new values and do not change their inputs.
+
+**Validates: Requirements 2.1, 2.3, 4.11, 9.2, 9.3, 11.1, 11.2, 11.3, 11.4, 11.5**
+
+### Requirements not covered by a property test
+
+Requirements 3.1, 3.2, 3.6 and 3.7 (plan fields, defaults and the two named plans), 4.8, 4.9 and 4.10 (no seat available, seat fill and seat deadline), 5.1, 5.2 and 6.7 (input validation), 6.1 (tagging), 7.1, 7.2, 7.8 and 7.9 (rule freezing, records and decision order), 10.5, 11.6, 11.7 and 11.8 (static checks), 13.5 to 13.10 (the submission boundary, tested as examples at the caller) are covered by example tests and static checks, as listed under Testing strategy.
+
+## Assumptions to confirm
+
+- The engine hashes nothing at run time beyond comparing a supplied commitment to a supplied hash. The hash function is passed in, so the engine imports no crypto module.
+- The caller supplies the Study_Identity and the Seat_Deadline for each Replacement_Seat. The engine does not choose people.
+- A verdict request record stores the Verdict input. The rating-engine result is stored by the caller and is not part of the engine state.
+- Property 2 adds "each output appears exactly once per pair" to the stated requirements. It follows from Requirement 1.1 and is tested there.
