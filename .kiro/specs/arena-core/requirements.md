@@ -48,7 +48,7 @@ Decision: "all 12 tasks different" means the 12 task identities in one seat are 
 - **Exclusion_Rule**: A reason for excluding a Seat. The list of Exclusion_Rules is an input to the Round, fixed before the Round starts and frozen when it starts.
 - **Verdict**: The result computed once for a complete Round.
 - **Round_State**: One of `complete` or `not enough votes yet`. The state `not enough votes yet` is open until the Round_Deadline passes. If the Round is not complete when the Round_Deadline passes, the Round closes and `not enough votes yet` is its final state.
-- **Task_Set**: A group of hidden tasks used in a Round.
+- **Task_Set**: A group of hidden tasks used in a Round. A Round has one Task_Set, and all workflows of the Round share that one Task_Set, so every workflow is compared on the same tasks.
 - **Retired_Task_Set**: A Task_Set that has been marked retired, so its task bodies may be shown.
 - **Practice_Pair**: A Pair_View built for practice, which never changes a listing.
 - **Listing**: The sale status of a workflow. Only a Verdict on a complete Round can change it.
@@ -101,6 +101,7 @@ Decision: "all 12 tasks different" means the 12 task identities in one seat are 
 10. IF tasks per workflow per seat is greater than 4, THEN THE Engine SHALL reject the Round_Plan.
 11. WHEN a valid Round_Plan is given, THE Engine SHALL produce a seat schedule in which every task of every workflow appears in exactly the planned number of counted ballots, and every Seat has exactly the planned number of ballots.
 12. FOR ALL valid Round_Plans, the sum of planned ballots across all Seats SHALL equal workflows per arena x tasks per workflow x counted ballots per task per workflow (invariant).
+13. IF workflows per arena x tasks per workflow per seat is greater than tasks per workflow, THEN THE Engine SHALL reject the Round_Plan with a plan error that names the check `distinct-tasks-per-seat` and the values involved, because a Seat cannot hold pairwise different tasks drawn from the one Task_Set shared by the workflows of the Round.
 
 ### Requirement 4: Seat Rules
 

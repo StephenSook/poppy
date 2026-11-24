@@ -123,7 +123,7 @@ The caller rejects a submission that carries any field other than these (Require
 
 Key operations:
 
-- `validatePlan(partial) -> Result<RoundPlan, PlanError>`: applies the defaults, checks Requirements 3.3 to 3.5, 3.9 and 3.10, and names the failing check and values.
+- `validatePlan(partial) -> Result<RoundPlan, PlanError>`: applies the defaults, checks Requirements 3.3 to 3.5, 3.9, 3.10 and 3.13, and names the failing check and values. Checks run in this order: `positive-integer` field checks; the cap of 4 tasks per workflow per seat (`per-seat-cap`), which runs before the arithmetic; `distinct-tasks-per-seat` (workflows per arena x tasks per workflow per seat must be at most tasks per workflow, because all workflows of a Round share one Task_Set and a Seat cannot hold pairwise different tasks otherwise; Requirement 3.13); then the arithmetic checks `total-ballots`, `ballots-per-seat` and `per-workflow-ballots`, with every failing check reported.
 - `buildSchedule(plan, seed) -> Result<SeatSchedule, PlanError>`: assigns tasks to seats so every task of every workflow gets the planned ballot count, and no seat repeats a task.
 - `buildPairView(output pair, idSource) -> { view: PairView; mapping: PrivateMapping }`: draws `pairId`, `leftOutputId` and `rightOutputId` from the IdSource, never from the Seeded_Generator and never from workflow, creator or Arm. It takes no seed and no generator, so neither can reach the view or the mapping (Requirements 1.3 and 13.1). Side placement is a separate step, `assignSides`, whose only product that reaches a voter is the final left and right placement of the outputs.
 - `assignSides(seat pairs, generator) -> Result<SideAssignment, ValidationError>`: balances the workflow Arm across left and right overall and within each workflow.
@@ -184,7 +184,7 @@ All expected failures are values in `EngineError`. Each error has a code, a mess
 
 | Error | Cause | Requirement |
 |---|---|---|
-| `PlanError` | A plan check fails or a field is not a positive integer. | 3.8, 3.9, 3.10 |
+| `PlanError` | A plan check fails or a field is not a positive integer. | 3.8, 3.9, 3.10, 3.13 |
 | `ValidationError` | A missing seed, an unknown Choice, a missing or unknown Evidence_Class, or a submission with an extra field. | 2.7, 5.2, 6.7, 13.8 |
 | `SeatError` | No seat available, a fifth ballot on one workflow, a repeated task, or a ballot for a released seat. | 4.6, 4.7, 4.8, 12.10 |
 | `ConflictError` | The same Ballot_Token with a different Choice. | 5.5 |
@@ -253,9 +253,9 @@ No seat repeats a task, and nobody exceeds 4 counted ballots on one workflow. In
 
 ### Property 8: Plan arithmetic and schedule
 
-For any valid Round_Plan, the plan passes the three checks and the schedule gives every task of every workflow exactly the planned ballot count and every seat exactly the planned ballots per seat. The sum of planned ballots across seats equals workflows x tasks per workflow x counted ballots per task per workflow. Any plan that fails a check is rejected with an error that names the check.
+For any valid Round_Plan, the plan passes the three checks and the `distinct-tasks-per-seat` check (workflows per arena x tasks per workflow per seat is at most tasks per workflow), and the schedule gives every task of every workflow exactly the planned ballot count and every seat exactly the planned ballots per seat. The sum of planned ballots across seats equals workflows x tasks per workflow x counted ballots per task per workflow. Any plan that fails a check is rejected with an error that names the check. Any plan where workflows per arena x tasks per workflow per seat is greater than tasks per workflow is rejected with a PlanError that names `distinct-tasks-per-seat` and the values involved.
 
-**Validates: Requirements 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12**
+**Validates: Requirements 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12, 3.13**
 
 ### Property 9: Pair view round trip
 
