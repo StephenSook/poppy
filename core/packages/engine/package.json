@@ -14,7 +14,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tools/tsconfig.json",
-    "lint": "eslint src",
+    "lint": "eslint src tools/rating-bench",
+    "bench:node": "node --experimental-transform-types tools/rating-bench/node.ts",
     "golden:update": "node --experimental-transform-types tools/golden-update.ts",
     "scan:sealed": "node tools/text-scan/sealed-cli.ts",
     "test": "vitest run"

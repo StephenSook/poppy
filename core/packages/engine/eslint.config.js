@@ -27,4 +27,15 @@ export default [
     files: ['src/rating/**/*.test.ts'],
     rules: { 'purity/exact-math': 'off' },
   },
+  {
+    // The timing harness tools are parsed and linted. measure.ts takes its clock as an
+    // argument, so it keeps the purity rule on. node.ts and the tests may use node modules.
+    files: ['tools/rating-bench/**/*.ts'],
+    languageOptions: { parser: tsParser, sourceType: 'module' },
+    plugins: { purity: purityPlugin },
+  },
+  {
+    files: ['tools/rating-bench/measure.ts'],
+    rules: { 'purity/no-impure': 'error' },
+  },
 ];
