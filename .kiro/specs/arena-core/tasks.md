@@ -166,7 +166,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 3: Ballots and tally**
   - **Validates: Requirements 5.3, 5.4, 9.1, 9.3, 9.4, 9.5, 9.6**
 
-- [ ] 27. Write the property test for Property 5: practice isolation
+- [x] 27. Write the property test for Property 5: practice isolation
   - Adding or removing any number of judge or guest ballots leaves the counted tally, the Verdict input and every listing unchanged.
   - Adding Counted_Ballots from a seat that is not a Filled_Seat leaves the Verdict input unchanged.
   - _Requirements: 6.2, 6.3, 6.4, 6.5, 6.6_
