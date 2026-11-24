@@ -1,5 +1,6 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
+import type { SeatState } from './seats.js';
 import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
 
 /** A stored ballot. The time is set once, by the call that stored it. */
@@ -10,16 +11,17 @@ export interface RecordedBallot {
 }
 
 /**
- * The ballot history of one round, in insertion order. This is the only field implemented by
- * the ballot task. Seats, exclusion, deadlines and status are added by later tasks.
+ * The ballot history of one round, in insertion order, and its seats. Exclusion, deadlines and
+ * round status are added by later tasks.
  */
 export interface RoundState {
   ballots: readonly RecordedBallot[];
+  seats: readonly SeatState[];
 }
 
-/** A round with no ballots. */
+/** A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. */
 export function emptyRoundState(): RoundState {
-  return { ballots: [] };
+  return { ballots: [], seats: [] };
 }
 
 const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
@@ -121,5 +123,5 @@ export function recordBallot(
     return { ok: true, value: state };
   }
 
-  return { ok: true, value: { ballots: [...state.ballots, { ballot: copy, recordedAt: now }] } };
+  return { ok: true, value: { ...state, ballots: [...state.ballots, { ballot: copy, recordedAt: now }] } };
 }

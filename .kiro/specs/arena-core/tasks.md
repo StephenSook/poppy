@@ -112,7 +112,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 10: Choice translation round trip**
   - **Validates: Requirements 5.6, 5.7**
 
-- [ ] 18. Request a seat
+- [x] 18. Request a seat
   - Implement `requestSeat(state, studyIdentity, now)`: a second request by the same identity returns the existing seat, at most one seat per identity per round, and an error when no seat is available.
   - Example tests for each case.
   - _Requirements: 4.1, 4.2, 4.8_

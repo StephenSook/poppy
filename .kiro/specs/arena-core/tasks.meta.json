@@ -480,6 +480,18 @@
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795498570057
       }
+    ],
+    "18. Request a seat": [
+      {
+        "executionId": "cb500866-da42-4faf-9f30-4607c0ccfc8f",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498643894
+      },
+      {
+        "executionId": "cb500866-da42-4faf-9f30-4607c0ccfc8f",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498759206
+      }
     ]
   }
 }

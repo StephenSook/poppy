@@ -23,6 +23,8 @@ export { buildPairView, parsePairView, serializePairView } from './blinding.js';
 export type { BuiltPair, IdSource, PairOutputs } from './blinding.js';
 export { emptyRoundState, recordBallot } from './ballots.js';
 export type { RecordedBallot, RoundState } from './ballots.js';
+export { createRoundState, requestSeat } from './seats.js';
+export type { SeatRequestResult, SeatState, SeatStatus } from './seats.js';
 export { armResultToChoice, translateChoice, translateRecordedBallot } from './translate.js';
 export type { ArmResult } from './translate.js';
 export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
