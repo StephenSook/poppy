@@ -1,0 +1,2519 @@
+{
+  "components": {
+    "parameters": {},
+    "schemas": {
+      "ArenaListResponse": {
+        "properties": {
+          "arenas": {
+            "items": {
+              "properties": {
+                "arenaId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "currentRoundId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "seeded": {
+                  "type": "boolean"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "arenaId",
+                "name",
+                "summary",
+                "currentRoundId",
+                "seeded"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "requestId",
+          "arenas"
+        ],
+        "type": "object"
+      },
+      "BallotRecordedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "recorded": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "requestId",
+          "recorded"
+        ],
+        "type": "object"
+      },
+      "ClaimSeatBody": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "ExportManifestFile": {
+        "additionalProperties": {},
+        "properties": {},
+        "type": "object"
+      },
+      "ExportManifestResponse": {
+        "properties": {
+          "files": {
+            "items": {
+              "properties": {
+                "contentType": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "fileName": {
+                  "enum": [
+                    "manifest.json",
+                    "rounds.csv",
+                    "evaluations.csv",
+                    "tasks.csv",
+                    "seats.csv",
+                    "ballots.csv",
+                    "voters.csv"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "fileName",
+                "contentType"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "releaseId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "requestId",
+          "releaseId",
+          "files"
+        ],
+        "type": "object"
+      },
+      "Hash": {
+        "pattern": "^[0-9a-f]{64}$",
+        "type": "string"
+      },
+      "HealthDbResponse": {
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              "ok"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "status",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              "ok"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "status"
+        ],
+        "type": "object"
+      },
+      "IdempotencyKey": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[\\x21-\\x7e]+$",
+        "type": "string"
+      },
+      "NextPairResponse": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "ballotToken": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "pair": {
+                "$ref": "#/components/schemas/PairView"
+              },
+              "requestId": {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              "status": {
+                "enum": [
+                  "pair"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "status",
+              "pair",
+              "ballotToken"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "requestId": {
+                "$ref": "#/components/schemas/RequestId"
+              },
+              "status": {
+                "enum": [
+                  "seat-done"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "status"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "PairView": {
+        "additionalProperties": false,
+        "properties": {
+          "leftOutput": {
+            "maxLength": 262144,
+            "type": "string"
+          },
+          "leftOutputId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "pairId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "rightOutput": {
+            "maxLength": 262144,
+            "type": "string"
+          },
+          "rightOutputId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pairId",
+          "leftOutputId",
+          "rightOutputId",
+          "leftOutput",
+          "rightOutput"
+        ],
+        "type": "object"
+      },
+      "Problem_conflict-round-state": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "engineCode": {
+            "enum": [
+              "SeatError",
+              "ConflictError"
+            ],
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "no-seat-available",
+              "seat-not-assigned",
+              "seat-not-open",
+              "seat-not-closed",
+              "workflow-cap-reached",
+              "task-already-shown",
+              "not-in-seat-schedule",
+              "round-complete",
+              "round-closed",
+              "identity-already-seated",
+              "token-recorded-with-different-choice",
+              "token-recorded-with-different-record"
+            ],
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              409
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/conflict-round-state"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId",
+          "engineCode",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Problem_dependency-unavailable": {
+        "properties": {
+          "dependency": {
+            "enum": [
+              "database"
+            ],
+            "type": "string"
+          },
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              503
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/dependency-unavailable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId",
+          "dependency"
+        ],
+        "type": "object"
+      },
+      "Problem_forbidden": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              403
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/forbidden"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "Problem_idempotency-key-reused": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "different-body",
+              "in-flight"
+            ],
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              409
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/idempotency-key-reused"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Problem_internal-error": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              500
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/internal-error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "Problem_not-found": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              404
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/not-found"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "Problem_rate-limited": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "retryAfterSeconds": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              429
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/rate-limited"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId",
+          "retryAfterSeconds"
+        ],
+        "type": "object"
+      },
+      "Problem_unauthorized": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              401
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/unauthorized"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId"
+        ],
+        "type": "object"
+      },
+      "Problem_validation-error": {
+        "properties": {
+          "detail": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "errors": {
+            "items": {
+              "properties": {
+                "detail": {
+                  "maxLength": 2048,
+                  "type": "string"
+                },
+                "pointer": {
+                  "maxLength": 2048,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "detail",
+                "pointer"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "instance": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "status": {
+            "enum": [
+              422
+            ],
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "/v1/problems/validation-error"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance",
+          "requestId",
+          "errors"
+        ],
+        "type": "object"
+      },
+      "RedeemBody": {
+        "additionalProperties": false,
+        "properties": {
+          "invitationCode": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitationCode"
+        ],
+        "type": "object"
+      },
+      "RedeemResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "role": {
+            "enum": [
+              "voter"
+            ],
+            "type": "string"
+          },
+          "sessionToken": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "sessionToken",
+          "expiresAt",
+          "role"
+        ],
+        "type": "object"
+      },
+      "RequestId": {
+        "maxLength": 128,
+        "minLength": 1,
+        "type": "string"
+      },
+      "RoundCardResponse": {
+        "properties": {
+          "arenaId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "envelopeHash": {
+            "$ref": "#/components/schemas/Hash"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/RoundPlan"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "roundId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "seedCommitment": {
+            "$ref": "#/components/schemas/Hash"
+          },
+          "seeded": {
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "complete",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "taskSetHash": {
+            "$ref": "#/components/schemas/Hash"
+          }
+        },
+        "required": [
+          "requestId",
+          "roundId",
+          "arenaId",
+          "plan",
+          "deadlineAt",
+          "envelopeHash",
+          "taskSetHash",
+          "seedCommitment",
+          "state",
+          "seeded"
+        ],
+        "type": "object"
+      },
+      "RoundPlan": {
+        "properties": {
+          "ballotsPerSeat": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "countedBallotsPerTaskPerWorkflow": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "seats": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "tasksPerWorkflow": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "tasksPerWorkflowPerSeat": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "workflowsPerArena": {
+            "exclusiveMinimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "workflowsPerArena",
+          "tasksPerWorkflow",
+          "countedBallotsPerTaskPerWorkflow",
+          "seats",
+          "ballotsPerSeat",
+          "tasksPerWorkflowPerSeat"
+        ],
+        "type": "object"
+      },
+      "SeatProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "ballotCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "castCount": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "deadlineAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "finished",
+              "expired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "castCount",
+          "ballotCount",
+          "deadlineAt"
+        ],
+        "type": "object"
+      },
+      "SeatProgressResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/SeatProgress"
+          }
+        },
+        "required": [
+          "requestId",
+          "seat"
+        ],
+        "type": "object"
+      },
+      "SeatResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "seat": {
+            "$ref": "#/components/schemas/SeatProgress"
+          }
+        },
+        "required": [
+          "requestId",
+          "seat"
+        ],
+        "type": "object"
+      },
+      "StatusResponse": {
+        "properties": {
+          "lastBatchAt": {
+            "properties": {
+              "at": {
+                "format": "date-time",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "at",
+              "evidence"
+            ],
+            "type": "object"
+          },
+          "modelBudget": {
+            "properties": {
+              "capUsd": {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              "evidence": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "usedUsd": {
+                "minimum": 0,
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "usedUsd",
+              "capUsd",
+              "evidence"
+            ],
+            "type": "object"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "runsCompleted": {
+            "properties": {
+              "count": {
+                "minimum": 0,
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "count",
+              "evidence"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "requestId",
+          "modelBudget",
+          "runsCompleted",
+          "lastBatchAt"
+        ],
+        "type": "object"
+      },
+      "VerdictListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "properties": {
+                "arenaId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "roundId": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "roundId",
+                "arenaId"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "requestId",
+          "items",
+          "nextCursor"
+        ],
+        "type": "object"
+      },
+      "VerdictResponse": {
+        "properties": {
+          "arenaId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ratingVerdictText": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "recompute": {
+            "properties": {
+              "attempts": {
+                "items": {
+                  "properties": {
+                    "attemptNumber": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            1
+                          ],
+                          "type": "number"
+                        },
+                        {
+                          "enum": [
+                            2
+                          ],
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "workflowId": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "workflowId",
+                    "attemptNumber"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "plan": {
+                "$ref": "#/components/schemas/RoundPlan"
+              },
+              "records": {
+                "items": {
+                  "properties": {
+                    "result": {
+                      "enum": [
+                        "workflow",
+                        "baseline",
+                        "tie"
+                      ],
+                      "type": "string"
+                    },
+                    "taskId": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "workflowId": {
+                      "maxLength": 128,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "taskId",
+                    "workflowId",
+                    "result"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "resampleCount": {
+                "exclusiveMinimum": 0,
+                "type": "integer"
+              },
+              "seed": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "seedCommitment": {
+                "$ref": "#/components/schemas/Hash"
+              },
+              "taskIds": {
+                "items": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "workflowIds": {
+                "items": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "plan",
+              "workflowIds",
+              "taskIds",
+              "records",
+              "attempts",
+              "resampleCount",
+              "seed",
+              "seedCommitment"
+            ],
+            "type": "object"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "roundId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "roundStatus": {
+            "enum": [
+              "complete"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "roundId",
+          "arenaId",
+          "roundStatus",
+          "ratingVerdictText",
+          "recompute"
+        ],
+        "type": "object"
+      },
+      "VoterBallotSubmission": {
+        "additionalProperties": false,
+        "properties": {
+          "ballotToken": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "choice": {
+            "enum": [
+              "left",
+              "right",
+              "tie"
+            ],
+            "type": "string"
+          },
+          "pairId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pairId",
+          "ballotToken",
+          "choice"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "voterBearer": {
+        "description": "Opaque voter session token from POST /v1/invitations/redeem.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "poppy API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/arenas": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArenaListResponse"
+                }
+              }
+            },
+            "description": "The arenas"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/exports/{releaseId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "releaseId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportManifestResponse"
+                }
+              }
+            },
+            "description": "The files of one release"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/exports/{releaseId}/{fileName}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "releaseId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "fileName",
+            "required": true,
+            "schema": {
+              "enum": [
+                "manifest.json",
+                "rounds.csv",
+                "evaluations.csv",
+                "tasks.csv",
+                "seats.csv",
+                "ballots.csv",
+                "voters.csv"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportManifestFile"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "One export file, served verbatim. manifest.json is a JSON object (application/json, shape owned by the export spec); the six .csv files are text/csv.",
+            "headers": {
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "The service is up"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/health/db": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthDbResponse"
+                }
+              }
+            },
+            "description": "The database answered one cheap read"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_dependency-unavailable"
+                }
+              }
+            },
+            "description": "Dependency unavailable"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/invitations/redeem": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedeemResponse"
+                }
+              }
+            },
+            "description": "Session created"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/openapi.json": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "openapi": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "openapi"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The OpenAPI 3.1 document, verbatim",
+            "headers": {
+              "X-Request-Id": {
+                "required": true,
+                "schema": {
+                  "$ref": "#/components/schemas/RequestId"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundCardResponse"
+                }
+              }
+            },
+            "description": "The round card"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/ballots": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoterBallotSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BallotRecordedResponse"
+                }
+              }
+            },
+            "description": "The ballot is recorded"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_conflict-round-state"
+                }
+              }
+            },
+            "description": "Conflict with round state"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "voterBearer": []
+          }
+        ],
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/seat": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IdempotencyKey"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimSeatBody"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatResponse"
+                }
+              }
+            },
+            "description": "The voter seat in this round"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem_idempotency-key-reused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem_conflict-round-state"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Idempotency key reused; Conflict with round state"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "voterBearer": []
+          }
+        ],
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/seat/next-pair": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextPairResponse"
+                }
+              }
+            },
+            "description": "The next pair, or seat-done"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_conflict-round-state"
+                }
+              }
+            },
+            "description": "Conflict with round state"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "voterBearer": []
+          }
+        ],
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/seat/progress": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeatProgressResponse"
+                }
+              }
+            },
+            "description": "This seat progress"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "voterBearer": []
+          }
+        ],
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/verdict": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictResponse"
+                }
+              }
+            },
+            "description": "The stored verdict and its recompute data"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Budget and run facts, each with its evidence"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/v1/verdicts": {
+      "get": {
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictListResponse"
+                }
+              }
+            },
+            "description": "Rounds with a verdict"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "tags": [
+          "public"
+        ]
+      }
+    }
+  },
+  "webhooks": {}
+}

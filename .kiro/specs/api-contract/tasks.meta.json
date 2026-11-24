@@ -1,0 +1,343 @@
+{
+  "pbtResults": {
+    "7. Write the property test for Property 6: ballot request accepts exactly three fields": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552556804
+    },
+    "8. Write the property test for Property 7: PairView matches the engine and round-trips": {
+      "status": "passed",
+      "lastRunTimestamp": 1795552729472
+    },
+    "11. Write the property test for Property 12: mapping total and leak-free": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553373031
+    },
+    "15. Write the property test for Property 1: every response carries a request id": {
+      "status": "passed",
+      "lastRunTimestamp": 1795554411921
+    },
+    "19. Write the property test for Property 9: verdict only for a complete round (schema level)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795555302306
+    },
+    "20. Write the property test for Property 14: the guard finds every leak (contract level)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795555530041
+    }
+  },
+  "executionHistory": {
+    "1. Create the contract package": [
+      {
+        "executionId": "f0a557de-37ea-4e1e-9754-4ff3e709d8a4",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795550744564
+      },
+      {
+        "executionId": "8db4f78a-1384-46b4-af35-b22e3d021f76",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795550979502
+      }
+    ],
+    "2. Add the dependency pin test": [
+      {
+        "executionId": "e3fb76f8-1c13-4cc7-9833-c76921a6f2fe",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551102736
+      },
+      {
+        "executionId": "e3fb76f8-1c13-4cc7-9833-c76921a6f2fe",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551175466
+      }
+    ],
+    "3. Add the common schemas": [
+      {
+        "executionId": "fdfa99a2-869a-4793-bd43-507e87e6edc5",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551253081
+      },
+      {
+        "executionId": "fdfa99a2-869a-4793-bd43-507e87e6edc5",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551343379
+      }
+    ],
+    "4. Add the problem registry": [
+      {
+        "executionId": "50980984-24f7-4a87-926c-ade912652ec9",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551429112
+      },
+      {
+        "executionId": "50980984-24f7-4a87-926c-ade912652ec9",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551593567
+      }
+    ],
+    "5. Write the property test for Property 4: problem registry consistent": [
+      {
+        "executionId": "a1a281e5-44e3-4671-aca9-2cbcc02b623b",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551735979
+      },
+      {
+        "executionId": "a1a281e5-44e3-4671-aca9-2cbcc02b623b",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551873263
+      },
+      {
+        "executionId": "6688dc1f-4478-4cd6-b1b9-57bfaf1147cb",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795551983324
+      },
+      {
+        "executionId": "6688dc1f-4478-4cd6-b1b9-57bfaf1147cb",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552058879
+      }
+    ],
+    "6. Add the engine-aligned schemas": [
+      {
+        "executionId": "c1f5b4d9-6918-4625-9231-22be7c1fe365",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552148527
+      },
+      {
+        "executionId": "c1f5b4d9-6918-4625-9231-22be7c1fe365",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552309891
+      }
+    ],
+    "7. Write the property test for Property 6: ballot request accepts exactly three fields": [
+      {
+        "executionId": "fe08be33-2f41-4905-a730-094f3209d45f",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552503758
+      },
+      {
+        "executionId": "fe08be33-2f41-4905-a730-094f3209d45f",
+        "chatSessionId": "sess_17a95dda-9f5b-4e5b-a23d-081e229f0076",
+        "timestamp": 1795552604572
+      }
+    ],
+    "8. Write the property test for Property 7: PairView matches the engine and round-trips": [
+      {
+        "executionId": "24ec115c-71d5-4936-9b45-ab6f01f9f0da",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552699900
+      },
+      {
+        "executionId": "24ec115c-71d5-4936-9b45-ab6f01f9f0da",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552761342
+      }
+    ],
+    "9. Add the forbidden-key guard": [
+      {
+        "executionId": "8a61b5cf-faf2-415d-bf5e-6901536c5417",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552860359
+      },
+      {
+        "executionId": "8a61b5cf-faf2-415d-bf5e-6901536c5417",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795552974456
+      }
+    ],
+    "10. Add the engine error mapping": [
+      {
+        "executionId": "580145e9-8f65-41dc-834d-c87842be8b8f",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553047070
+      },
+      {
+        "executionId": "580145e9-8f65-41dc-834d-c87842be8b8f",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553222125
+      }
+    ],
+    "11. Write the property test for Property 12: mapping total and leak-free": [
+      {
+        "executionId": "456ccce8-5745-4541-9d7f-37005643078d",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553323892
+      },
+      {
+        "executionId": "456ccce8-5745-4541-9d7f-37005643078d",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553405492
+      }
+    ],
+    "12. Declare the public route group": [
+      {
+        "executionId": "60b7aa73-9b9a-48ed-b076-55bd65d5a290",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553527490
+      },
+      {
+        "executionId": "60b7aa73-9b9a-48ed-b076-55bd65d5a290",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553651077
+      }
+    ],
+    "13. Declare the voter route group": [
+      {
+        "executionId": "79dcfb84-5d79-4639-99ba-aea039bbf29a",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553816142
+      },
+      {
+        "executionId": "79dcfb84-5d79-4639-99ba-aea039bbf29a",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553991491
+      }
+    ],
+    "14. Add the route registry and the package index": [
+      {
+        "executionId": "2fce8fe8-e558-47d9-913f-eb5e1ad3caf3",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554126087
+      },
+      {
+        "executionId": "2fce8fe8-e558-47d9-913f-eb5e1ad3caf3",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554127922
+      },
+      {
+        "executionId": "2fce8fe8-e558-47d9-913f-eb5e1ad3caf3",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554209311
+      }
+    ],
+    "15. Write the property test for Property 1: every response carries a request id": [
+      {
+        "executionId": "3a526595-92b4-41ca-baf7-688d0c1a45d3",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554333120
+      },
+      {
+        "executionId": "3a526595-92b4-41ca-baf7-688d0c1a45d3",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554447910
+      }
+    ],
+    "16. Write the property test for Property 2: no blinded-class schema holds a forbidden key": [
+      {
+        "executionId": "e1197360-c09c-4fc2-b7a7-576b2f392dd1",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554559675
+      },
+      {
+        "executionId": "e1197360-c09c-4fc2-b7a7-576b2f392dd1",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554683578
+      }
+    ],
+    "17. Write the property test for Property 3: every request schema refuses unknown fields (schema level)": [
+      {
+        "executionId": "b917988c-decc-4965-9608-7f1013acc4bc",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554771276
+      },
+      {
+        "executionId": "b917988c-decc-4965-9608-7f1013acc4bc",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795554889837
+      }
+    ],
+    "18. Write the property test for Property 8: no tally in voter responses (schema level)": [
+      {
+        "executionId": "b8539468-1822-4f18-a9ca-a96057741ce0",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555035247
+      },
+      {
+        "executionId": "b8539468-1822-4f18-a9ca-a96057741ce0",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555150195
+      }
+    ],
+    "19. Write the property test for Property 9: verdict only for a complete round (schema level)": [
+      {
+        "executionId": "86cf0d06-2c75-47d7-8ec2-0bf2958bd840",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555242273
+      },
+      {
+        "executionId": "86cf0d06-2c75-47d7-8ec2-0bf2958bd840",
+        "chatSessionId": "sess_1f4363c2-fc87-4651-957a-1b9c2d5238b3",
+        "timestamp": 1795555339752
+      }
+    ],
+    "20. Write the property test for Property 14: the guard finds every leak (contract level)": [
+      {
+        "executionId": "4c51889e-8e9e-4f97-8c83-735e6ba470f6",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795555486376
+      },
+      {
+        "executionId": "4c51889e-8e9e-4f97-8c83-735e6ba470f6",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795555536822
+      }
+    ],
+    "21. Add the OpenAPI generator and commit the document": [
+      {
+        "executionId": "06d3a9c7-e89f-4c2f-8f42-d5636068c06b",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795555774082
+      },
+      {
+        "executionId": "06d3a9c7-e89f-4c2f-8f42-d5636068c06b",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795555881283
+      }
+    ],
+    "22. Write the property test for Property 5: generated OpenAPI equals the committed file": [
+      {
+        "executionId": "44a922ae-ae6f-4892-9a80-95937ff07a8e",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795556148419
+      },
+      {
+        "executionId": "44a922ae-ae6f-4892-9a80-95937ff07a8e",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795556225779
+      }
+    ],
+    "23. Add the CI regenerate-and-diff step": [
+      {
+        "executionId": "97418964-182c-4095-a8f6-d71b083e4d87",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795556342910
+      },
+      {
+        "executionId": "97418964-182c-4095-a8f6-d71b083e4d87",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795556392580
+      }
+    ],
+    "24. Add the rating checks after the rating-engine merge": [
+      {
+        "executionId": "f9d9492b-170b-49d2-b312-23e08a71589a",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795558961063
+      },
+      {
+        "executionId": "1d8c5e99-ea4f-4b81-a2fa-febee419a65d",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795559177601
+      },
+      {
+        "executionId": "1d8c5e99-ea4f-4b81-a2fa-febee419a65d",
+        "chatSessionId": "sess_b63c4dba-e315-4bc0-a055-ca2ab997935e",
+        "timestamp": 1795559180072
+      },
+      {
+        "executionId": "5eae373e-e591-47d4-ae32-7b771262c3e9",
+        "chatSessionId": "sess_3f2f49d3-ec73-4751-8bf1-a2f1de29ab0e",
+        "timestamp": 1795559444594
+      }
+    ]
+  }
+}

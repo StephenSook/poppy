@@ -17,10 +17,12 @@ const SEAT_STATUSES: readonly string[] = ['open', 'filled', 'excluded', 'release
 const BALLOT_ID_FIELDS = ['ballotToken', 'pairId', 'seatId', 'taskId', 'workflowId'] as const;
 
 class Invalid {
-  constructor(
-    readonly field: string,
-    readonly reason: string,
-  ) {}
+  readonly field: string;
+  readonly reason: string;
+  constructor(field: string, reason: string) {
+    this.field = field;
+    this.reason = reason;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
