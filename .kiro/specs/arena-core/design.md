@@ -75,6 +75,9 @@ interface PairView {
   rightOutput: string;
 }
 
+// Which side of a pair is the workflow and which is the plain model. Server-only.
+type Arm = 'workflow' | 'baseline';
+
 // Server-only. A separate type from PairView.
 interface PrivateMapping {
   pairId: string;
