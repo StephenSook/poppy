@@ -29,6 +29,10 @@ export interface PrivateMapping {
   pairId: string;
   left: Arm;
   right: Arm;
+  /** Server-only. The caller's own id of the workflow this pair belongs to. Used to build a Ballot. */
+  workflowId: string;
+  /** Server-only. The caller's own id of the task this pair belongs to. Used to build a Ballot. */
+  taskId: string;
 }
 
 /** What the client sends. Nothing else is read from the client. */
@@ -40,11 +44,11 @@ export interface VoterBallotSubmission {
 
 /** The server-side record. The caller builds it; the client never sends it. */
 export interface Ballot {
-  ballotToken: string;
-  pairId: string;
-  choice: Choice;
-  seatId: string;
-  evidenceClass: EvidenceClass;
-  taskId: string;
-  workflowId: string;
+  readonly ballotToken: string;
+  readonly pairId: string;
+  readonly choice: Choice;
+  readonly seatId: string;
+  readonly evidenceClass: EvidenceClass;
+  readonly taskId: string;
+  readonly workflowId: string;
 }

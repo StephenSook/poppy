@@ -1,5 +1,30 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "9. Write the property test for Property 8: plan arithmetic and schedule": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497682644
+    },
+    "11. Write the property test for Property 2: side assignment": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497709999
+    },
+    "13. Write the property test for Property 1: blinding": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497804018
+    },
+    "14. Write the property test for Property 9: pair view round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795497827195
+    },
+    "17. Write the property test for Property 10: Choice translation round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795498543945
+    },
+    "20. Write the property test for Property 7: seat rules": {
+      "status": "passed",
+      "lastRunTimestamp": 1795499574421
+    }
+  },
   "executionHistory": {
     "1. Set up the workspace and the engine package": [
       {
@@ -272,6 +297,16 @@
         "executionId": "46632de7-f651-450c-aa7f-7a8f74f90939",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795495487845
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497663221
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497693329
       }
     ],
     "10. Assign sides": [
@@ -326,6 +361,174 @@
         "executionId": "46632de7-f651-450c-aa7f-7a8f74f90939",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795495488853
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497693593
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497719138
+      }
+    ],
+    "12. Build the Pair_View and the private mapping": [
+      {
+        "executionId": "0d897c45-101d-46f5-881e-db9baf835a13",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496689651
+      },
+      {
+        "executionId": "0d897c45-101d-46f5-881e-db9baf835a13",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496824497
+      },
+      {
+        "executionId": "3af53858-096e-4433-a9f7-4ebf258f28d1",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496888666
+      },
+      {
+        "executionId": "3af53858-096e-4433-a9f7-4ebf258f28d1",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496977179
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497500679
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497581869
+      }
+    ],
+    "13. Write the property test for Property 1: blinding": [
+      {
+        "executionId": "1a29f424-8c3d-41cd-b856-d0fd6d538419",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497045866
+      },
+      {
+        "executionId": "1a29f424-8c3d-41cd-b856-d0fd6d538419",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497250582
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497719350
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497812693
+      }
+    ],
+    "14. Write the property test for Property 9: pair view round trip": [
+      {
+        "executionId": "8b0785e7-23b0-4abd-ab76-84726cce3d45",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497335633
+      },
+      {
+        "executionId": "8b0785e7-23b0-4abd-ab76-84726cce3d45",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497416413
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497812802
+      },
+      {
+        "executionId": "8fbe541c-0c36-410d-96ae-5d1cd41844c7",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795497838739
+      }
+    ],
+    "15. Record ballots": [
+      {
+        "executionId": "2234b927-af7a-410c-bd5d-f9f00d8eceba",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498110046
+      },
+      {
+        "executionId": "2234b927-af7a-410c-bd5d-f9f00d8eceba",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498222264
+      }
+    ],
+    "16. Translate a Choice to an Arm result": [
+      {
+        "executionId": "4a9fe403-0078-48e7-9835-002ee5d3241e",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498294136
+      },
+      {
+        "executionId": "4a9fe403-0078-48e7-9835-002ee5d3241e",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498391594
+      }
+    ],
+    "17. Write the property test for Property 10: Choice translation round trip": [
+      {
+        "executionId": "d4633e2a-816e-40ab-978b-48d083f0c1ef",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498455994
+      },
+      {
+        "executionId": "d4633e2a-816e-40ab-978b-48d083f0c1ef",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498570057
+      }
+    ],
+    "18. Request a seat": [
+      {
+        "executionId": "cb500866-da42-4faf-9f30-4607c0ccfc8f",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498643894
+      },
+      {
+        "executionId": "cb500866-da42-4faf-9f30-4607c0ccfc8f",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498759206
+      }
+    ],
+    "19. Enforce the seat ballot rules": [
+      {
+        "executionId": "b9f2449d-79ea-44eb-8e23-10b7b87d62d0",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498902423
+      },
+      {
+        "executionId": "b9f2449d-79ea-44eb-8e23-10b7b87d62d0",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499012642
+      },
+      {
+        "executionId": "81f40908-b44a-4793-afcd-ff84c27921fb",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499064884
+      },
+      {
+        "executionId": "81f40908-b44a-4793-afcd-ff84c27921fb",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499327846
+      }
+    ],
+    "20. Write the property test for Property 7: seat rules": [
+      {
+        "executionId": "4579d6b0-986f-4829-bfe1-01b3fb51c2b5",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499425194
+      },
+      {
+        "executionId": "4579d6b0-986f-4829-bfe1-01b3fb51c2b5",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795499605814
       }
     ]
   }

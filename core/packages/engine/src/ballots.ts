@@ -1,0 +1,143 @@
+import { engineError } from './errors.js';
+import type { EngineError } from './errors.js';
+import { isVerified, markVerified } from './restore.js';
+import type { SeatState } from './seats.js';
+import type { Ballot, Choice, EvidenceClass, Result } from './types.js';
+
+/** A stored ballot. The time is set once, by the call that stored it. Frozen once stored. */
+export interface RecordedBallot {
+  readonly ballot: Ballot;
+  /** The `now` argument of the call that stored this ballot. */
+  readonly recordedAt: number;
+}
+
+/**
+ * The ballot history of one round, in insertion order, and its seats. Exclusion, deadlines and
+ * round status are added by later tasks.
+ *
+ * States share records with the states they came from, so every record and array the engine
+ * creates is frozen before it is returned. A change through a later state cannot reach an
+ * earlier one.
+ */
+export interface RoundState {
+  readonly ballots: readonly RecordedBallot[];
+  readonly seats: readonly SeatState[];
+}
+
+/**
+ * A round with no ballots and no seats. `createRoundState` seeds seats from a schedule. The
+ * result is an engine-built state, so transitions accept it.
+ */
+export function emptyRoundState(): RoundState {
+  return markVerified(Object.freeze({ ballots: Object.freeze([]), seats: Object.freeze([]) }));
+}
+
+const CHOICES: readonly string[] = ['left', 'right', 'tie'] satisfies readonly Choice[];
+const EVIDENCE_CLASSES: readonly string[] = ['counted', 'judge', 'guest'] satisfies readonly EvidenceClass[];
+
+const ID_FIELDS = ['ballotToken', 'pairId', 'seatId', 'taskId', 'workflowId'] as const;
+
+function invalid(message: string, field: string, reason: string): { ok: false; error: EngineError } {
+  return { ok: false, error: engineError('ValidationError', message, { field, reason }) };
+}
+
+/**
+ * Records one server-side Ballot. It takes a Ballot, never a VoterBallotSubmission.
+ *
+ * Internal to the package: the package entry point does not export it. Callers record through
+ * `recordSeatBallot`, which applies the seat rules to counted ballots before storing them.
+ *
+ * Returns a new state. The input state and the ballot are never changed, and a copy of the
+ * ballot is stored. Extra fields on the ballot are not stored. Rejecting extra client fields
+ * is the caller's job (Requirement 13.8).
+ *
+ * Rejected with a ValidationError (details name the field and a reason, never the value):
+ * a choice that is not left, right or tie; a missing or unknown evidenceClass; an empty or
+ * non-string ballotToken, pairId, seatId, taskId or workflowId; a `now` that is not finite.
+ *
+ * Repeat of a known ballotToken:
+ * - same record: ok, and the returned state equals the input (one ballot stays stored);
+ * - different choice: ConflictError, the first ballot is kept;
+ * - same choice but a different pairId, seatId, taskId, workflowId or evidenceClass:
+ *   ConflictError too, because it is not a retry of the stored ballot.
+ * Conflict details name the field and a reason and never hold a choice.
+ *
+ * `now` is stored only as `recordedAt` on a newly stored ballot. No running total is kept.
+ */
+export function recordBallot(
+  state: RoundState,
+  ballot: Ballot,
+  now: number,
+): Result<RoundState, EngineError> {
+  if (typeof ballot !== 'object' || ballot === null) {
+    return invalid('A ballot is required.', 'ballot', 'missing');
+  }
+  const raw = ballot as unknown as Record<string, unknown>;
+
+  for (const field of ID_FIELDS) {
+    const v = raw[field];
+    if (typeof v !== 'string' || v.length === 0) {
+      return invalid(`${field} must be a non-empty string.`, field, v === undefined ? 'missing' : 'invalid');
+    }
+  }
+  if (typeof raw.choice !== 'string' || !CHOICES.includes(raw.choice)) {
+    return invalid('choice must be left, right or tie.', 'choice', raw.choice === undefined ? 'missing' : 'unknown');
+  }
+  if (typeof raw.evidenceClass !== 'string' || !EVIDENCE_CLASSES.includes(raw.evidenceClass)) {
+    return invalid(
+      'evidenceClass must be counted, judge or guest.',
+      'evidenceClass',
+      raw.evidenceClass === undefined ? 'missing' : 'unknown',
+    );
+  }
+  if (typeof now !== 'number' || !Number.isFinite(now)) {
+    return invalid('now must be a finite number.', 'now', 'invalid');
+  }
+
+  const copy: Ballot = Object.freeze({
+    ballotToken: ballot.ballotToken,
+    pairId: ballot.pairId,
+    choice: ballot.choice,
+    seatId: ballot.seatId,
+    evidenceClass: ballot.evidenceClass,
+    taskId: ballot.taskId,
+    workflowId: ballot.workflowId,
+  });
+
+  const known = state.ballots.find((r) => r.ballot.ballotToken === copy.ballotToken);
+  if (known !== undefined) {
+    const first = known.ballot;
+    if (first.choice !== copy.choice) {
+      return {
+        ok: false,
+        error: engineError('ConflictError', 'The ballotToken is already recorded with a different choice.', {
+          field: 'choice',
+          reason: 'token-recorded-with-different-choice',
+        }),
+      };
+    }
+    if (
+      first.pairId !== copy.pairId ||
+      first.seatId !== copy.seatId ||
+      first.taskId !== copy.taskId ||
+      first.workflowId !== copy.workflowId ||
+      first.evidenceClass !== copy.evidenceClass
+    ) {
+      return {
+        ok: false,
+        error: engineError('ConflictError', 'The ballotToken is already recorded with a different record.', {
+          field: 'ballotToken',
+          reason: 'token-recorded-with-different-record',
+        }),
+      };
+    }
+    return { ok: true, value: state };
+  }
+
+  const stored: RecordedBallot = Object.freeze({ ballot: copy, recordedAt: now });
+  const next: RoundState = Object.freeze({ ...state, ballots: Object.freeze([...state.ballots, stored]) });
+  // A state built from a trusted state and a frozen plain copy is trusted too. A state built
+  // from any other input is not, so this internal writer cannot launder an untrusted state.
+  if (isVerified(state)) markVerified(next);
+  return { ok: true, value: next };
+}

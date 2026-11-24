@@ -120,6 +120,7 @@ Decision: "all 12 tasks different" means the 12 task identities in one seat are 
 9. WHEN the Seat_Deadline has not passed and all of a Seat's ballots are cast and the exclusion decision for the Seat has been made and the Seat is not excluded, THE Engine SHALL mark the Seat as a Filled_Seat.
 10. IF the Seat_Deadline has passed before all of a Seat's ballots are cast, THEN THE Engine SHALL not mark the Seat as a Filled_Seat and SHALL release the Seat under Requirement 12.
 11. THE Engine SHALL receive the current time as an argument and SHALL make no clock read.
+12. IF a counted ballot names a workflow and task that are not an unused scheduled entry of its own Seat, THEN THE Engine SHALL reject the ballot with an error, where a scheduled entry is a (workflow id, task id) pair resolved from the workflow ids of the Round and the task ids of its one shared Task_Set, which the caller supplies when the Seats of the Round are set up.
 
 ### Requirement 5: Ballot Recording
 
