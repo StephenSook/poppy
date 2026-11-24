@@ -106,3 +106,43 @@ export const d = () => {
 };
 export const e = (Date: { now: () => number }) => Date.now();
 `;
+
+/** Names of the `Math` members that purity/exact-math bans. */
+export const EXACT_MATH_BANNED_MEMBERS: readonly string[] = [
+  'log', 'log1p', 'log2', 'log10', 'exp', 'expm1', 'pow', 'cbrt', 'hypot',
+  'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2',
+  'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh',
+];
+
+/**
+ * Failing fixtures for purity/exact-math. All are SYNTHETIC strings, never
+ * compiled. One per banned member, one per operator, plus destructuring forms.
+ */
+export const EXACT_MATH_FIXTURES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(
+    EXACT_MATH_BANNED_MEMBERS.map((m) => [
+      `Math.${m}`,
+      `export const a = (x: number) => Math.${m}(x, 2);\n`,
+    ]),
+  ),
+  'exponent operator': `export const a = (x: number) => x ** 2;\n`,
+  'exponent assignment operator': `export const a = (x: number) => { let y = x; y **= 2; return y; };\n`,
+  'destructured Math.log': `const { log } = Math;\nexport const a = log;\n`,
+  'renamed destructured Math.exp': `const { exp: e } = Math;\nexport const a = e;\n`,
+  'assignment destructured Math.pow': `let pow: (a: number, b: number) => number;\n({ pow } = Math);\nexport const a = pow;\n`,
+  'computed string destructured Math.sin': `const { ['sin']: s } = Math;\nexport const a = s;\n`,
+  'destructured Math.atan2 in parameter default': `export const a = ({ atan2 } = Math) => atan2;\n`,
+  'computed string access Math.cbrt': `export const a = (x: number) => Math['cbrt'](x);\n`,
+  'globalThis.Math.hypot': `export const a = (x: number) => globalThis.Math.hypot(x, 1);\n`,
+};
+
+/** SYNTHETIC. Uses only allowed members and plain arithmetic, so the rule must stay silent. */
+export const EXACT_MATH_ALLOWED_SOURCE = `
+const { floor, ceil } = Math;
+export const a = (x: number, y: number) =>
+  [
+    floor(x), ceil(y), Math.trunc(x), Math.min(x, y), Math.max(x, y),
+    Math.abs(x), Math.sign(y), Math.imul(x, y), Math.sqrt(x), x * y, x / y, x % y,
+  ];
+export const shadowed = (Math: { log: (n: number) => number }) => Math.log(1);
+`;

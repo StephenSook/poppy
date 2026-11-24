@@ -15,4 +15,16 @@ export default [
     files: ['src/**/*.test.ts'],
     rules: { 'purity/no-impure': 'off' },
   },
+  {
+    // The rating module keeps every gate and serialized value exact: no Math
+    // function an engine may round differently, and no ** operator.
+    files: ['src/rating/**/*.ts'],
+    languageOptions: { parser: tsParser, sourceType: 'module' },
+    plugins: { purity: purityPlugin },
+    rules: { 'purity/exact-math': 'error' },
+  },
+  {
+    files: ['src/rating/**/*.test.ts'],
+    rules: { 'purity/exact-math': 'off' },
+  },
 ];
