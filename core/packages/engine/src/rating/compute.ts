@@ -3,7 +3,8 @@ import { createGenerator } from '../random.js';
 import type { Result } from '../types.js';
 import { drawMultiplicities } from './draw.js';
 import type { ValidatedRatingHeader } from './validate.js';
-import type { BoundaryFlag, RatingResult, WinShare } from './types.js';
+import type { RatingResult, WinShare } from './types.js';
+import { boundaryFlag, makeWinShare } from './winShare.js';
 
 /** Half_Win_Points: a workflow win is 2, a tie is 1, a baseline win is 0. */
 const HALF_WIN_POINTS: Readonly<Record<RatingResult, number>> = Object.freeze({
@@ -17,15 +18,13 @@ function compareCodeUnits(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** The flag comes from the two integers alone. */
-export function boundaryFlag(numerator: number, denominator: number): BoundaryFlag {
-  if (numerator === 0) return 'lower';
-  if (numerator === denominator) return 'upper';
-  return 'none';
-}
+// boundaryFlag and makeWinShare live in winShare.ts so percentile.ts can use them
+// without an import cycle. They are re-exported here for existing callers.
+export { boundaryFlag, makeWinShare };
 
-export function makeWinShare(numerator: number, denominator: number): WinShare {
-  return Object.freeze({ numerator, denominator, flag: boundaryFlag(numerator, denominator) });
+/** The Listed gate, from integers only: 2 x lower.numerator > lower.denominator. */
+export function isListed(lower: WinShare): boolean {
+  return 2 * lower.numerator > lower.denominator;
 }
 
 /** Scores from the checked header. Integer addition and multiplication only. */
