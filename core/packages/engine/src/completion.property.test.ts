@@ -10,6 +10,7 @@ import {
   requestSeat,
   requestVerdictInput,
   roundStatus,
+  selectVerdictBallots,
 } from './index.js';
 import type { Ballot, RoundPlan, RoundState, SeatState } from './index.js';
 
@@ -86,6 +87,31 @@ describe('Feature: arena-core, Property 4: completion', () => {
           const extra = requestSeat(after, 'late-voter', now, SEAT_DEADLINE);
           const afterExtra = extra.ok ? extra.value.state : after;
           expect(ok(roundStatus(afterExtra, now))).toBe('complete');
+          // Fresh practice ballots are accepted on a complete round, and change neither the
+          // status nor the Counted_Ballots the verdict reads.
+          const counted = ok(selectVerdictBallots(state)).ballots;
+          let current = afterExtra;
+          for (const evidenceClass of ['judge', 'guest'] as const) {
+            const entry = seat.ballots[entryIdx];
+            if (entry === undefined) throw new Error('setup failed');
+            const practice: Ballot = {
+              ballotToken: `${evidenceClass}-tok-${now}`,
+              pairId: `${evidenceClass}-pair-${now}`,
+              choice,
+              seatId: `${evidenceClass}-seat`,
+              evidenceClass,
+              taskId: entry.taskId,
+              workflowId: entry.workflowId,
+            };
+            const before = current.ballots.length;
+            current = ok(recordSeatBallot(current, practice, now));
+            expect(current.ballots).toHaveLength(before + 1);
+            expect(current.ballots.filter((r) => r.ballot.ballotToken === practice.ballotToken)).toEqual([
+              { ballot: practice, recordedAt: now },
+            ]);
+            expect(ok(roundStatus(current, now))).toBe('complete');
+            expect(ok(selectVerdictBallots(current)).ballots).toEqual(counted);
+          }
         },
       ),
       { numRuns: NUM_RUNS },
