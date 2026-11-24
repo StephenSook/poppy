@@ -3,6 +3,7 @@ import { parseRatingVerdict, serializeRatingVerdict } from './serialize.js';
 import { makeWinShare } from './winShare.js';
 import type { RatingVerdict, RatingWorkflowEntry } from './types.js';
 
+// All fixtures here are synthetic. They are not real votes, runs, seeds or ids.
 // The expected text below is copied from design.md, "Full worked example". It is not produced
 // by the code under test. seedCommitment is the FIPS 180-2 SHA-256 test vector for "abc".
 const DESIGN_EXAMPLE =

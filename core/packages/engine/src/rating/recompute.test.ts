@@ -5,6 +5,7 @@ import { computeRatingVerdict } from './compute.js';
 import { recomputeRatingVerdict } from './serialize.js';
 import type { RatingInput, RatingRecord, RatingResult } from './types.js';
 
+// All fixtures here are synthetic. They are not real votes, runs, seeds or ids.
 // The example is design.md's "Full worked example". The bytes below are copied from design.md,
 // not produced by this code.
 const DESIGN_EXAMPLE_BYTES =
