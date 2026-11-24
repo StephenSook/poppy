@@ -164,7 +164,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 10.1, 10.2, 10.3, 10.4**
   - Suggested subject: `test(contract): property test for blinded schemas and forbidden keys`.
 
-- [ ] 17. Write the property test for Property 3: every request schema refuses unknown fields (schema level)
+- [x] 17. Write the property test for Property 3: every request schema refuses unknown fields (schema level)
   - File: `core/packages/contract/test/strict-request.property.test.ts`.
   - Schema-level part only: every request body and query schema of a shipped route is strict (`additionalProperties: false` in the generated JSON Schema), and any valid generated request plus one extra generated key fails the route's request schema.
   - The HTTP 422 `validation-error` response and the "no side effect" part belong to the `services/api` spec, because they need handlers.
