@@ -2,8 +2,15 @@ import { engineError } from '../errors.js';
 import type { EngineError } from '../errors.js';
 import { PLAN_FIELDS } from '../plan.js';
 import type { Result, RoundPlan } from '../types.js';
+import { computeRatingVerdict } from './compute.js';
 import { PERCENTILE_METHOD } from './constants.js';
-import type { BoundaryFlag, RatingVerdict, RatingWorkflowEntry, WinShare } from './types.js';
+import type {
+  BoundaryFlag,
+  RatingInput,
+  RatingVerdict,
+  RatingWorkflowEntry,
+  WinShare,
+} from './types.js';
 
 // The engine compiles with lib ES2023 and no DOM or Node types, so the two UTF-8 codecs
 // (present in every browser and in Node) are declared here with only what this file uses.
@@ -67,6 +74,16 @@ export function serializeRatingVerdict(verdict: RatingVerdict): Uint8Array {
     `,"seed":${JSON.stringify(verdict.seed)},"seedCommitment":${JSON.stringify(verdict.seedCommitment)}` +
     `,"workflows":[${verdict.workflows.map(entry).join(',')}]}`;
   return new TextEncoder().encode(text);
+}
+
+/**
+ * The one call the Server and the Verify action share: computeRatingVerdict, then
+ * serializeRatingVerdict. A failure returns the compute error unchanged.
+ */
+export function recomputeRatingVerdict(input: RatingInput): Result<Uint8Array, EngineError> {
+  const computed = computeRatingVerdict(input);
+  if (!computed.ok) return computed;
+  return { ok: true, value: serializeRatingVerdict(computed.value) };
 }
 
 // ------------------------------------------------------------------- parser
