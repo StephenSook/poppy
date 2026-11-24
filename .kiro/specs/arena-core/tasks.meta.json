@@ -119,6 +119,18 @@
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795493295256
       }
+    ],
+    "8. Build the seat schedule": [
+      {
+        "executionId": "70f9c526-012a-4923-8092-56e6275fad29",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795493354477
+      },
+      {
+        "executionId": "70f9c526-012a-4923-8092-56e6275fad29",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795493431212
+      }
     ]
   }
 }

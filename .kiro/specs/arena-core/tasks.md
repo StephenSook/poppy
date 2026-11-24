@@ -43,7 +43,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests: the default plan (40 seats, 480 ballots), the 25-seat plan (300 ballots), each failing check, a non-integer field, and a cap breach.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10_
 
-- [ ] 8. Build the seat schedule
+- [x] 8. Build the seat schedule
   - Implement `buildSchedule(plan, generator)` so every task of every workflow gets exactly the planned ballot count, every seat gets exactly the planned ballots, and no seat repeats a task.
   - In a default-plan seat, the 12 task identities are pairwise different, with 4 for each of the 3 workflows.
   - Example tests on the default and 25-seat plans.
