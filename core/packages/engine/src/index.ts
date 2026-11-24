@@ -11,5 +11,13 @@ export type {
 } from './types.js';
 export { ENGINE_ERROR_CODES, engineError } from './errors.js';
 export type { EngineError, EngineErrorCode } from './errors.js';
+export { DEFAULT_ROUND_PLAN, MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
+export type { PartialRoundPlan } from './plan.js';
 export { createGenerator, resolveGenerator } from './random.js';
 export type { Seed, SeededGenerator } from './random.js';
+export { buildSchedule } from './schedule.js';
+export type { ScheduledBallot, SeatPlan, SeatSchedule } from './schedule.js';
+export { assignSides } from './sides.js';
+export type { SeatPairInput, SideAssignment, SidePlacement } from './sides.js';
+export { countedRoundSeed, createPracticeGenerator, practiceSeed } from './seeds.js';
+export type { CountedRoundSeed, PracticeSeed } from './seeds.js';

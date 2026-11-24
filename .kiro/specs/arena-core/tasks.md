@@ -20,46 +20,46 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests: same seed gives the same sequence, different seeds differ, a missing seed returns the error.
   - _Requirements: 2.1, 2.6, 2.7, 11.4_
 
-- [ ] 4. Add the seed kinds and practice-seed separation
+- [x] 4. Add the seed kinds and practice-seed separation
   - Add distinct branded types `CountedRoundSeed` and `PracticeSeed` so one cannot be passed where the other is expected.
   - Make the practice-pair path accept only a `PracticeSeed`, and reject a practice seed equal to any counted-round seed supplied for comparison.
   - Example tests for both rejections. The "cannot be derived" part is a caller duty; record it as a comment on the type.
   - _Requirements: 13.3, 13.4_
 
-- [ ] 5. Add the purity guard
+- [x] 5. Add the purity guard
   - Add an ESLint rule and a test that fail on imports of network, file system, database, clock or crypto modules, and on `Date.now`, `new Date()` and `Math.random` in engine source.
   - Add a failing fixture that proves the rule fires.
   - _Requirements: 11.1, 11.2, 11.3, 11.4_
 
-- [ ] 6. Add the static text scan
+- [x] 6. Add the static text scan
   - Add a test that scans engine source, fixtures, tests and comments for a word that names an app, for sealed task text, and for an uppercase or mixed-case spelling of the product name.
   - Keep the app-name word list outside `core/` so the engine tree stays clean.
   - Add a failing fixture for each check.
   - _Requirements: 10.5, 11.6, 11.7, 11.8_
 
-- [ ] 7. Validate the Round_Plan
+- [x] 7. Validate the Round_Plan
   - Implement `validatePlan` with the defaults, the three arithmetic checks, positive-integer checks and the cap of 4 tasks per workflow per seat.
   - Errors name the failing check and the values involved.
   - Example tests: the default plan (40 seats, 480 ballots), the 25-seat plan (300 ballots), each failing check, a non-integer field, and a cap breach.
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10_
 
-- [ ] 8. Build the seat schedule
+- [x] 8. Build the seat schedule
   - Implement `buildSchedule(plan, generator)` so every task of every workflow gets exactly the planned ballot count, every seat gets exactly the planned ballots, and no seat repeats a task.
   - In a default-plan seat, the 12 task identities are pairwise different, with 4 for each of the 3 workflows.
   - Example tests on the default and 25-seat plans.
   - _Requirements: 3.11, 3.12, 4.3, 4.4, 4.5_
 
-- [ ] 9. Write the property test for Property 8: plan arithmetic and schedule
+- [x] 9. Write the property test for Property 8: plan arithmetic and schedule
   - For any valid plan, the checks pass, the schedule meets the planned counts, and the sum of planned ballots equals the plan total.
   - For any plan that fails a check, the error names that check.
-  - _Requirements: 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12_
+  - _Requirements: 3.3, 3.4, 3.5, 3.8, 3.10, 3.11, 3.12, 3.13_
 
-- [ ] 10. Assign sides
+- [x] 10. Assign sides
   - Implement `assignSides` using only the generator, balanced across left and right within a seat and within each workflow.
   - Each output appears exactly once per pair.
   - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 1.1_
 
-- [ ] 11. Write the property test for Property 2: side assignment
+- [x] 11. Write the property test for Property 2: side assignment
   - For any seed, each output appears exactly once per pair.
   - The same seed and inputs give the same sides.
   - The workflow Arm is on the left in half of a seat's pairs (difference at most 1), and the same holds within each workflow.
