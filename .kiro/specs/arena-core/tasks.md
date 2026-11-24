@@ -136,7 +136,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Example tests for freezing, rejection and the record.
   - _Requirements: 7.1, 7.2, 7.3, 7.5, 7.7, 7.8_
 
-- [ ] 22. Mark seats at Seat_Close
+- [x] 22. Mark seats at Seat_Close
   - A seat reaches Seat_Close when all its ballots are cast or its Seat_Deadline passes. Decide its exclusion first, then mark it Filled_Seat only if it is not excluded and was filled before the deadline.
   - An excluded seat leaves all its ballots out of the Verdict input. Time comes in as an argument.
   - Example tests for the order of decision, a late seat and an excluded seat.

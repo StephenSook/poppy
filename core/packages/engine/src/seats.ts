@@ -1,7 +1,7 @@
 import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import { recordBallot } from './ballots.js';
-import { validateExclusionRules } from './exclusion.js';
+import { decideSeatExclusion, excludeSeat, validateExclusionRules } from './exclusion.js';
 import type { ExclusionRule } from './exclusion.js';
 import type { RoundState } from './ballots.js';
 import { MAX_TASKS_PER_WORKFLOW_PER_SEAT, validatePlan } from './plan.js';
@@ -406,4 +406,85 @@ function recordSnapshot(state: RoundState, ballot: Ballot, now: number): Result<
     return seatError('The ballot is not in the seat schedule.', 'schedule', 'not-in-seat-schedule');
   }
   return recorded;
+}
+
+/**
+ * What happened to a seat at Seat_Close.
+ * - `filled`: all ballots cast before the deadline and not excluded. Status is now `filled`.
+ * - `excluded`: an Exclusion_Rule applied. Status is now `excluded`.
+ * - `not-filled`: the deadline passed, or the last ballot was cast at or after it. The seat is
+ *   not a Filled_Seat and its status is unchanged. Releasing it belongs to the release task.
+ * - `already-closed`: the seat was not open. The state is returned unchanged.
+ */
+export type SeatCloseOutcome = 'filled' | 'excluded' | 'not-filled' | 'already-closed';
+
+export interface SeatCloseResult {
+  readonly state: RoundState;
+  readonly outcome: SeatCloseOutcome;
+}
+
+/**
+ * Closes one seat at Seat_Close (Requirements 4.9, 4.10, 4.11, 7.9).
+ *
+ * A seat is at Seat_Close when all its scheduled ballots are cast as counted ballots, or when
+ * `now >= seatDeadline`. Before that, a SeatError with reason `seat-not-closed`. `seatDeadline`
+ * and `now` must be finite numbers and are arguments, so no clock is read.
+ *
+ * The exclusion is decided first, with `decideSeatExclusion`. When a rule applies the seat is
+ * excluded with `excludeSeat` and is never filled, whatever its timing. Only then is the seat
+ * marked `filled`, and only when all its ballots are cast and the last one was recorded before
+ * `seatDeadline`. A seat that closes late stays as it was.
+ *
+ * An excluded seat has status `excluded`, so none of its ballots belong to a Filled_Seat and
+ * none reach the Verdict input (Requirement 7.4). Its ballots are not changed or removed.
+ *
+ * Errors, each a SeatError with `{ field: 'seat', reason }`: `seat-not-found`,
+ * `seat-not-assigned`. A seat that is not `open` returns the input state with `already-closed`.
+ * The input state is never changed.
+ */
+export function closeSeat(
+  state: RoundState,
+  seatId: string,
+  seatDeadline: number,
+  now: number,
+): Result<SeatCloseResult, EngineError> {
+  const notFrozen = checkFrozenState(state);
+  if (notFrozen !== null) return notFrozen;
+  if (typeof now !== 'number' || !Number.isFinite(now)) {
+    return invalid('now must be a finite number.', 'now', 'invalid');
+  }
+  if (typeof seatDeadline !== 'number' || !Number.isFinite(seatDeadline)) {
+    return invalid('seatDeadline must be a finite number.', 'seatDeadline', 'invalid');
+  }
+  const seat = state.seats.find((s) => s.seatId === seatId);
+  if (seat === undefined) return seatError('The seat does not exist.', 'seat', 'seat-not-found');
+  if (seat.studyIdentity === null) return seatError('The seat is not assigned.', 'seat', 'seat-not-assigned');
+  if (seat.status !== 'open') return { ok: true, value: { state, outcome: 'already-closed' } };
+
+  const counted = state.ballots.filter(
+    (r) => r.ballot.seatId === seatId && r.ballot.evidenceClass === 'counted',
+  );
+  const allCast = counted.length >= seat.ballots.length;
+  if (!allCast && now < seatDeadline) {
+    return seatError('The seat has not reached Seat_Close.', 'seat', 'seat-not-closed');
+  }
+
+  // Requirement 7.9: the exclusion is decided before the seat can be marked filled.
+  const decided = decideSeatExclusion(state, seatId);
+  if (!decided.ok) return decided;
+  if (decided.value !== null) {
+    const excluded = excludeSeat(state, seatId, decided.value.id, now);
+    if (!excluded.ok) return excluded;
+    return { ok: true, value: { state: excluded.value, outcome: 'excluded' } };
+  }
+
+  const lastAt = counted.reduce((m, r) => Math.max(m, r.recordedAt), Number.NEGATIVE_INFINITY);
+  if (!allCast || lastAt >= seatDeadline) return { ok: true, value: { state, outcome: 'not-filled' } };
+
+  const filled: SeatState = Object.freeze({ ...seat, status: 'filled' as const });
+  const seats = Object.freeze(state.seats.map((s) => (s.seatId === seatId ? filled : s)));
+  return {
+    ok: true,
+    value: { state: markVerified(Object.freeze({ ...state, seats })), outcome: 'filled' },
+  };
 }

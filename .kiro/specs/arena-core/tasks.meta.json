@@ -542,6 +542,18 @@
         "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
         "timestamp": 1795502541075
       }
+    ],
+    "22. Mark seats at Seat_Close": [
+      {
+        "executionId": "e320639d-0619-4a44-b059-4daa50dd285c",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502593907
+      },
+      {
+        "executionId": "e320639d-0619-4a44-b059-4daa50dd285c",
+        "chatSessionId": "sess_be7d4199-066b-43b2-95e9-742267bf8416",
+        "timestamp": 1795502691895
+      }
     ]
   }
 }
