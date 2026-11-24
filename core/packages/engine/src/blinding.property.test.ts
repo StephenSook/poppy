@@ -452,4 +452,56 @@ describe('blinding', () => {
       { numRuns: NUM_RUNS },
     );
   });
+
+  // Feature: arena-core, Property 1
+  it('Feature: arena-core, Property 1: no view is built when an output contains the pair\'s workflowId or taskId', () => {
+    // Validates: Requirements 1.1, 1.2
+    type IdName = 'workflowId' | 'taskId';
+    const which = fc.subarray<IdName>(['workflowId', 'taskId']);
+    const embedded = fc
+      .tuple(which, which)
+      .filter(([l, r]) => l.length + r.length > 0);
+    fc.assert(
+      fc.property(
+        tokenArb('wfid-'),
+        tokenArb('tsk-'),
+        fc.array(outputText, { minLength: 6, maxLength: 6 }),
+        embedded,
+        fc.boolean(),
+        (workflowId, taskId, parts, [inLeft, inRight], workflowOnLeft) => {
+          const ids = { workflowId, taskId };
+          const text = (ix: number, names: readonly IdName[]): string =>
+            [parts[ix], ...names.map((n, j) => `${ids[n]}${parts[ix + 1 + j] ?? ''}`)].join('');
+          const leftOutput = text(0, inLeft);
+          const rightOutput = text(3, inRight);
+          let calls = 0;
+          const source: IdSource = () => `k-${calls++}`;
+          const r = buildPairView(
+            {
+              left: workflowOnLeft ? 'workflow' : 'baseline',
+              right: workflowOnLeft ? 'baseline' : 'workflow',
+              leftOutput,
+              rightOutput,
+              workflowId,
+              taskId,
+            },
+            source,
+          );
+          expect(r.ok).toBe(false);
+          if (r.ok) return;
+          expect(r.error.code).toBe('ValidationError');
+          expect(r.error.details).toEqual({
+            field: inLeft.length > 0 ? 'leftOutput' : 'rightOutput',
+            reason: 'contains-private-id',
+          });
+          expect(calls).toBe(0);
+          // Each rejected text contains an id, so an error free of both ids is free of those texts.
+          const shown = JSON.stringify(r.error) + r.error.message;
+          expect(shown).not.toContain(workflowId);
+          expect(shown).not.toContain(taskId);
+        },
+      ),
+      { numRuns: NUM_RUNS },
+    );
+  });
 });

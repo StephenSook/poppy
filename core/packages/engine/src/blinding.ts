@@ -55,7 +55,9 @@ const ID_FIELDS = ['pairId', 'leftOutputId', 'rightOutputId'] as const;
  * collision: a source that repeats is broken or not random, and retrying would hide that. The
  * error names the field and the reason, never the id value.
  *
- * Output text is not changed or checked beyond being a string.
+ * Output text is not changed. An output text that contains the pair's workflowId or taskId is
+ * rejected (reason 'contains-private-id'), checked left first. Other self-description in the
+ * text is out of scope for the engine.
  */
 export function buildPairView(
   outputs: PairOutputs,
@@ -79,6 +81,17 @@ export function buildPairView(
       return invalid('workflowId and taskId must be non-empty strings', {
         field,
         reason: 'not-a-non-empty-string',
+      });
+    }
+  }
+  // The view must not carry the pair's private ids, so an output text that contains either one
+  // is rejected before any id is drawn. The error names the field, never the text or the id.
+  for (const field of ['leftOutput', 'rightOutput'] as const) {
+    const text = outputs[field];
+    if (text.includes(outputs.workflowId) || text.includes(outputs.taskId)) {
+      return invalid('an output text contains a private id of its pair', {
+        field,
+        reason: 'contains-private-id',
       });
     }
   }
