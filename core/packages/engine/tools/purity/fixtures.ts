@@ -48,6 +48,11 @@ export const IMPURE_FIXTURES: Readonly<Record<string, string>> = {
   'computed string key random from Math': `const { ['random']: r } = Math;\nexport const a = r;\n`,
   'mixed pattern with random': `const { random: r, floor } = Math;\nexport const a = [r, floor];\n`,
   'array destructured Math': `const [x] = Math as unknown as number[];\nexport const a = x;\n`,
+  'Date prototype constructor clock': `const { prototype: { constructor: Clock } } = Date; export const stamp = () => new (Clock as DateConstructor)().getTime();\n`,
+  'Date prototype key': `const { prototype } = Date;\nexport const a = prototype;\n`,
+  'Date constructor key': `const { constructor: C } = Date;\nexport const a = C;\n`,
+  'Date nested pattern under UTC': `const { UTC: { length } } = Date;\nexport const a = length;\n`,
+  'Date computed string prototype key': `const { ['prototype']: p } = Date;\nexport const a = p;\n`,
   'Reflect.get(globalThis)': `export const a = () => Reflect.get(globalThis, 'fetch');\n`,
   'Math computed random': `export const a = () => Math['random']();\n`,
   'Date computed now': `export const a = () => Date['now']();\n`,
@@ -66,6 +71,10 @@ export const PURE_DESTRUCTURING_SOURCES: Readonly<Record<string, string>> = {
   'floor from Math': `const { floor } = Math; export const f = (n: number) => floor(n);`,
   'max and PI from Math': `const { max, PI } = Math; export const f = (n: number) => max(n, PI);`,
   'UTC from Date': `const { UTC } = Date; export const f = (n: number) => UTC(n);`,
+  'parse from Date': `const { parse } = Date; export const f = (s: string) => parse(s);`,
+  'renamed UTC and parse from Date': `const { UTC: u, parse: p } = Date; export const f = (n: number) => [u(n), p('x')];`,
+  'computed string key UTC from Date': `const { ['UTC']: u } = Date; export const f = (n: number) => u(n);`,
+  'UTC with default from Date': `const { UTC = Date.UTC } = Date; export const f = (n: number) => UTC(n);`,
   'computed string key floor': `const { ['floor']: f } = Math; export const g = (n: number) => f(n);`,
 };
 

@@ -66,16 +66,6 @@
     ],
     "5. Add the purity guard": [
       {
-        "executionId": "39bef813-1b98-412a-abe7-71e21b7f3370",
-        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
-        "timestamp": 1795492218235
-      },
-      {
-        "executionId": "39bef813-1b98-412a-abe7-71e21b7f3370",
-        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
-        "timestamp": 1795492319645
-      },
-      {
         "executionId": "51618442-d26f-4f7f-a570-62ca08d9ca5a",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795492399348
@@ -114,19 +104,19 @@
         "executionId": "7343c900-8286-4d39-80e1-c517fe715545",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795496097704
+      },
+      {
+        "executionId": "e2b14780-831a-4cad-8de2-3d6c07ac3a44",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496386849
+      },
+      {
+        "executionId": "e2b14780-831a-4cad-8de2-3d6c07ac3a44",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496493327
       }
     ],
     "6. Add the static text scan": [
-      {
-        "executionId": "4f6d1ab4-7f22-4c5a-a41b-e2190db8de6d",
-        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
-        "timestamp": 1795492661796
-      },
-      {
-        "executionId": "4f6d1ab4-7f22-4c5a-a41b-e2190db8de6d",
-        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
-        "timestamp": 1795492758784
-      },
       {
         "executionId": "e323be92-c19b-40c2-8c0f-59bdbdef4f7a",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
@@ -166,6 +156,16 @@
         "executionId": "7343c900-8286-4d39-80e1-c517fe715545",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795496097733
+      },
+      {
+        "executionId": "e2b14780-831a-4cad-8de2-3d6c07ac3a44",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496386867
+      },
+      {
+        "executionId": "e2b14780-831a-4cad-8de2-3d6c07ac3a44",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795496493437
       }
     ],
     "7. Validate the Round_Plan": [

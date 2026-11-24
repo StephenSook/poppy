@@ -109,7 +109,11 @@ interface N {
   quasis?: { value: { cooked?: string | null } }[];
   properties?: N[];
   key?: N;
+  left?: N;
 }
+
+/** The only members that may be destructured out of Date. */
+const DATE_ALLOWED_KEYS: ReadonlySet<string> = new Set(['UTC', 'parse']);
 
 /** The property name of a member expression, when it is statically known. */
 function propName(node: N): string | undefined {
@@ -207,7 +211,7 @@ export const noImpureRule: Rule.RuleModule = {
         report(`Array destructuring from ${base}`);
         return;
       }
-      const banned = base === 'Math' ? 'random' : 'now';
+      const isDate = base === 'Date';
       for (const prop of target.properties ?? []) {
         if (prop.type === 'RestElement') {
           report(`Rest destructuring from ${base}`);
@@ -225,7 +229,22 @@ export const noImpureRule: Rule.RuleModule = {
           report(`Computed destructuring from ${base}`);
           continue;
         }
-        if (name === banned) report(`Destructuring ${base}.${banned}`);
+        if (!isDate) {
+          // Math: only `random` is banned. Other members and nested patterns pass.
+          if (name === 'random') report('Destructuring Math.random');
+          continue;
+        }
+        // Date: allowlist. Only UTC and parse may be extracted, with no nested
+        // pattern as the value. A default value is looked through to its left side.
+        if (name === undefined || !DATE_ALLOWED_KEYS.has(name)) {
+          report(`Destructuring Date.${name ?? '(unknown)'}`);
+          continue;
+        }
+        let value = prop.value as N | undefined;
+        if (value?.type === 'AssignmentPattern') value = value.left;
+        if (value?.type === 'ObjectPattern' || value?.type === 'ArrayPattern') {
+          report(`Nested destructuring of Date.${name}`);
+        }
       }
     };
     const checkSource = (node: Rule.Node, value: unknown): void => {
