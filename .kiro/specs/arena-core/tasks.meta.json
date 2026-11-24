@@ -15,6 +15,10 @@
     "14. Write the property test for Property 9: pair view round trip": {
       "status": "passed",
       "lastRunTimestamp": 1795497827195
+    },
+    "17. Write the property test for Property 10: Choice translation round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795498543945
     }
   },
   "executionHistory": {
@@ -463,6 +467,18 @@
         "executionId": "4a9fe403-0078-48e7-9835-002ee5d3241e",
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795498391594
+      }
+    ],
+    "17. Write the property test for Property 10: Choice translation round trip": [
+      {
+        "executionId": "d4633e2a-816e-40ab-978b-48d083f0c1ef",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498455994
+      },
+      {
+        "executionId": "d4633e2a-816e-40ab-978b-48d083f0c1ef",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795498570057
       }
     ]
   }

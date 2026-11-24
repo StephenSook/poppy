@@ -106,7 +106,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Implement the translation inside the private mapping only, run after the ballot is recorded.
   - _Requirements: 5.6_
 
-- [ ] 17. Write the property test for Property 10: Choice translation round trip
+- [x] 17. Write the property test for Property 10: Choice translation round trip
   - Translating a Choice to an Arm result and back with the same private mapping returns the original Choice.
   - _Requirements: 5.6, 5.7_
   - **Property 10: Choice translation round trip**
