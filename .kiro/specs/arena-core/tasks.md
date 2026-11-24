@@ -158,7 +158,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Implement `tally(history, state)` with no running total, per workflow and per task, with the plain-model and workflow results separated.
   - _Requirements: 9.1, 9.2, 9.7_
 
-- [ ] 26. Write the property test for Property 3: ballots and tally
+- [x] 26. Write the property test for Property 3: ballots and tally
   - Recording any ballot twice gives the same state as recording it once.
   - The counted tally equals a recount from the full history, in any order, with or without duplicates.
   - Per workflow, left, right and tie counts sum to the Counted_Ballots from Filled_Seats.
