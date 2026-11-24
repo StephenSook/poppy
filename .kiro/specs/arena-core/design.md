@@ -135,7 +135,7 @@ Key operations:
 - `recordSeatBallot(state, ballot, now) -> Result<RoundState, SeatError | BallotError>`: the only ballot writer the package entry point exports. It records a ballot through `recordBallot`, then applies the seat rules to a new counted ballot. The rules are the scheduled-entry check (Requirement 4.12), the cap of 4 counted ballots per seat per workflow (Requirement 4.6), and no repeated task in a seat (Requirement 4.7). Judge and guest ballots skip the seat rules. Errors name a field and a reason and never an id.
 - `translateRecordedBallot(state, ballotToken, mapping) -> Result<ArmResult, ValidationError>`: the only translation the package entry point exports. It looks up the recorded ballot by token and translates its Choice with the private mapping, so translation runs only after recording (Requirement 5.6). The helpers `translateChoice` and `armResultToChoice` are internal to the package.
 - `excludeSeat(state, seatId, reason, now) -> Result<RoundState, ExclusionError>`
-- `advance(state, now) -> RoundState`: applies seat-deadline releases and the round-deadline close. Every operation calls it first.
+- `advance(state, now) -> Result<RoundState, EngineError>`: applies seat-deadline releases and the round-deadline close. Every operation (`requestSeat`, `recordSeatBallot`, `excludeSeat`, `closeSeat`, `createReplacementSeat` and the rest) calls it first and works on the state it returns. It fails on a state not built by the engine or on a `now` that is not finite.
 - `roundStatus(state, now) -> 'open' | 'complete' | 'closed'`: machine codes, mapped to display words in the table below.
 - `requestVerdictInput(state, now) -> Result<VerdictInput, VerdictGateError>`
 - `tally(history, state) -> Tally`
