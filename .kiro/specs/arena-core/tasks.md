@@ -31,7 +31,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add a failing fixture that proves the rule fires.
   - _Requirements: 11.1, 11.2, 11.3, 11.4_
 
-- [ ] 6. Add the static text scan
+- [x] 6. Add the static text scan
   - Add a test that scans engine source, fixtures, tests and comments for a word that names an app, for sealed task text, and for an uppercase or mixed-case spelling of the product name.
   - Keep the app-name word list outside `core/` so the engine tree stays clean.
   - Add a failing fixture for each check.

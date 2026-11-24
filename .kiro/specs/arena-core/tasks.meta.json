@@ -75,6 +75,28 @@
         "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
         "timestamp": 1795492580717
       }
+    ],
+    "6. Add the static text scan": [
+      {
+        "executionId": "4f6d1ab4-7f22-4c5a-a41b-e2190db8de6d",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795492661796
+      },
+      {
+        "executionId": "4f6d1ab4-7f22-4c5a-a41b-e2190db8de6d",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795492758784
+      },
+      {
+        "executionId": "e323be92-c19b-40c2-8c0f-59bdbdef4f7a",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795492828484
+      },
+      {
+        "executionId": "e323be92-c19b-40c2-8c0f-59bdbdef4f7a",
+        "chatSessionId": "sess_f50eff88-ee05-4e11-a852-9d25af664c6d",
+        "timestamp": 1795492931589
+      }
     ]
   }
 }

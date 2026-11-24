@@ -1,0 +1,14 @@
+{
+  "note": "Data only. Words and phrases that name an app. The engine text scan reads this file and fails if any of them appears under core/packages/engine. Matching ignores case.",
+  "words": [
+    "design-arena",
+    "design arena",
+    "designarena",
+    "writing-arena",
+    "writing arena",
+    "writingarena",
+    "launch-post",
+    "launch post",
+    "launchpost"
+  ]
+}
