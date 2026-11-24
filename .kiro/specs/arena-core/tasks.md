@@ -204,7 +204,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 13: Round deadline**
   - **Validates: Requirements 8.3, 8.9, 8.10, 8.11, 8.12, 8.14**
 
-- [ ] 33. Write the property test for Property 14: verdict gate
+- [x] 33. Write the property test for Property 14: verdict gate
   - On a complete round, the first request returns the Verdict input and every later request returns the earlier record.
   - The Verdict input holds exactly the planned total of Counted_Ballots.
   - _Requirements: 8.4, 8.6, 8.8_
