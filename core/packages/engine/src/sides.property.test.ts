@@ -1,11 +1,12 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROUND_PLAN } from './plan.js';
+import { DEFAULT_ROUND_PLAN, validatePlan } from './plan.js';
 import { createGenerator } from './random.js';
 import type { Seed, SeededGenerator } from './random.js';
 import { buildSchedule } from './schedule.js';
 import { assignSides } from './sides.js';
 import type { SeatPairInput, SidePlacement } from './sides.js';
+import type { Arm, RoundPlan } from './types.js';
 
 const NUM_RUNS = 100;
 
@@ -53,11 +54,41 @@ const arbitrarySeat: fc.Arbitrary<SeatPairInput[]> = fc
     })),
   );
 
-/** Seats taken from the default plan's schedule. */
+/**
+ * Plans for scheduled seats. The default plan has k = 4. The other two have odd k, so a
+ * scheduled seat has an odd number of pairs per workflow. Each is checked with validatePlan.
+ *  - W = 3, k = 3, T = 9, B = 3, S = 9, ballotsPerSeat = 9 (S*k = 27 = T*B, W*k = 9 <= T).
+ *  - W = 2, k = 1, T = 4, B = 1, S = 4, ballotsPerSeat = 2 (S*k = 4 = T*B, W*k = 2 <= T).
+ */
+const ODD_K_PLANS: RoundPlan[] = [
+  {
+    workflowsPerArena: 3,
+    tasksPerWorkflow: 9,
+    countedBallotsPerTaskPerWorkflow: 3,
+    seats: 9,
+    ballotsPerSeat: 9,
+    tasksPerWorkflowPerSeat: 3,
+  },
+  {
+    workflowsPerArena: 2,
+    tasksPerWorkflow: 4,
+    countedBallotsPerTaskPerWorkflow: 1,
+    seats: 4,
+    ballotsPerSeat: 2,
+    tasksPerWorkflowPerSeat: 1,
+  },
+];
+for (const plan of ODD_K_PLANS) {
+  if (!validatePlan(plan).ok) throw new Error('test plan is not valid');
+}
+const SCHEDULE_PLANS: RoundPlan[] = [{ ...DEFAULT_ROUND_PLAN }, ...ODD_K_PLANS];
+const planArb: fc.Arbitrary<RoundPlan> = fc.constantFrom(...SCHEDULE_PLANS);
+
+/** Seats taken from the schedule of the default plan or of an odd-k plan. */
 const scheduledSeat: fc.Arbitrary<SeatPairInput[]> = fc
-  .tuple(seedArb, fc.nat())
-  .map(([seed, pick]) => {
-    const s = buildSchedule(DEFAULT_ROUND_PLAN, gen(seed));
+  .tuple(seedArb, fc.nat(), planArb)
+  .map(([seed, pick, plan]) => {
+    const s = buildSchedule(plan, gen(seed));
     if (!s.ok) throw new Error('expected a schedule');
     const seat = s.value.seats[pick % s.value.seats.length];
     if (seat === undefined) throw new Error('expected a seat');
@@ -214,5 +245,102 @@ describe('side assignment', () => {
       distinct.add(JSON.stringify(place(`seed-${s}`, pairs).map((p) => p.left)));
     }
     expect(distinct.size).toBeGreaterThan(1);
+  });
+
+  // Feature: arena-core, Property 2
+  it('Feature: arena-core, Property 2: the first extra-side draw decides the side of a one-pair seat', () => {
+    // A one-pair seat has one odd workflow. Shuffling one item draws nothing, so the only draw
+    // is the first extra-side draw, nextInt(2): 0 puts the workflow on the left, 1 on the right.
+    // Any other nextInt call is answered 0. nextUint32 and nextFloat are never called by sides.ts,
+    // so the stubs throw if they are.
+    const stub = (extraSideDraw: number): SeededGenerator => ({
+      nextUint32: () => {
+        throw new Error('assignSides called nextUint32');
+      },
+      nextFloat: () => {
+        throw new Error('assignSides called nextFloat');
+      },
+      nextInt: (max) => (max === 2 ? extraSideDraw : 0),
+    });
+    const pairs: SeatPairInput[] = [
+      { workflowIndex: 0, workflowOutputId: 'w-0', baselineOutputId: 'b-0' },
+    ];
+    const left = assignSides(pairs, stub(0));
+    const right = assignSides(pairs, stub(1));
+    if (!left.ok || !right.ok) throw new Error('expected placements');
+    expect(left.value.placements[0]?.left).toBe('workflow');
+    expect(left.value.placements[0]?.leftOutputId).toBe('w-0');
+    expect(right.value.placements[0]?.left).toBe('baseline');
+    expect(right.value.placements[0]?.rightOutputId).toBe('w-0');
+  });
+
+  // Feature: arena-core, Property 2
+  it('Feature: arena-core, Property 2: a one-pair seat gets both sides across seeds', () => {
+    // A correct implementation fails this with probability about 2^-63 per run
+    // (64 fair, independent-looking draws all landing on one side).
+    const pairs: SeatPairInput[] = [
+      { workflowIndex: 0, workflowOutputId: 'w-0', baselineOutputId: 'b-0' },
+    ];
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 20 }), (base) => {
+        const sides = new Set<Arm>();
+        for (let i = 0; i < 64; i++) {
+          const p = place(`${base}:${i}`, pairs)[0] as SidePlacement;
+          sides.add(p.left);
+        }
+        expect(sides.has('workflow')).toBe(true);
+        expect(sides.has('baseline')).toBe(true);
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+});
+
+describe('side assignment, per-pair variation and bad indices', () => {
+  // Feature: arena-core, Property 2
+  it('Feature: arena-core, Property 2: every pair of a seat gets both sides across 32 seeds', () => {
+    // Why each pair varies: a pair's side comes from a shuffle of its workflow's slots (half
+    // left, half right, plus one extra slot if the count is odd) dealt in input order. For an
+    // even count, a pair is left with probability exactly 1/2 by symmetry of the shuffle. For
+    // an odd count, the extra slot's side is the first extra-side draw, nextInt(2), or its
+    // opposite. The odd workflows are put in a shuffled order first, so every odd workflow gets
+    // either role with probability 1/2, and its extra side is fair. No pair is forced.
+    //
+    // Failure odds for a correct implementation: a single pair misses one given side in all 32
+    // independent runs with probability 2^-32, so it misses some side with probability
+    // 2 x 2^-32 = 2^-31. The generated seats have at most 5 x 8 = 40 pairs, so by the union
+    // bound one run fails with probability at most 40 x 2^-31, about 2^-26.
+    fc.assert(
+      fc.property(fc.string({ minLength: 1, maxLength: 20 }), fc.oneof(arbitrarySeat, scheduledSeat), (base, pairs) => {
+        const leftSeen = pairs.map(() => new Set<Arm>());
+        for (let i = 0; i < 32; i++) {
+          place(`${base}:${i}`, pairs).forEach((p, idx) => {
+            (leftSeen[idx] as Set<Arm>).add(p.left);
+          });
+        }
+        leftSeen.forEach((seen) => {
+          expect(seen.has('workflow')).toBe(true);
+          expect(seen.has('baseline')).toBe(true);
+        });
+      }),
+      { numRuns: NUM_RUNS },
+    );
+  });
+
+  // Feature: arena-core, Property 2
+  it('Feature: arena-core, Property 2: a workflowIndex that is negative or not an integer is a ValidationError', () => {
+    for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const pairs: SeatPairInput[] = [
+        { workflowIndex: 0, workflowOutputId: 'w-0', baselineOutputId: 'b-0' },
+        { workflowIndex: bad, workflowOutputId: 'w-1', baselineOutputId: 'b-1' },
+        { workflowIndex: 1, workflowOutputId: 'w-2', baselineOutputId: 'b-2' },
+      ];
+      const r = assignSides(pairs, gen('bad-index'));
+      expect(r.ok).toBe(false);
+      if (r.ok) continue;
+      expect(r.error.code).toBe('ValidationError');
+      expect(r.error.details.field).toBe('workflowIndex');
+      expect(r.error.details.pairIndex).toBe(1);
+    }
   });
 });
