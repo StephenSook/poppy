@@ -219,7 +219,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 2.1, 2.2, 2.3, 3.1**
   - Suggested subject: `test(contract): property test for deterministic OpenAPI generation`.
 
-- [ ] 23. Add the CI regenerate-and-diff step
+- [x] 23. Add the CI regenerate-and-diff step
   - File: `.github/workflows/ci.yml`.
   - Add one step after Test: run `pnpm --filter @poppy/contract generate:openapi`, then `git diff --exit-code -- core/packages/contract/openapi.json`, as two commands in one `run` block with no pipe on the exit path. The step fails when the committed file differs from the generated one by one byte.
   - Own commit. Run the generator locally and confirm `git diff --exit-code` passes before committing.
