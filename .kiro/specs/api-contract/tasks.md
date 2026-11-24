@@ -107,7 +107,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add toProblem engine error mapping`.
   - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9_
 
-- [ ] 11. Write the property test for Property 12: mapping total and leak-free
+- [x] 11. Write the property test for Property 12: mapping total and leak-free
   - File: `core/packages/contract/test/to-problem.property.test.ts`.
   - For every `ENGINE_ERROR_CODES` member crossed with every known selector and with arbitrary `details` objects and messages holding sentinel strings, `toProblem` returns a registered type, and no sentinel appears in the returned body. A selector not in the table maps to `internal-error`. An unknown code maps to `internal-error` and does not throw. The result is the same on repeat calls. A row-coverage check fails when a code has no row.
   - _Requirements: 8.1, 8.2, 8.3, 8.5, 8.6_

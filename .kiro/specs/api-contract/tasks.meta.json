@@ -7,6 +7,10 @@
     "8. Write the property test for Property 7: PairView matches the engine and round-trips": {
       "status": "passed",
       "lastRunTimestamp": 1795552729472
+    },
+    "11. Write the property test for Property 12: mapping total and leak-free": {
+      "status": "passed",
+      "lastRunTimestamp": 1795553373031
     }
   },
   "executionHistory": {
@@ -138,6 +142,18 @@
         "executionId": "580145e9-8f65-41dc-834d-c87842be8b8f",
         "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
         "timestamp": 1795553222125
+      }
+    ],
+    "11. Write the property test for Property 12: mapping total and leak-free": [
+      {
+        "executionId": "456ccce8-5745-4541-9d7f-37005643078d",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553323892
+      },
+      {
+        "executionId": "456ccce8-5745-4541-9d7f-37005643078d",
+        "chatSessionId": "sess_f7228b47-ae5d-4649-abea-e74c24ad27eb",
+        "timestamp": 1795553405492
       }
     ]
   }
