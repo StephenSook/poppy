@@ -58,6 +58,37 @@ describe('buildSchedule', () => {
     expect(mustBuild({}, 'seed-a')).not.toEqual(mustBuild({}, 'seed-b'));
   });
 
+  it('returns a ValidationError for an undefined generator', () => {
+    const r = buildSchedule({}, undefined);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.code).toBe('ValidationError');
+      expect(r.error.details['field']).toBe('generator');
+      expect(r.error.message).toMatch(/generator/i);
+      expect(r.error.message).not.toMatch(/seed/i);
+    }
+  });
+
+  it('returns a ValidationError for a null generator', () => {
+    const r = buildSchedule({}, null as unknown as undefined);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.code).toBe('ValidationError');
+      expect(r.error.details['field']).toBe('generator');
+      expect(r.error.message).toMatch(/generator/i);
+      expect(r.error.message).not.toMatch(/seed/i);
+    }
+  });
+
+  it('reports the missing generator first when the plan is also invalid', () => {
+    const r = buildSchedule({ seats: 41 }, undefined);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.error.code).toBe('ValidationError');
+      expect(r.error.details['field']).toBe('generator');
+    }
+  });
+
   it('returns the validatePlan error for an invalid plan', () => {
     const r = build({ seats: 41 }, 'seed-a');
     expect(r.ok).toBe(false);

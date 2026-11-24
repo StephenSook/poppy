@@ -1,3 +1,4 @@
+import { engineError } from './errors.js';
 import type { EngineError } from './errors.js';
 import { validatePlan } from './plan.js';
 import type { PartialRoundPlan } from './plan.js';
@@ -32,8 +33,9 @@ function shuffled<T>(items: readonly T[], generator: SeededGenerator): T[] {
 }
 
 /**
- * Builds the seat schedule for a plan. The plan is validated first and its error is returned
- * unchanged.
+ * Builds the seat schedule for a plan. A missing generator is a ValidationError, checked first
+ * (as assignSides does), so a missing generator is reported whatever the plan is. Then the plan
+ * is validated and its PlanError is returned unchanged.
  *
  * Construction (no retries, so it cannot fail or hang for a valid plan). Let W = workflows,
  * T = tasks per workflow, B = counted ballots per task per workflow, S = seats, k = tasks per
@@ -53,14 +55,23 @@ function shuffled<T>(items: readonly T[], generator: SeededGenerator): T[] {
  */
 export function buildSchedule(
   plan: PartialRoundPlan,
-  generator: SeededGenerator,
+  generator: SeededGenerator | undefined,
 ): Result<SeatSchedule, EngineError> {
+  if (generator === undefined || generator === null) {
+    return {
+      ok: false,
+      error: engineError('ValidationError', 'A generator is required to build a schedule.', {
+        field: 'generator',
+      }),
+    };
+  }
+  const g = generator;
   const validated = validatePlan(plan);
   if (!validated.ok) return validated;
   const p = validated.value;
 
   const taskIndices = Array.from({ length: p.tasksPerWorkflow }, (_, i) => i);
-  const pi = shuffled(taskIndices, generator);
+  const pi = shuffled(taskIndices, g);
 
   const seats: SeatPlan[] = [];
   for (let s = 0; s < p.seats; s++) {
@@ -71,7 +82,7 @@ export function buildSchedule(
         ballots.push({ workflowIndex: w, taskIndex: pi[position % p.tasksPerWorkflow] as number });
       }
     }
-    seats.push({ seatIndex: s, ballots: shuffled(ballots, generator) });
+    seats.push({ seatIndex: s, ballots: shuffled(ballots, g) });
   }
   return { ok: true, value: { seats } };
 }
