@@ -138,7 +138,7 @@ Key operations:
 - `advance(state, now) -> Result<RoundState, EngineError>`: applies seat-deadline releases and the round-deadline close. Every operation (`requestSeat`, `recordSeatBallot`, `excludeSeat`, `closeSeat`, `createReplacementSeat` and the rest) calls it first and works on the state it returns. It fails on a state not built by the engine or on a `now` that is not finite.
 - `roundStatus(state, now) -> 'open' | 'complete' | 'closed'`: machine codes, mapped to display words in the table below.
 - `requestVerdictInput(state, now) -> Result<VerdictInput, VerdictGateError>`
-- `tally(history, state) -> Tally`
+- `tally(history, state) -> Result<Tally, EngineError>`: counts the Counted_Ballots of Filled_Seats once per ballotToken, using the private mapping that `history` supplies for each. It fails with a ValidationError whose reason is `state-not-frozen` for a state the engine did not build, or, on field `history`, `mapping-missing` for a counted ballot with no entry and `mapping-conflict` for two different mappings under one token. A mapping that does not belong to its ballot returns the error from `translateRecordedBallot` unchanged. Details never hold a choice or an Arm.
 - `redactForCreator(taskSet, output) -> CreatorFacingOutput`
 - `buildPracticePair(task, taskSet, generator, idSource) -> Result<PracticePair, HeldOutError>`: places sides from the generator and draws ids from the IdSource.
 
