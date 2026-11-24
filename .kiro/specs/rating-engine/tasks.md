@@ -171,7 +171,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Normalise the `metafile.inputs` keys to forward slashes. Assert the rating modules are present, `src/random.ts` is present and imported only by `src/rating/compute.ts`, and none of `seeds.ts`, `sides.ts`, `tally.ts`, `translate.ts`, `heldout.ts`, `restore.ts`, `seats.ts` and `ballots.ts` is present.
   - _Requirements: 9.3, 9.6_
 
-- [ ] 25. Add the cross-runtime golden fixtures
+- [x] 25. Add the cross-runtime golden fixtures
   - Add synthetic rating fixtures to `crossRuntime.fixtures.ts`, using the file's toy hash function for the commitment. Regenerate `crossRuntime.golden.json` with `pnpm --filter @poppy/engine golden:update`; no other path rewrites it.
   - Make `crossRuntime.node.test.ts` and `crossRuntime.dom.test.ts` recompute each rating fixture and fail on any byte difference.
   - Add a comment in the cross-runtime test source stating that the dom test runs happy-dom on Node's V8, so the check is not evidence for other JavaScript engines, that the cross-engine guarantee is the integer-only arithmetic enforced by the exact-math rule, and that Chromium, WebKit and Firefox checks belong to the front-end end-to-end tests.

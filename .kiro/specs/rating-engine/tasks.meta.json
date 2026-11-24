@@ -335,6 +335,18 @@
         "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
         "timestamp": 1795554289786
       }
+    ],
+    "25. Add the cross-runtime golden fixtures": [
+      {
+        "executionId": "994e17de-cbed-4e42-b139-9fc6f8c5c6a9",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554420024
+      },
+      {
+        "executionId": "994e17de-cbed-4e42-b139-9fc6f8c5c6a9",
+        "chatSessionId": "sess_67e4bdd3-563c-4a81-b045-9b08edd66fa5",
+        "timestamp": 1795554539130
+      }
     ]
   }
 }
