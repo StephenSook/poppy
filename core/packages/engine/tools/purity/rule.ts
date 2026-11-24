@@ -1,4 +1,4 @@
-import type { Rule } from 'eslint';
+import type { Rule, Scope } from 'eslint';
 
 /**
  * Purity guard. The engine does no I/O, reads no clock and draws no unseeded
@@ -30,6 +30,14 @@ const BANNED_BUILTINS: ReadonlySet<string> = new Set([
   'perf_hooks',
   // crypto
   'crypto',
+  // database (the node: prefix is stripped, so this covers node:sqlite and sqlite)
+  'sqlite',
+  // process and system (node: prefix stripped before the lookup)
+  'process',
+  'os',
+  'worker_threads',
+  'vm',
+  'async_hooks',
 ]);
 
 const BANNED_PACKAGES: readonly string[] = [
@@ -38,6 +46,7 @@ const BANNED_PACKAGES: readonly string[] = [
   'postgres',
   'mysql',
   'mysql2',
+  'better-sqlite3',
   'drizzle-orm',
   '@aws/aurora-dsql-',
   '@aws-sdk/',
@@ -79,6 +88,54 @@ const BANNED_GLOBALS: ReadonlySet<string> = new Set([
 /** Names that refer to the global object. */
 const GLOBAL_OBJECTS: ReadonlySet<string> = new Set(['globalThis', 'window', 'self', 'global']);
 
+/** Globals with no legitimate use in engine source. */
+const RESTRICTED_GLOBALS: ReadonlySet<string> = new Set([
+  ...GLOBAL_OBJECTS,
+  'Reflect',
+  'eval',
+  'Function',
+]);
+
+/** Minimal structural view of an AST node, for the helpers below. */
+interface N {
+  type: string;
+  name?: string;
+  value?: unknown;
+  object?: N;
+  property?: N;
+  computed?: boolean;
+  expression?: N;
+  expressions?: N[];
+  quasis?: { value: { cooked?: string | null } }[];
+}
+
+/** The property name of a member expression, when it is statically known. */
+function propName(node: N): string | undefined {
+  const p = node.property;
+  if (!p) return undefined;
+  if (!node.computed) return p.type === 'Identifier' ? p.name : undefined;
+  if (p.type === 'Literal') return typeof p.value === 'string' ? p.value : undefined;
+  if (p.type === 'TemplateLiteral' && p.expressions?.length === 0) {
+    return p.quasis?.[0]?.value.cooked ?? undefined;
+  }
+  return undefined;
+}
+
+function unwrap(node: N | undefined | null): N | undefined {
+  let cur = node ?? undefined;
+  while (
+    cur &&
+    (cur.type === 'ChainExpression' ||
+      cur.type === 'TSNonNullExpression' ||
+      cur.type === 'TSAsExpression' ||
+      cur.type === 'TSSatisfiesExpression' ||
+      cur.type === 'TSTypeAssertion')
+  ) {
+    cur = cur.expression;
+  }
+  return cur;
+}
+
 export function isBannedModule(specifier: string): boolean {
   const name = specifier.startsWith('node:') ? specifier.slice(5) : specifier;
   if (BANNED_BUILTINS.has(name)) return true;
@@ -95,7 +152,7 @@ export const noImpureRule: Rule.RuleModule = {
     schema: [],
     messages: {
       impureImport:
-        'Engine source must stay pure. Importing "{{name}}" (network, file system, database, clock or crypto) is not allowed.',
+        'Engine source must stay pure. Importing "{{name}}" (network, file system, database, clock, crypto, process or system) is not allowed.',
       impureCall:
         'Engine source must stay pure. {{what}} is not allowed. Pass time and seeds in as arguments.',
       impureGlobal:
@@ -103,6 +160,49 @@ export const noImpureRule: Rule.RuleModule = {
     },
   },
   create(context) {
+    /** True when the identifier is not bound by any local declaration. */
+    const isGlobalRef = (id: N): boolean => {
+      let s: Scope.Scope | null = context.sourceCode.getScope(id as unknown as Rule.Node);
+      while (s) {
+        const v = s.set.get(id.name ?? '');
+        if (v) return s.type === 'global' && v.defs.length === 0;
+        s = s.upper;
+      }
+      return true;
+    };
+    const isGlobalObject = (raw: N | undefined): boolean => {
+      const e = unwrap(raw);
+      if (!e) return false;
+      if (e.type === 'Identifier') return GLOBAL_OBJECTS.has(e.name ?? '') && isGlobalRef(e);
+      if (e.type === 'MemberExpression') {
+        return GLOBAL_OBJECTS.has(propName(e) ?? '') && isGlobalObject(e.object);
+      }
+      return false;
+    };
+    /** Returns 'Math' or 'Date' when the expression is that unresolved global. */
+    const builtinOf = (raw: N | undefined): 'Math' | 'Date' | undefined => {
+      const e = unwrap(raw);
+      if (!e) return undefined;
+      if (e.type === 'Identifier') {
+        return (e.name === 'Math' || e.name === 'Date') && isGlobalRef(e) ? e.name : undefined;
+      }
+      if (e.type === 'MemberExpression') {
+        const p = propName(e);
+        return (p === 'Math' || p === 'Date') && isGlobalObject(e.object) ? p : undefined;
+      }
+      return undefined;
+    };
+    const checkDestructure = (node: Rule.Node, target: N, source: N | null): void => {
+      if (target.type !== 'ObjectPattern' && target.type !== 'ArrayPattern') return;
+      const base = builtinOf(source ?? undefined);
+      if (base) {
+        context.report({
+          node,
+          messageId: 'impureCall',
+          data: { what: `Destructuring from ${base}` },
+        });
+      }
+    };
     const checkSource = (node: Rule.Node, value: unknown): void => {
       if (typeof value === 'string' && isBannedModule(value)) {
         context.report({ node, messageId: 'impureImport', data: { name: value } });
@@ -112,9 +212,15 @@ export const noImpureRule: Rule.RuleModule = {
       'Program:exit'() {
         const globalScope = context.sourceCode.scopeManager?.globalScope;
         if (!globalScope) return;
-        for (const ref of globalScope.through) {
+        // Lib globals (Reflect, Function and so on) resolve to implicit variables
+        // with no definitions, so collect those references as well as `through`.
+        const refs = [
+          ...globalScope.through,
+          ...globalScope.variables.filter((v) => v.defs.length === 0).flatMap((v) => v.references),
+        ];
+        for (const ref of refs) {
           const name = ref.identifier.name;
-          if (BANNED_GLOBALS.has(name)) {
+          if (BANNED_GLOBALS.has(name) || RESTRICTED_GLOBALS.has(name)) {
             context.report({
               node: ref.identifier as Rule.Node,
               messageId: 'impureGlobal',
@@ -158,32 +264,24 @@ export const noImpureRule: Rule.RuleModule = {
         }
       },
       MemberExpression(node) {
-        if (node.object.type !== 'Identifier') return;
-        const prop = node.computed
-          ? node.property.type === 'Literal'
-            ? String(node.property.value)
-            : undefined
-          : node.property.type === 'Identifier'
-            ? node.property.name
-            : undefined;
-        if (node.object.name === 'Date' && prop === 'now') {
+        const prop = propName(node as unknown as N);
+        if (prop === undefined) return;
+        const base = builtinOf((node as unknown as N).object);
+        if (base === 'Date' && prop === 'now') {
           context.report({ node, messageId: 'impureCall', data: { what: 'Date.now' } });
         }
-        if (node.object.name === 'Math' && prop === 'random') {
+        if (base === 'Math' && prop === 'random') {
           context.report({ node, messageId: 'impureCall', data: { what: 'Math.random' } });
         }
-        if (GLOBAL_OBJECTS.has(node.object.name) && prop !== undefined && BANNED_GLOBALS.has(prop)) {
-          const scope = context.sourceCode.getScope(node);
-          let s: typeof scope | null = scope;
-          let shadowed = false;
-          while (s) {
-            if (s.set.has(node.object.name) && s.type !== 'global') shadowed = true;
-            s = s.upper;
-          }
-          if (!shadowed) {
-            context.report({ node, messageId: 'impureGlobal', data: { name: `${node.object.name}.${prop}` } });
-          }
-        }
+      },
+      VariableDeclarator(node) {
+        checkDestructure(node, node.id as unknown as N, node.init as unknown as N | null);
+      },
+      AssignmentExpression(node) {
+        checkDestructure(node, node.left as unknown as N, node.right as unknown as N);
+      },
+      AssignmentPattern(node) {
+        checkDestructure(node, node.left as unknown as N, node.right as unknown as N);
       },
     };
   },

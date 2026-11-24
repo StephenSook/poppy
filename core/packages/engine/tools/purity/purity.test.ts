@@ -1,10 +1,15 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tsParser from '@typescript-eslint/parser';
 import { Linter } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import { IMPURE_FIXTURES, PURE_SHADOWING_SOURCE, PURE_SOURCE } from './fixtures.js';
+import {
+  IMPURE_FIXTURES,
+  PURE_RESTRICTED_SHADOWING_SOURCE,
+  PURE_SHADOWING_SOURCE,
+  PURE_SOURCE,
+} from './fixtures.js';
 import { isBannedModule, purityPlugin } from './rule.js';
 
 function lint(code: string, filename = 'sample.ts') {
@@ -52,6 +57,10 @@ describe('purity guard', () => {
     expect(lint(PURE_SHADOWING_SOURCE)).toEqual([]);
   });
 
+  it('does not flag locals that share a restricted global name', () => {
+    expect(lint(PURE_RESTRICTED_SHADOWING_SOURCE)).toEqual([]);
+  });
+
   it('classifies modules', () => {
     expect(isBannedModule('node:fs')).toBe(true);
     expect(isBannedModule('@aws-sdk/client-s3')).toBe(true);
@@ -59,9 +68,29 @@ describe('purity guard', () => {
     expect(isBannedModule('fast-check')).toBe(false);
   });
 
+  it('bans each new specifier with and without the node: prefix, in every import form', () => {
+    const builtins = ['sqlite', 'process', 'os', 'worker_threads', 'vm', 'async_hooks'];
+    const specifiers = [...builtins, ...builtins.map((b) => `node:${b}`), 'better-sqlite3'];
+    for (const s of specifiers) {
+      expect(isBannedModule(s), s).toBe(true);
+      const forms = [
+        `import x from '${s}';\nexport const a = x;\n`,
+        `export { y } from '${s}';\n`,
+        `export * from '${s}';\n`,
+        `export const a = () => import('${s}');\n`,
+        `const m = require('${s}');\nexport const a = m;\n`,
+      ];
+      for (const code of forms) {
+        expect(lint(code).length, code).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('finds no impurity in the real engine source', () => {
     const files = sourceFiles(srcDir);
-    expect(files.length).toBeGreaterThan(0);
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    const normalise = (p: string) => resolve(p).replaceAll('\\', '/').toLowerCase();
+    expect(files.map(normalise)).toContain(normalise(join(srcDir, 'index.ts')));
     for (const file of files) {
       const messages = lint(readFileSync(file, 'utf8'), relative(srcDir, file).replaceAll('\\', '/'));
       expect(messages, file).toEqual([]);

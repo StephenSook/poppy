@@ -11,6 +11,10 @@ export const IMPURE_FIXTURES: Readonly<Record<string, string>> = {
   'crypto import': `import { randomUUID } from 'node:crypto';\nexport const a = randomUUID;\n`,
   'dynamic import': `export const a = () => import('node:fs');\n`,
   'require call': `const fs = require('node:fs');\nexport const a = fs;\n`,
+  'sqlite import': `import { DatabaseSync } from 'node:sqlite';`,
+  'process import and hrtime': `import process from 'node:process'; process.hrtime.bigint();`,
+  'os import': `import os from 'node:os';`,
+  'Date() without new': `Date();`,
   'Date.now': `export const a = Date.now();\n`,
   'new Date()': `export const a = new Date();\n`,
   'Math.random': `export const a = Math.random();\n`,
@@ -32,6 +36,23 @@ export const IMPURE_FIXTURES: Readonly<Record<string, string>> = {
   'self.setTimeout': `export const a = () => self.setTimeout(() => undefined, 1);\n`,
   'global.process': `export const a = () => global.process;\n`,
   'globalThis computed access': `export const a = () => globalThis['fetch']('https://example.test');\n`,
+  'globalThis.Date.now': `export const a = () => globalThis.Date.now();\n`,
+  'destructured Math.random': `export const a = () => { const { random } = Math; return random(); };\n`,
+  'destructured Date.now': `export const a = () => { const { now } = Date; return now(); };\n`,
+  'renamed destructured Math.random': `export const a = () => { let { random: r } = Math; return r(); };\n`,
+  'assignment destructured Date.now': `let now: () => number;\nexport const a = () => { ({ now } = Date); return now(); };\n`,
+  'destructuring default from Math': `export const a = ({ random } = Math) => random();\n`,
+  'Reflect.get(globalThis)': `export const a = () => Reflect.get(globalThis, 'fetch');\n`,
+  'Math computed random': `export const a = () => Math['random']();\n`,
+  'Date computed now': `export const a = () => Date['now']();\n`,
+  'Math template random': 'export const a = () => Math[`random`]();\n',
+  'optional chained Math.random': `export const a = () => Math?.random();\n`,
+  'globalThis.Math.random': `export const a = () => globalThis.Math.random();\n`,
+  'window.Date.now': `export const a = () => window.Date.now();\n`,
+  'globalThis computed Date now': `export const a = () => globalThis['Date']['now']();\n`,
+  'eval': `export const a = () => eval('1');\n`,
+  'new Function': `export const a = () => new Function('return 1');\n`,
+  'bare globalThis': `export const a = () => globalThis;\n`,
 };
 
 /** Pure code that the rule must accept. */
@@ -48,4 +69,17 @@ export const c = () => {
   const performance = { now: () => 1 };
   return performance.now();
 };
+`;
+
+/** Parameters and locals named like restricted globals are not the globals. */
+export const PURE_RESTRICTED_SHADOWING_SOURCE = `
+export const a = (Reflect: { get: (k: string) => number }) => Reflect.get('x');
+export const b = (globalThis: { v: number }) => globalThis.v;
+export const c = (Math: { random: () => number }) => Math.random();
+export const d = () => {
+  const Math = { random: () => 4, floor: 1 };
+  const { random } = Math;
+  return random();
+};
+export const e = (Date: { now: () => number }) => Date.now();
 `;
