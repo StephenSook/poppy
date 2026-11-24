@@ -95,10 +95,12 @@ export function recomputeRatingVerdict(input: RatingInput): Result<Uint8Array, E
 // ------------------------------------------------------------------- parser
 
 class ParseFailure {
-  constructor(
-    readonly field: string,
-    readonly reason: string,
-  ) {}
+  readonly field: string;
+  readonly reason: string;
+  constructor(field: string, reason: string) {
+    this.field = field;
+    this.reason = reason;
+  }
 }
 
 function fail(field: string, reason: string): never {
@@ -106,8 +108,11 @@ function fail(field: string, reason: string): never {
 }
 
 class Reader {
+  readonly text: string;
   pos = 0;
-  constructor(readonly text: string) {}
+  constructor(text: string) {
+    this.text = text;
+  }
 
   peek(): string {
     return this.text.charAt(this.pos);

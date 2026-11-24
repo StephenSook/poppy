@@ -13,6 +13,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "erasableSyntaxOnly": true,
     "types": []
   },
   "include": ["src", "test", "scripts/generate-openapi.ts", "problems.ts"],
