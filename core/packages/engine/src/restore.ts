@@ -136,7 +136,11 @@ function pairKey(workflowId: string, taskId: string): string {
  * Refuses a state that the engine could never produce, though each part has a valid shape. Every
  * Invalid names a field and a reason, never an id or a value.
  */
-function checkConsistency(ballots: readonly RecordedBallot[], seats: readonly SeatState[]): void {
+function checkConsistency(
+  ballots: readonly RecordedBallot[],
+  seats: readonly SeatState[],
+  roundDeadline: number,
+): void {
   const tokens = new Set<string>();
   for (const r of ballots) {
     if (tokens.has(r.ballot.ballotToken)) throw new Invalid('ballots.ballotToken', 'duplicate-ballot-token');
@@ -159,6 +163,13 @@ function checkConsistency(ballots: readonly RecordedBallot[], seats: readonly Se
     const seat = byId.get(b.seatId);
     if (seat === undefined) throw new Invalid('ballots.seatId', 'seat-not-found');
     if (seat.studyIdentity === null) throw new Invalid('ballots.seatId', 'seat-not-assigned');
+    // The live writer refuses a ballot at or after either deadline.
+    if (
+      r.recordedAt >= roundDeadline ||
+      (seat.seatDeadline !== undefined && r.recordedAt >= seat.seatDeadline)
+    ) {
+      throw new Invalid('ballots.recordedAt', 'after-deadline');
+    }
     const perSeat = used.get(b.seatId) ?? new Map<string, number>();
     used.set(b.seatId, perSeat);
     const key = pairKey(b.workflowId, b.taskId);
@@ -170,7 +181,8 @@ function checkConsistency(ballots: readonly RecordedBallot[], seats: readonly Se
   }
 
   const replaced = new Set<string>();
-  for (const s of seats) {
+  const position = new Map<string, number>(seats.map((s, i) => [s.seatId, i]));
+  for (const [at, s] of seats.entries()) {
     if (s.studyIdentity === null && s.status !== 'open') throw new Invalid('seats.status', 'unassigned-seat-not-open');
     // Each counted ballot used a distinct scheduled entry, so a full count covers the schedule.
     if (s.status === 'filled' && (countedPerSeat.get(s.seatId) ?? 0) !== s.ballots.length) {
@@ -179,6 +191,10 @@ function checkConsistency(ballots: readonly RecordedBallot[], seats: readonly Se
     if (s.replacesSeatId !== undefined) {
       const origin = byId.get(s.replacesSeatId);
       if (origin === undefined) throw new Invalid('seats.replacesSeatId', 'seat-not-found');
+      // The engine appends a replacement after the seat it replaces, so a link never points forward or at itself.
+      if ((position.get(s.replacesSeatId) ?? Infinity) >= at) {
+        throw new Invalid('seats.replacesSeatId', 'not-an-earlier-seat');
+      }
       if (origin.status !== 'released') throw new Invalid('seats.replacesSeatId', 'seat-not-released');
       if (replaced.has(s.replacesSeatId)) throw new Invalid('seats.replacesSeatId', 'duplicate-replacement');
       replaced.add(s.replacesSeatId);
@@ -260,8 +276,12 @@ function copySeat(value: unknown): SeatState {
  * scheduled entry in its seat (`ballots`, `not-in-seat-schedule`); a filled seat whose counted
  * ballots do not cover its schedule (`seats.status`, `filled-seat-incomplete`); and a
  * `replacesSeatId` that names no seat (`seat-not-found`), a seat that is not released
- * (`seat-not-released`), a seat that has another replacement (`duplicate-replacement`), or a seat
- * with another schedule (`seats.ballots`, `replacement-schedule-mismatch`).
+ * (`seat-not-released`), a seat that comes later in the stored array or is the seat itself
+ * (`not-an-earlier-seat`, so no cycle exists), a seat that has another replacement
+ * (`duplicate-replacement`), or a seat with another schedule (`seats.ballots`,
+ * `replacement-schedule-mismatch`). A counted ballot whose `recordedAt` is at or after its seat's
+ * `seatDeadline` or at or after the `roundDeadline` is refused with `{ field: 'ballots.recordedAt',
+ * reason: 'after-deadline' }`.
  *
  * A stored `verdictRequest` is accepted only for the restored state itself: the round must be
  * complete and not closed, else `{ field: 'verdictRequest', reason: 'round-not-complete' }`, and
@@ -337,7 +357,7 @@ export function restoreRoundState(value: unknown): Result<RoundState, EngineErro
         });
       });
     }
-    checkConsistency(ballots, seats);
+    checkConsistency(ballots, seats, roundDeadline);
     const restored = markVerified(Object.freeze({ ballots, seats, roundDeadline, ...extra }));
     if (extra.verdictRequest !== undefined) {
       // A stored request must belong to this state: the round is complete and not closed, and

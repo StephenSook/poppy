@@ -25,10 +25,10 @@ function ok<T>(r: { ok: true; value: T } | { ok: false; error: { code: string } 
   return r.value;
 }
 
-function round(rules?: readonly ExclusionRule[]): RoundState {
+function round(rules?: readonly ExclusionRule[], roundDeadline: number = ROUND_DEADLINE): RoundState {
   const g = ok(createGenerator('restore-consistency-seed'));
   const s = ok(buildSchedule(PLAN, g));
-  return ok(createRoundState(PLAN, s, WORKFLOW_IDS, TASK_IDS, ROUND_DEADLINE, rules));
+  return ok(createRoundState(PLAN, s, WORKFLOW_IDS, TASK_IDS, roundDeadline, rules));
 }
 
 function castAll(state: RoundState, seat: SeatState, count: number): RoundState {
@@ -56,8 +56,8 @@ function castAll(state: RoundState, seat: SeatState, count: number): RoundState 
 }
 
 /** An engine state: one seat held, all its ballots cast, and the seat closed as filled. */
-function filledState(): RoundState {
-  const taken = ok(requestSeat(round(), 'voter-1', 0, DEADLINE));
+function filledState(roundDeadline: number = ROUND_DEADLINE): RoundState {
+  const taken = ok(requestSeat(round(undefined, roundDeadline), 'voter-1', 0, DEADLINE));
   const cast = castAll(taken.state, taken.seat, PLAN.ballotsPerSeat);
   const closed = ok(closeSeat(cast, taken.seat.seatId, 6000));
   if (closed.outcome !== 'filled') throw new Error('setup failed');
@@ -70,6 +70,22 @@ function replacedState(): RoundState {
   const partial = castAll(taken.state, taken.seat, 2);
   const released = ok(advance(partial, DEADLINE));
   return ok(createReplacementSeat(released, taken.seat.seatId, 'voter-2', 20_000, DEADLINE)).state;
+}
+
+/** An engine state: a seat, its replacement and the replacement's replacement, the first two released. */
+function chainState(): RoundState {
+  const taken = ok(requestSeat(round(), 'voter-1', 0, DEADLINE));
+  const first = ok(advance(taken.state, DEADLINE));
+  const second = ok(createReplacementSeat(first, taken.seat.seatId, 'voter-2', 20_000, DEADLINE));
+  const released = ok(advance(second.state, 20_000));
+  return ok(createReplacementSeat(released, second.seat.seatId, 'voter-3', 30_000, 20_000)).state;
+}
+
+/** An engine state: two seats held and both released for lateness with no ballots. */
+function twoReleasedState(): RoundState {
+  const a = ok(requestSeat(round(), 'voter-1', 0, DEADLINE));
+  const b = ok(requestSeat(a.state, 'voter-2', 0, DEADLINE));
+  return ok(advance(b.state, DEADLINE));
 }
 
 type Plain = {
@@ -266,6 +282,76 @@ describe('restoreRoundState refuses a state the engine could never produce', () 
       'seats.ballots',
       'empty-schedule',
     );
+  });
+
+  it('restores a chain: a seat, its replacement and the replacement of the replacement', () => {
+    const state = chainState();
+    const linked = state.seats.filter((s) => s.replacesSeatId !== undefined);
+    expect(linked).toHaveLength(2);
+    expect(restoreEdited(state, () => undefined).ok).toBe(true);
+  });
+
+  it('refuses a replacement that names itself', () => {
+    refused(
+      restoreEdited(replacedState(), (p) => {
+        const last = seatAt(p, p.seats.length - 1);
+        last.replacesSeatId = last.seatId;
+      }),
+      'seats.replacesSeatId',
+      'not-an-earlier-seat',
+    );
+  });
+
+  it('refuses two released seats that name each other as replacements', () => {
+    refused(
+      restoreEdited(twoReleasedState(), (p) => {
+        const released = p.seats.filter((s) => s.status === 'released');
+        expect(released).toHaveLength(2);
+        const [a, b] = released as [Record<string, unknown>, Record<string, unknown>];
+        b.ballots = structuredClone(a.ballots);
+        a.replacesSeatId = b.seatId;
+        b.replacesSeatId = a.seatId;
+      }),
+      'seats.replacesSeatId',
+      'not-an-earlier-seat',
+    );
+  });
+
+  it('refuses a counted ballot recorded exactly at its seat deadline', () => {
+    refused(
+      restoreEdited(filledState(), (p) => {
+        (p.ballots[0] as Plain['ballots'][number]).recordedAt = DEADLINE;
+      }),
+      'ballots.recordedAt',
+      'after-deadline',
+    );
+  });
+
+  it('accepts a counted ballot recorded one tick before its seat deadline', () => {
+    const r = restoreEdited(filledState(), (p) => {
+      (p.ballots[0] as Plain['ballots'][number]).recordedAt = DEADLINE - 1;
+    });
+    expect(r.ok).toBe(true);
+  });
+
+  it('refuses a counted ballot recorded exactly at the round deadline', () => {
+    const roundDeadline = 8000;
+    refused(
+      restoreEdited(filledState(roundDeadline), (p) => {
+        expect(p.roundDeadline).toBe(roundDeadline);
+        (p.ballots[0] as Plain['ballots'][number]).recordedAt = roundDeadline;
+      }),
+      'ballots.recordedAt',
+      'after-deadline',
+    );
+  });
+
+  it('accepts a counted ballot recorded one tick before the round deadline', () => {
+    const roundDeadline = 8000;
+    const r = restoreEdited(filledState(roundDeadline), (p) => {
+      (p.ballots[0] as Plain['ballots'][number]).recordedAt = roundDeadline - 1;
+    });
+    expect(r.ok).toBe(true);
   });
 
   it('puts no id, token or value in the error', () => {
