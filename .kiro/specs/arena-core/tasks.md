@@ -219,7 +219,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - **Property 11: Exclusion independence**
   - **Validates: Requirements 7.3, 7.4, 7.5, 7.6, 7.7, 7.10**
 
-- [ ] 35. Write the property test for Property 12: release and replacement
+- [x] 35. Write the property test for Property 12: release and replacement
   - The Verdict input never contains a ballot from a Released_Seat.
   - A released seat gets exactly one Replacement_Seat with the same planned ballots, held by an identity that held no seat in the round.
   - The planned ballots across Active_Seats equal the plan total after any release history. Nothing is released or replaced once the round is complete or closed.
