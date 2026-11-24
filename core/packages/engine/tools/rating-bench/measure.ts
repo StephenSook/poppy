@@ -142,6 +142,31 @@ export interface RunnerInfo {
   readonly machine: string;
 }
 
+/**
+ * Renders docs/rating-engine/verify-timing.json: the entries and runner info the doc is rendered
+ * from. Key order is fixed here, and the text ends with one newline.
+ */
+export function renderTimingJson(entries: readonly MeasurementEntry[], info: RunnerInfo): string {
+  const body = {
+    info: { engine: info.engine, machine: info.machine },
+    entries: entries.map((e) => ({
+      plan: e.plan,
+      planFields: {
+        workflowsPerArena: e.planFields.workflowsPerArena,
+        tasksPerWorkflow: e.planFields.tasksPerWorkflow,
+        countedBallotsPerTaskPerWorkflow: e.planFields.countedBallotsPerTaskPerWorkflow,
+        seats: e.planFields.seats,
+        ballotsPerSeat: e.planFields.ballotsPerSeat,
+        tasksPerWorkflowPerSeat: e.planFields.tasksPerWorkflowPerSeat,
+      },
+      resampleCount: e.resampleCount,
+      elapsedMs: e.elapsedMs,
+      date: e.date,
+    })),
+  };
+  return `${JSON.stringify(body, null, 2)}\n`;
+}
+
 function planLabel(bench: BenchPlan): string {
   const p = bench.plan;
   return `${bench.name} (${p.workflowsPerArena} workflows, ${p.tasksPerWorkflow} tasks per workflow, ${p.countedBallotsPerTaskPerWorkflow} counted ballots per task per workflow, ${p.seats} seats, ${p.ballotsPerSeat} ballots per seat, ${p.tasksPerWorkflowPerSeat} tasks per workflow per seat)`;

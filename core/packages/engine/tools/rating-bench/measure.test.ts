@@ -1,10 +1,14 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { validatePlan } from '../../src/index.js';
-import { BENCH_PLANS, buildSyntheticInput, measure, renderTimingDoc } from './measure.js';
-import type { BenchPlan } from './measure.js';
+import { BENCH_PLANS, buildSyntheticInput, measure, renderTimingDoc, renderTimingJson } from './measure.js';
+import type { BenchPlan, MeasurementEntry, RunnerInfo } from './measure.js';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 // All inputs here are SYNTHETIC: made-up ids, results and seeds. No real votes, no real timings.
 // The fake clock is a counter. No test asserts a wall-clock bound.
@@ -59,9 +63,40 @@ describe('measure', () => {
 });
 
 describe('renderTimingDoc', () => {
-  it('matches docs/rating-engine/verify-timing.md while every plan is PLANNED', () => {
-    const file = fileURLToPath(new URL('../../../../../docs/rating-engine/verify-timing.md', import.meta.url));
-    expect(readFileSync(file, 'utf8')).toBe(renderTimingDoc([]));
+  const docFile = fileURLToPath(new URL('../../../../../docs/rating-engine/verify-timing.md', import.meta.url));
+  const jsonFile = fileURLToPath(new URL('../../../../../docs/rating-engine/verify-timing.json', import.meta.url));
+
+  it('matches docs/rating-engine/verify-timing.md: the harness record when it exists, else all PLANNED', () => {
+    if (!existsSync(jsonFile)) {
+      expect(readFileSync(docFile, 'utf8')).toBe(renderTimingDoc([]));
+      return;
+    }
+    const raw = readFileSync(jsonFile, 'utf8');
+    const parsed: unknown = JSON.parse(raw);
+    expect(isRecord(parsed)).toBe(true);
+    const body = parsed as Record<string, unknown>;
+    const info = body.info as Record<string, unknown>;
+    expect(isRecord(info)).toBe(true);
+    expect(typeof info.engine).toBe('string');
+    expect(typeof info.machine).toBe('string');
+    const entries = body.entries as unknown[];
+    expect(Array.isArray(entries)).toBe(true);
+    const seen = new Set<string>();
+    for (const item of entries) {
+      expect(isRecord(item)).toBe(true);
+      const e = item as Record<string, unknown>;
+      const bench = BENCH_PLANS.find((b) => b.name === e.plan);
+      expect(bench, `unknown plan ${String(e.plan)}`).toBeDefined();
+      expect(seen.has(String(e.plan)), `duplicate plan ${String(e.plan)}`).toBe(false);
+      seen.add(String(e.plan));
+      expect(e.planFields).toEqual(bench?.plan);
+      expect(e.resampleCount).toBe(bench?.resampleCount);
+      expect(typeof e.elapsedMs === 'number' && Number.isFinite(e.elapsedMs) && e.elapsedMs >= 0).toBe(true);
+      expect(typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date)).toBe(true);
+    }
+    const typed = { info: info as unknown as RunnerInfo, entries: entries as MeasurementEntry[] };
+    expect(raw).toBe(renderTimingJson(typed.entries, typed.info));
+    expect(readFileSync(docFile, 'utf8')).toBe(renderTimingDoc(typed.entries, typed.info));
   });
 
   it('labels the target and states no time for PLANNED rows', () => {
