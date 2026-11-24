@@ -6,6 +6,8 @@ export const ENGINE_ERROR_CODES = [
   'ExclusionError',
   'VerdictGateError',
   'HeldOutError',
+  'RatingInputError',
+  'SeedCommitmentError',
 ] as const;
 
 export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];
