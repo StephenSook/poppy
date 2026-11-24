@@ -58,11 +58,11 @@ describe('arena-core property guard', () => {
       for (const m of text.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*(\d+)\s*;/g)) consts.set(m[1] as string, Number(m[2]));
 
       const asserts = [...text.matchAll(/\bfc\.assert\(/g)].length;
-      // Only `numRuns: <identifier or number>` followed by a comma, a closing brace or a line end
-      // (spaces or tabs between are allowed). Any other use, such as `numRuns: NUM_RUNS - 99`,
-      // fails here instead of being read as NUM_RUNS.
+      // Only `numRuns: <identifier or number>` followed by a comma or a closing brace (spaces or
+      // tabs between are allowed), never a line end. Any other use, such as `numRuns: NUM_RUNS - 99`
+      // or a value with `- 99` on the next line, fails here instead of being read as NUM_RUNS.
       const uses = [...text.matchAll(/\bnumRuns\b/g)].length;
-      const options = [...text.matchAll(/\bnumRuns[ \t]*:[ \t]*([A-Za-z_][A-Za-z0-9_]*|\d+)[ \t]*(?=[,}]|\r?\n)/g)];
+      const options = [...text.matchAll(/\bnumRuns[ \t]*:[ \t]*([A-Za-z_][A-Za-z0-9_]*|\d+)[ \t]*(?=[,}])/g)];
       expect(asserts, `${f}: has fc.assert calls`).toBeGreaterThan(0);
       expect(options.length, `${f}: every numRuns is a plain identifier or number`).toBe(uses);
       expect(options.length, `${f}: one numRuns per fc.assert`).toBe(asserts);
@@ -77,9 +77,14 @@ describe('arena-core property guard', () => {
 
   it('no property test file skips, defers or narrows a test', () => {
     expect(propertyFiles.length).toBeGreaterThan(0);
-    // it.skip, test.todo, describe.only, it.skipIf, it.concurrent.skip and the like, and the
-    // xit, xtest, xdescribe, fit and fdescribe forms.
-    const modifier = /\b(?:it|test|describe|suite)\b(?:\s*\.\s*[A-Za-z_]\w*)*?\s*\.\s*(?:skip|skipIf|runIf|todo|only)\b/;
+    // it.skip, test.todo, describe.only, it.skipIf, it.concurrent.skip and the like, in dot form
+    // or bracket form (it['skip'], describe["only"]), and the xit, xtest, xdescribe, fit and
+    // fdescribe forms.
+    const names = 'skip|skipIf|runIf|todo|only';
+    const quote = '["\'\\x60]';
+    const anyMember = `(?:\\s*\\.\\s*[A-Za-z_]\\w*|\\s*\\[\\s*${quote}[^"'\\x60]*${quote}\\s*\\])`;
+    const modMember = `(?:\\s*\\.\\s*(?:${names})\\b|\\s*\\[\\s*${quote}\\s*(?:${names})\\s*${quote}\\s*\\])`;
+    const modifier = new RegExp(`\\b(?:it|test|describe|suite)\\b${anyMember}*?${modMember}`);
     const prefixed = /\b(?:xit|xtest|xdescribe|fit|fdescribe)\s*[(.]/;
     for (const f of propertyFiles) {
       const text = stripComments(source(f));
