@@ -30,7 +30,54 @@ export const MIN_SEALED_LENGTH = 8;
 /** A walk that finds fewer files than this is treated as a wrong root, not a clean tree. */
 export const MIN_FILE_COUNT = 10;
 
-export type UnusableReason = 'not-a-string' | 'empty' | 'too-short';
+/** Lower-case extensions (no dot) of known binary formats. These files are never read as text. */
+export const BINARY_EXTENSIONS: readonly string[] = [
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'pgm', 'ppm', 'bmp', 'pdf',
+  'woff', 'woff2', 'ttf', 'otf', 'zip', 'gz', 'wasm', 'mp4', 'mp3', 'wav',
+];
+
+/**
+ * Decides whether a file is text and returns its decoded content, or null to skip it.
+ * Order: known binary extension, UTF-16 BOM (LE then BE), then strict UTF-8 with no NUL.
+ * A leading BOM is never part of the returned text.
+ */
+export function decodeTextFile(path: string, bytes: Uint8Array): string | null {
+  const dot = path.lastIndexOf('.');
+  const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+  if (dot > slash && BINARY_EXTENSIONS.includes(path.slice(dot + 1).toLowerCase())) return null;
+
+  try {
+    if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+      return new TextDecoder('utf-16le', { fatal: true }).decode(bytes.subarray(2));
+    }
+    if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+      return new TextDecoder('utf-16be', { fatal: true }).decode(bytes.subarray(2));
+    }
+    if (bytes.includes(0)) return null;
+    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  } catch {
+    return null;
+  }
+}
+
+/** Thrown when the sealed file parses but is not a JSON array. The message is fixed and holds no file content. */
+export class SealedFormatError extends Error {
+  constructor() {
+    super('sealed tasks file must be a JSON array');
+    this.name = 'SealedFormatError';
+  }
+}
+
+export type UnusableReason = 'not-a-string' | 'empty' | 'too-short' | 'control-character';
+
+/**
+ * Control characters that make an entry unusable: U+0000 to U+001F except tab, LF and CR, plus U+007F.
+ * C1 (U+0080 to U+009F) is not included: the brief defines the set without it, and C1 code points
+ * can occur in ordinary decoded text, so they are left alone.
+ */
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 
 export interface UnusableEntry {
   readonly index: number;
@@ -58,7 +105,8 @@ export function checkSealedEntries(entries: readonly unknown[]): SealedEntryChec
       return;
     }
     const length = normalize(entry).length;
-    if (length === 0) unusable.push({ index, reason: 'empty', length });
+    if (CONTROL_CHARACTER.test(entry)) unusable.push({ index, reason: 'control-character', length });
+    else if (length === 0) unusable.push({ index, reason: 'empty', length });
     else if (length < MIN_SEALED_LENGTH) unusable.push({ index, reason: 'too-short', length });
     else usable.push(entry);
   });
@@ -104,9 +152,8 @@ export function collectFiles(root: string): ScanFile[] {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRS.has(entry.name)) walk(full);
       } else if (entry.isFile() && !SKIPPED_FILE_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))) {
-        const bytes = readFileSync(full);
-        if (bytes.includes(0)) continue; // binary file
-        out.push({ path: full, text: bytes.toString('utf8') });
+        const text = decodeTextFile(full, readFileSync(full));
+        if (text !== null) out.push({ path: full, text });
       }
     }
   };
@@ -132,7 +179,7 @@ export function loadSealedEntries(path: string | undefined): unknown[] {
   if (path === undefined || path === '') return [];
   const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'));
   if (!Array.isArray(parsed)) {
-    throw new Error('sealed tasks file must be a JSON array');
+    throw new SealedFormatError();
   }
   return parsed;
 }

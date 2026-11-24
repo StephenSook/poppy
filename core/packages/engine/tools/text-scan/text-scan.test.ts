@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   checkSealedEntries,
   collectFiles,
+  decodeTextFile,
   loadAppWords,
   MIN_FILE_COUNT,
   scanFiles,
@@ -218,6 +219,47 @@ describe('scan:sealed CLI cases', () => {
     expect(result.stderr).not.toContain(short);
   }, TIMEOUT);
 
+  it('exits non-zero with a fixed message for malformed JSON and never echoes the file content', () => {
+    const token = `tok-${randomUUID()}`;
+    const file = join(tempDir(), 'bad.json');
+    writeFileSync(file, `["${token} `);
+    const result = runCli(file);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('SEALED_TASKS_FILE is not valid JSON.');
+    expect(result.stderr).not.toContain(token);
+    expect(result.stdout).not.toContain(token);
+  }, TIMEOUT);
+
+  it('exits non-zero for valid JSON that is not an array and never echoes it', () => {
+    const token = `tok-${randomUUID()}`;
+    const file = join(tempDir(), 'string.json');
+    writeFileSync(file, JSON.stringify(token));
+    const result = runCli(file);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('not a JSON array');
+    expect(result.stderr).not.toContain(token);
+    expect(result.stdout).not.toContain(token);
+  }, TIMEOUT);
+
+  it('prints only the error code when the path is a directory', () => {
+    const result = runCli(tempDir());
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('error code EISDIR');
+  }, TIMEOUT);
+
+  it('exits non-zero for a control-character entry, names index and reason, and never echoes text', () => {
+    const token = `tok-${randomUUID()}`;
+    const bad = [token, 'filler', String.fromCharCode(0), 'words', 'for', 'length'].join(' ');
+    const file = join(tempDir(), 'ctl.json');
+    writeFileSync(file, JSON.stringify([uniqueText('good'), bad]));
+    const result = runCli(file);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('index 1');
+    expect(result.stderr).toContain('control-character');
+    expect(result.stderr).not.toContain(token);
+    expect(result.stderr).not.toContain(String.fromCharCode(0));
+  }, TIMEOUT);
+
   it('exits 0 for valid entries absent from core/ and reports the counts', () => {
     const file = join(tempDir(), 'list.json');
     const entries = [uniqueText('alpha'), uniqueText('beta')];
@@ -229,4 +271,83 @@ describe('scan:sealed CLI cases', () => {
     expect(Number(match?.[1])).toBe(entries.length);
     expect(Number(match?.[2])).toBeGreaterThanOrEqual(MIN_FILE_COUNT);
   }, TIMEOUT);
+});
+
+describe('sealed entry control characters', () => {
+  const pad = ['an', 'unused', 'sealed', 'task', 'text'];
+  const withChar = (code: number): string => [...pad, String.fromCharCode(code), ...pad].join(' ');
+
+  it('marks an entry holding NUL unusable with reason control-character', () => {
+    const entry = withChar(0);
+    const result = checkSealedEntries([entry]);
+    expect(result.usable).toEqual([]);
+    expect(result.unusable).toEqual([{ index: 0, reason: 'control-character', length: entry.length }]);
+  });
+
+  it('marks entries holding U+0001 and U+007F unusable', () => {
+    const result = checkSealedEntries([withChar(1), withChar(0x7f)]);
+    expect(result.unusable.map((u) => [u.index, u.reason])).toEqual([
+      [0, 'control-character'],
+      [1, 'control-character'],
+    ]);
+  });
+
+  it('keeps entries with tab, newline or carriage return usable', () => {
+    const entries = [withChar(9), withChar(10), withChar(13)];
+    const result = checkSealedEntries(entries);
+    expect(result.unusable).toEqual([]);
+    expect(result.usable).toHaveLength(3);
+  });
+});
+
+describe('text detection', () => {
+  const temps: string[] = [];
+  afterEach(() => {
+    for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+  const tempDir = (): string => {
+    const dir = mkdtempSync(join(tmpdir(), 'text-scan-decode-'));
+    temps.push(dir);
+    return dir;
+  };
+  const phrase = `notes about ${first} here`;
+
+  it('decodes a UTF-16LE file with a BOM and flags it', () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, 'le.txt'), Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(phrase, 'utf16le')]));
+    const files = collectFiles(dir);
+    expect(files.map((f) => f.text)).toEqual([phrase]);
+    expect(scanFiles(files, input).some((f) => f.kind === 'app-name')).toBe(true);
+  });
+
+  it('decodes a UTF-16BE file with a BOM and flags it', () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, 'be.txt'), Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(phrase, 'utf16le').swap16()]));
+    const files = collectFiles(dir);
+    expect(files.map((f) => f.text)).toEqual([phrase]);
+    expect(scanFiles(files, input).some((f) => f.kind === 'app-name')).toBe(true);
+  });
+
+  it('skips a NUL-free file with a known binary extension', () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, 'image.png'), Buffer.from(phrase));
+    expect(decodeTextFile('image.PNG', Buffer.from(phrase))).toBeNull();
+    expect(collectFiles(dir)).toEqual([]);
+  });
+
+  it('skips invalid UTF-8 in a non-binary file', () => {
+    const dir = tempDir();
+    writeFileSync(join(dir, 'bad.txt'), Buffer.from([0xc3, 0x28]));
+    expect(decodeTextFile('bad.txt', Buffer.from([0xc3, 0x28]))).toBeNull();
+    expect(collectFiles(dir)).toEqual([]);
+  });
+
+  it('skips a UTF-16 file with an odd byte count', () => {
+    expect(decodeTextFile('odd.txt', Buffer.from([0xff, 0xfe, 0x41]))).toBeNull();
+  });
+
+  it('decodes a UTF-8 file with a BOM without the BOM', () => {
+    const bytes = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(phrase)]);
+    expect(decodeTextFile('bom.txt', bytes)).toBe(phrase);
+  });
 });

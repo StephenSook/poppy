@@ -19,11 +19,21 @@ import {
   MIN_FILE_COUNT,
   MIN_SEALED_LENGTH,
   scanFiles,
+  SealedFormatError,
 } from './scan.ts';
 
 function fail(message: string): never {
   process.stderr.write(`scan:sealed failed: ${message}\n`);
   process.exit(1);
+}
+
+/** The error's code (ENOENT, EACCES, EISDIR, ...) or 'unknown'. Never the message. */
+function errorCode(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const code = (error as { code?: unknown }).code;
+    if (typeof code === 'string' && /^[A-Z0-9_]{1,40}$/.test(code)) return code;
+  }
+  return 'unknown';
 }
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -39,8 +49,10 @@ let sealedEntries: unknown[];
 try {
   sealedEntries = loadSealedEntries(sealedPath);
 } catch (error) {
-  const reason = error instanceof Error ? error.message : String(error);
-  fail(`cannot use SEALED_TASKS_FILE: ${reason}`);
+  // Never print error.message: a JSON parser message can quote the private text.
+  if (error instanceof SyntaxError) fail('SEALED_TASKS_FILE is not valid JSON.');
+  if (error instanceof SealedFormatError) fail('SEALED_TASKS_FILE is not a JSON array of strings.');
+  fail(`cannot use SEALED_TASKS_FILE: error code ${errorCode(error)}`);
 }
 
 const { usable, unusable } = checkSealedEntries(sealedEntries);
@@ -55,12 +67,23 @@ if (usable.length === 0) {
   fail('SEALED_TASKS_FILE holds no sealed text. Nothing would be checked.');
 }
 
-const files = collectFiles(coreRoot);
+const files = ((): ReturnType<typeof collectFiles> => {
+  try {
+    return collectFiles(coreRoot);
+  } catch (error) {
+    return fail(`cannot walk core/: error code ${errorCode(error)}`);
+  }
+})();
 if (files.length < MIN_FILE_COUNT) {
   fail(`walked only ${files.length} files under ${coreRoot}; expected at least ${MIN_FILE_COUNT}. Wrong root?`);
 }
 
-const appWords = loadAppWords(join(repoRoot, 'docs', 'text-scan', 'app-words.json'));
+let appWords: string[];
+try {
+  appWords = loadAppWords(join(repoRoot, 'docs', 'text-scan', 'app-words.json'));
+} catch (error) {
+  fail(`cannot load the app word list: error code ${errorCode(error)}`);
+}
 const findings = scanFiles(files, { appWords, sealedTexts: usable });
 
 if (findings.length > 0) {
