@@ -1,5 +1,6 @@
+import { OpenAPIHono, type z } from '@hono/zod-openapi';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { PROBLEMS, PROBLEM_NAMES, PROBLEM_STATUS, problemResponses } from '../problems.js';
+import { PROBLEMS, PROBLEM_NAMES, PROBLEM_STATUS, problemResponses, type ProblemBodyOf as ProblemBody } from '../problems.js';
 import { getVerdict, getHealth } from '../src/routes/public.js';
 import { claimSeat } from '../src/routes/voter.js';
 
@@ -41,6 +42,50 @@ describe('problemResponses has literal status keys', () => {
     const r = problemResponses('get /v1/x', ['not-found', 'conflict-round-state', 'idempotency-key-reused']);
     assertTrue<Equal<keyof typeof r, 404 | 409>>();
     expect(Object.keys(r).sort()).toEqual(['404', '409']);
+  });
+});
+
+describe('problem response bodies are typed per problem', () => {
+  type BodyAt<R extends { responses: unknown }, S extends keyof Responses<R>> = Responses<R>[S] extends {
+    content: { 'application/problem+json': { schema: infer Schema extends z.ZodType } };
+  }
+    ? z.infer<Schema>
+    : never;
+
+  // Synthetic, labelled fixture: a correct not-found problem body.
+  const notFound: ProblemBody<'not-found'> = {
+    type: '/v1/problems/not-found',
+    title: 'Not found',
+    status: 404,
+    detail: 'The requested resource was not found.',
+    instance: 'urn:request:req-1',
+    requestId: 'req-1',
+  };
+
+  it('the 404 key of getVerdict carries the not-found problem body type', () => {
+    assertTrue<Equal<BodyAt<typeof getVerdict, 404>, ProblemBody<'not-found'>>>();
+    const ok: BodyAt<typeof getVerdict, 404> = notFound;
+    // @ts-expect-error a 404 body without type, title, status, detail, instance and requestId is refused
+    const bad: BodyAt<typeof getVerdict, 404> = { ok: true };
+    void bad;
+    // @ts-expect-error a body with another problem's type URI is refused at 404
+    const wrongType: BodyAt<typeof getVerdict, 404> = { ...notFound, type: '/v1/problems/internal-error' };
+    void wrongType;
+    expect(problemResponses('get /v1/x', ['not-found'])[404].content['application/problem+json'].schema.safeParse(ok).success).toBe(true);
+  });
+
+  it('a shared status is the union of the bodies of the names under it', () => {
+    type Body409 = BodyAt<typeof claimSeat, 409>;
+    assertTrue<Equal<Body409, ProblemBody<'idempotency-key-reused' | 'conflict-round-state'>>>();
+    expect(true).toBe(true);
+  });
+
+  it('a getVerdict handler cannot return a 404 body that misses the problem fields', () => {
+    const app = new OpenAPIHono();
+    // @ts-expect-error { ok: true } is not a not-found problem body, so the handler does not match the route type
+    app.openapi(getVerdict, (c) => c.json({ ok: true }, 404));
+    app.openapi(getVerdict, (c) => c.json(notFound, 404));
+    expect(true).toBe(true);
   });
 });
 

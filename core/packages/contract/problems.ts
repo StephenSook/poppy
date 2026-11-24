@@ -116,21 +116,47 @@ const conflictDetails: Readonly<Record<ConflictRoundStateReason, string>> = {
   'token-recorded-with-different-record': 'This ballot token was already recorded with a different record.',
 };
 
+/**
+ * The named extension members of each problem, with their Zod types kept, so a problem body type
+ * can be derived per name. PROBLEMS reads these same objects, so the runtime schemas do not change.
+ */
+export const PROBLEM_EXTENSIONS = {
+  'validation-error': {
+    errors: z.array(z.object({ detail: z.string().max(2048), pointer: z.string().max(2048) })),
+  },
+  unauthorized: {},
+  forbidden: {},
+  'not-found': {},
+  'idempotency-key-reused': { reason: z.enum(['different-body', 'in-flight']) },
+  'conflict-round-state': {
+    engineCode: z.enum(['SeatError', 'ConflictError']),
+    reason: z.enum(CONFLICT_ROUND_STATE_REASONS),
+  },
+  // The enum is pinned by the runner spec, so this stays a plain string until then.
+  'evaluation-not-ready': { evaluationState: z.string().min(1).max(128) },
+  'rate-limited': { retryAfterSeconds: z.number().int().nonnegative() },
+  'budget-exhausted': { scope: z.literal('model-spend') },
+  'insufficient-credits': {},
+  'model-refused': {},
+  'upstream-model-error': { retryable: z.boolean() },
+  'service-paused': { scope: z.literal('model-runs') },
+  'dependency-unavailable': { dependency: z.literal('database') },
+  'internal-error': {},
+} as const satisfies Record<ProblemName, z.ZodRawShape>;
+
 export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
   'validation-error': make({
     name: 'validation-error',
     title: 'Validation error',
     status: 422,
-    extensions: {
-      errors: z.array(z.object({ detail: z.string().max(2048), pointer: z.string().max(2048) })),
-    },
+    extensions: PROBLEM_EXTENSIONS['validation-error'],
     details: { default: 'The request did not pass validation.' },
   }),
   unauthorized: make({
     name: 'unauthorized',
     title: 'Unauthorized',
     status: 401,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS.unauthorized,
     headers: ['WWW-Authenticate'],
     details: { default: 'Authentication is missing or not valid.' },
   }),
@@ -138,21 +164,21 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'forbidden',
     title: 'Forbidden',
     status: 403,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS.forbidden,
     details: { default: 'This caller may not use this route.' },
   }),
   'not-found': make({
     name: 'not-found',
     title: 'Not found',
     status: 404,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS['not-found'],
     details: { default: 'The requested resource was not found.' },
   }),
   'idempotency-key-reused': make({
     name: 'idempotency-key-reused',
     title: 'Idempotency key reused',
     status: 409,
-    extensions: { reason: z.enum(['different-body', 'in-flight']) },
+    extensions: PROBLEM_EXTENSIONS['idempotency-key-reused'],
     details: {
       'different-body': 'This idempotency key was already used with a different request.',
       'in-flight': 'A request with this idempotency key is still in progress.',
@@ -162,18 +188,14 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'conflict-round-state',
     title: 'Conflict with round state',
     status: 409,
-    extensions: {
-      engineCode: z.enum(['SeatError', 'ConflictError']),
-      reason: z.enum(CONFLICT_ROUND_STATE_REASONS),
-    },
+    extensions: PROBLEM_EXTENSIONS['conflict-round-state'],
     details: conflictDetails,
   }),
   'evaluation-not-ready': make({
     name: 'evaluation-not-ready',
     title: 'Evaluation not ready',
     status: 409,
-    // The enum is pinned by the runner spec, so this stays a plain string until then.
-    extensions: { evaluationState: z.string().min(1).max(128) },
+    extensions: PROBLEM_EXTENSIONS['evaluation-not-ready'],
     details: { default: 'The evaluation is not ready for this action.' },
     reserved: { until: 'creator spec' },
   }),
@@ -181,7 +203,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'rate-limited',
     title: 'Rate limited',
     status: 429,
-    extensions: { retryAfterSeconds: z.number().int().nonnegative() },
+    extensions: PROBLEM_EXTENSIONS['rate-limited'],
     headers: ['Retry-After'],
     details: { default: 'Too many requests. Retry after the stated delay.' },
   }),
@@ -189,7 +211,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'budget-exhausted',
     title: 'Budget exhausted',
     status: 402,
-    extensions: { scope: z.literal('model-spend') },
+    extensions: PROBLEM_EXTENSIONS['budget-exhausted'],
     details: { default: 'The model spend cap is used up.' },
     reserved: { until: 'model-runs spec' },
   }),
@@ -197,7 +219,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'insufficient-credits',
     title: 'Insufficient credits',
     status: 402,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS['insufficient-credits'],
     details: { default: 'The credit balance does not cover this run.' },
     reserved: { until: 'payments spec' },
   }),
@@ -205,7 +227,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'model-refused',
     title: 'Model refused',
     status: 422,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS['model-refused'],
     details: { default: 'The model declined to produce an output.' },
     reserved: { until: 'model-runs spec' },
   }),
@@ -213,7 +235,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'upstream-model-error',
     title: 'Upstream model error',
     status: 502,
-    extensions: { retryable: z.boolean() },
+    extensions: PROBLEM_EXTENSIONS['upstream-model-error'],
     details: { default: 'The model service returned an error.' },
     reserved: { until: 'model-runs spec' },
   }),
@@ -221,7 +243,7 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'service-paused',
     title: 'Service paused',
     status: 503,
-    extensions: { scope: z.literal('model-runs') },
+    extensions: PROBLEM_EXTENSIONS['service-paused'],
     optionalHeaders: ['Retry-After'],
     details: { default: 'Model runs are paused.' },
     reserved: { until: 'model-runs spec' },
@@ -230,14 +252,14 @@ export const PROBLEMS: Readonly<Record<ProblemName, ProblemType>> = {
     name: 'dependency-unavailable',
     title: 'Dependency unavailable',
     status: 503,
-    extensions: { dependency: z.literal('database') },
+    extensions: PROBLEM_EXTENSIONS['dependency-unavailable'],
     details: { default: 'A required dependency is unavailable.' },
   }),
   'internal-error': make({
     name: 'internal-error',
     title: 'Internal error',
     status: 500,
-    extensions: {},
+    extensions: PROBLEM_EXTENSIONS['internal-error'],
     details: { default: 'The server could not complete the request.' },
   }),
 };
@@ -261,10 +283,34 @@ export const ProblemBaseSchema = z
   .object(baseShape)
   .refine(instanceMatchesRequestId, { path: ['instance'], message: INSTANCE_MESSAGE });
 
-/** The full schema of one problem type: base members, the fixed type and status, and its extensions. */
-export function problemSchema(name: ProblemName): z.ZodType {
+/** The output types of a problem's own extension members. Empty for a problem with none. */
+type ExtensionsOf<N extends ProblemName> = {
+  -readonly [K in keyof (typeof PROBLEM_EXTENSIONS)[N]]: z.output<(typeof PROBLEM_EXTENSIONS)[N][K]>;
+};
+
+/**
+ * The body type of one problem: the base members, its literal type URI and status, and its own
+ * extensions. Distributes over a union of names, so a status shared by several names gives the
+ * union of their bodies.
+ */
+export type ProblemBodyOf<N extends ProblemName> = N extends ProblemName
+  ? {
+      type: `/v1/problems/${N}`;
+      title: string;
+      status: (typeof PROBLEM_STATUS)[N];
+      detail: string;
+      instance: string;
+      requestId: string;
+    } & ExtensionsOf<N>
+  : never;
+
+/**
+ * The full schema of one problem type: base members, the fixed type and status, and its extensions.
+ * Typed by the name, so a route's handler sees the body each problem requires.
+ */
+export function problemSchema<N extends ProblemName>(name: N): z.ZodType<ProblemBodyOf<N>> {
   const entry = PROBLEMS[name];
-  return z
+  const schema = z
     .object({
       ...baseShape,
       type: z.literal(entry.type),
@@ -273,6 +319,9 @@ export function problemSchema(name: ProblemName): z.ZodType {
     })
     .refine(instanceMatchesRequestId, { path: ['instance'], message: INSTANCE_MESSAGE })
     .meta({ id: `Problem_${name}` });
+  // The runtime schema reads the same entry the type reads (PROBLEM_EXTENSIONS, PROBLEM_STATUS and
+  // the `/v1/problems/<name>` type URI). Tests check that each literal equals its PROBLEMS entry.
+  return schema as unknown as z.ZodType<ProblemBodyOf<N>>;
 }
 
 /**
@@ -288,18 +337,27 @@ export function problemDetail(name: ProblemName, reason?: string): string {
   return text;
 }
 
-export interface ProblemResponse {
+/** One problem response entry. `B` is the body type of the problems merged under one status. */
+export interface ProblemResponse<B = unknown> {
   readonly description: string;
   readonly headers?: z.ZodObject;
-  readonly content: { readonly 'application/problem+json': { readonly schema: z.ZodType } };
+  readonly content: { readonly 'application/problem+json': { readonly schema: z.ZodType<B> } };
 }
+
+/** The names in N whose status is S. */
+type NamesWithStatus<N extends ProblemName, S> = N extends ProblemName
+  ? (typeof PROBLEM_STATUS)[N] extends S
+    ? N
+    : never
+  : never;
 
 /**
  * The `responses` entries for a set of problem names, keyed by each problem's status as a literal.
- * Names that share a status give one key. A status no listed name has is not a key.
+ * Names that share a status give one key, whose schema is typed as the union of their bodies.
+ * A status no listed name has is not a key.
  */
 export type ProblemResponses<N extends ProblemName> = {
-  [K in N as (typeof PROBLEM_STATUS)[K]]: ProblemResponse;
+  [S in (typeof PROBLEM_STATUS)[N]]: ProblemResponse<ProblemBodyOf<NamesWithStatus<N, S>>>;
 };
 
 /**
@@ -333,7 +391,7 @@ export function problemResponses<const N extends readonly ProblemName[]>(
 
   const out: Partial<Record<number, ProblemResponse>> = {};
   for (const [status, entries] of byStatus) {
-    const schemas = entries.map((e) => problemSchema(e.name));
+    const schemas: z.ZodType[] = entries.map((e) => problemSchema(e.name));
     const [first, ...rest] = schemas;
     const schema = first === undefined ? z.never() : rest.length === 0 ? first : z.union([first, ...rest]);
 
