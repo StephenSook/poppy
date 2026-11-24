@@ -148,7 +148,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add route registry and package index`.
   - _Requirements: 2.4, 2.5, 3.1, 4.1, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7_
 
-- [ ] 15. Write the property test for Property 1: every response carries a request id
+- [x] 15. Write the property test for Property 1: every response carries a request id
   - File: `core/packages/contract/test/request-id.property.test.ts`.
   - For every JSON response schema of every shipped route (every status, every union branch) and every registered problem schema, the output schema has a required `requestId` of at most 128 characters. For every non-JSON response (P4, P11), the route declares the required `X-Request-Id` header. Fast-check generates a response value for each schema and checks `requestId` is present and bounded.
   - _Requirements: 9.1, 9.2, 9.3_
