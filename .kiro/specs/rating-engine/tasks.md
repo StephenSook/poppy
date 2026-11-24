@@ -177,7 +177,7 @@ Every task is required and is one commit. Every task ends with its own tests pas
   - Add a comment in the cross-runtime test source stating that the dom test runs happy-dom on Node's V8, so the check is not evidence for other JavaScript engines, that the cross-engine guarantee is the integer-only arithmetic enforced by the exact-math rule, and that Chromium, WebKit and Firefox checks belong to the front-end end-to-end tests.
   - _Requirements: 9.7, 9.8, 9.9, 11.7_
 
-- [ ] 26. Add the Node timing harness
+- [x] 26. Add the Node timing harness
   - Add `tools/rating-bench/measure.ts`: a function taking `clock: () => number` and a `date` string argument. It builds synthetic inputs labelled synthetic for the default plan and the 6-workflow plan of Requirement 10 at 1,000 resamples, checks each plan with `validatePlan` and stops with an error naming the plan and the failed check if one is refused, calls `recomputeRatingVerdict` twice per plan, asserts identical bytes, and returns one entry per plan.
   - Add `tools/rating-bench/node.ts`, the only runner: it passes `performance.now` and a `--date` argument, records Node.js and `process.versions.v8`, and writes the entries.
   - Add `docs/rating-engine/verify-timing.md` with one row per plan marked PLANNED and no time stated, and "under 2 seconds on a laptop" labelled a target.
