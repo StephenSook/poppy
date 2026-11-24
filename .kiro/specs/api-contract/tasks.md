@@ -211,7 +211,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - Suggested subject: `feat(contract): add OpenAPI generator and committed openapi.json`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.9_
 
-- [ ] 22. Write the property test for Property 5: generated OpenAPI equals the committed file
+- [x] 22. Write the property test for Property 5: generated OpenAPI equals the committed file
   - File: `core/packages/contract/test/openapi.property.test.ts`.
   - Running the generator twice gives identical bytes, and the bytes equal the committed `openapi.json`. The document declares `openapi: 3.1.x`, every path starts with `/v1`, and the (method, path) set equals the registered routes. Fast-check varies the registration order of the route groups and checks the bytes stay equal.
   - _Requirements: 2.1, 2.2, 2.3, 3.1_
