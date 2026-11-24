@@ -4,7 +4,7 @@
 
 arena-core is the blind-vote engine of poppy. It lives in `core/packages/engine` and is a library of pure TypeScript functions. It does no I/O. It makes no network call, no database call, no file read and no clock read. It uses no ambient randomness.
 
-Everything the engine needs comes in as an argument: the current time, the round deadline, the seat deadlines, the seed, the hash commitments, and the full ballot history. Everything it produces is a return value. The caller (the API, the worker or the browser) stores state and passes it back in. Given the same arguments, the engine returns the same values in the browser and on the server.
+Everything the engine needs comes in as an argument: the current time, the round deadline, the seat deadlines, the seed, the id source, the hash commitments, and the full ballot history. Everything it produces is a return value. The caller (the API, the worker or the browser) stores state and passes it back in. Given the same arguments, the engine returns the same values in the browser and on the server.
 
 Scope follows the requirements document. The rating fit and intervals belong to the rating-engine spec. HTTP routes belong to the api-contract spec. Storage belongs to the data-model spec. The engine produces the Verdict input. It does not compute the Verdict.
 
@@ -12,7 +12,8 @@ Scope follows the requirements document. The rating fit and intervals belong to 
 
 - **Pure functions over values.** Each operation takes a state value and returns a new state value plus a result or an error. No operation changes its input.
 - **Time and seed are arguments.** Every operation that depends on time takes `now`. Every operation that draws chance takes a Seeded_Generator. A missing seed is a validation error (Requirement 2.7).
-- **Seed secrecy (Requirements 13.1 to 13.4).** The seed behind side assignment and opaque ids is server-only. It never appears in a Pair_View, in any voter-facing value, or in anything the browser build receives for a counted round. Practice pairs in the browser use their own separate seed, which has no link to any counted-round seed.
+- **Seed secrecy (Requirements 1.3, 13.1 to 13.4).** The seed behind side assignment is server-only. No output of the side-assignment generator, and nothing computed from it except the final left and right placement, appears in any voter-facing value. It never appears in a Pair_View, in any voter-facing value, or in anything the browser build receives for a counted round. Practice pairs in the browser use their own separate seed, which has no link to any counted-round seed.
+- **Opaque ids are not drawn from the generator (Requirements 1.3, 13.1).** Voter-visible ids come from a separate `IdSource` that the caller passes in. The engine never derives an opaque id from the Seeded_Generator.
 - **The client sends choices, not facts.** A voter submits only `pairId`, `ballotToken` and `choice`, plus its session. The caller fills every other ballot field from its own stored records and the private mapping, never from the client (Requirements 13.5 to 13.7).
 - **Machine codes, not display text.** `roundStatus` returns codes. The UI maps them to words.
 - **Recompute from history.** Tallies and round state come from the full ballot history passed in. The engine holds no running total (Requirement 9).
@@ -42,7 +43,7 @@ Modules inside `core/packages/engine/src`, each a set of pure functions:
 Data flow for one round:
 
 1. The caller builds a Round_Plan and calls `plan` to validate it and get a seat schedule.
-2. The caller calls `blinding` and `sides` on the server with a seed to get Pair_Views and the private mapping. Only the Pair_Views go to voters. The seed stays on the server.
+2. The caller calls `blinding` and `sides` on the server. `blinding` takes an IdSource for the opaque ids. `sides` takes a seed for the placement. Only the Pair_Views go to voters. The seed stays on the server.
 3. Voters send a VoterBallotSubmission. The caller builds the full Ballot from its own records and the private mapping, then calls `ballots` and `seats` with the stored history and `now`. The engine returns the new history or an error.
 4. The caller calls `round` with the history, `now` and the round deadline to get the status code (`open`, `complete` or `closed`). When the code is `complete`, the caller may request the Verdict gate once.
 5. The gate returns the Verdict input. The rating-engine computes the Verdict from it.
@@ -56,6 +57,10 @@ type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 
 type Choice = 'left' | 'right' | 'tie';
 type EvidenceClass = 'counted' | 'judge' | 'guest';
+
+// Supplied by the caller. Each call returns a new unguessable id. The server backs it
+// with a cryptographically secure random source. The engine never makes ids itself.
+type IdSource = () => string;
 
 interface RoundPlan {
   workflowsPerArena: number;
@@ -120,7 +125,7 @@ Key operations:
 
 - `validatePlan(partial) -> Result<RoundPlan, PlanError>`: applies the defaults, checks Requirements 3.3 to 3.5, 3.9 and 3.10, and names the failing check and values.
 - `buildSchedule(plan, seed) -> Result<SeatSchedule, PlanError>`: assigns tasks to seats so every task of every workflow gets the planned ballot count, and no seat repeats a task.
-- `buildPairView(output pair, generator) -> { view: PairView; mapping: PrivateMapping }`: generates opaque ids from the generator, never from workflow, creator or Arm. It takes the generator, not the seed, so the seed is never part of the view or the mapping.
+- `buildPairView(output pair, idSource) -> { view: PairView; mapping: PrivateMapping }`: draws `pairId`, `leftOutputId` and `rightOutputId` from the IdSource, never from the Seeded_Generator and never from workflow, creator or Arm. It takes no seed and no generator, so neither can reach the view or the mapping (Requirements 1.3 and 13.1). Side placement is a separate step, `assignSides`, whose only product that reaches a voter is the final left and right placement of the outputs.
 - `assignSides(seat pairs, generator) -> Result<SideAssignment, ValidationError>`: balances the workflow Arm across left and right overall and within each workflow.
 - `requestSeat(state, studyIdentity, now) -> Result<SeatState, SeatError>`
 - `recordBallot(state, ballot, now) -> Result<RoundState, BallotError>`: takes the server-side Ballot, never a VoterBallotSubmission.
@@ -130,7 +135,7 @@ Key operations:
 - `requestVerdictInput(state, now) -> Result<VerdictInput, VerdictGateError>`
 - `tally(history, state) -> Tally`
 - `redactForCreator(taskSet, output) -> CreatorFacingOutput`
-- `buildPracticePair(task, taskSet, generator) -> Result<PracticePair, HeldOutError>`
+- `buildPracticePair(task, taskSet, generator, idSource) -> Result<PracticePair, HeldOutError>`: places sides from the generator and draws ids from the IdSource.
 
 ### Round status codes
 
@@ -169,9 +174,9 @@ State values the caller stores and passes back:
 
 **Idempotence by token.** A ballot with a known Ballot_Token and the same Choice is a no-op. The same token with a different Choice returns a conflict error and keeps the first ballot (Requirement 5.5).
 
-**Opaque ids come from the generator.** Pair ids and output ids are drawn from the Seeded_Generator, so no id can be derived from the workflow id, creator or Arm (Requirement 1.3).
+**Opaque ids come from a separate id source.** Pair ids and output ids are drawn from an `IdSource` that the caller passes in, never from the Seeded_Generator. The server backs the IdSource with a cryptographically secure random source, so an id cannot be guessed and cannot be derived from the workflow id, creator or Arm (Requirements 1.3 and 13.1). The Seeded_Generator is a small 32-bit generator. If ids came from it, a voter who saw a few ids could search all 2^32 states and then predict the side of every pair. Keeping the two sources apart means ids reveal nothing about the generator state. The engine stays free of I/O, because the IdSource is an argument, and the engine's own code has no ambient randomness.
 
-**The seed stays on the server.** For a counted round, the caller creates the generator on the server, builds the Pair_Views and the private mapping there, and sends only the Pair_Views to the browser. The seed and the generator state never leave the server. If the seed leaked, a reader could rebuild the side assignment. For practice pairs, the browser may build pairs itself, using a practice seed that is separate from every counted-round seed and that is not derived from one. **Requirements 13.1 to 13.4.**
+**The seed stays on the server.** For a counted round, the caller creates the generator on the server, builds the Pair_Views and the private mapping there, and sends only the Pair_Views to the browser. The seed and the generator state never leave the server. No output of the side-assignment generator, and nothing computed from it, appears in a voter-facing value, except the final left and right placement of the two outputs. If the seed leaked, a reader could rebuild the side assignment. For practice pairs, the browser may build pairs itself, using a practice seed that is separate from every counted-round seed and that is not derived from one, and an IdSource of its own. **Requirements 1.3 and 13.1 to 13.4.**
 
 ## Error handling
 
@@ -205,6 +210,8 @@ A property holds for all valid inputs. Each property below is planned as one fas
 For any round and any seed, no voter-facing view contains an arm, creator, workflow, model, baseline or side label. A view serialized to JSON has no field and no value that names any of them. Two inputs that differ only in those fields produce views identical except for the outputs and opaque ids.
 
 The seed is also absent. For any seed, the serialized Pair_View and every other voter-facing value contain no seed and no generator state, in any encoding the test checks (decimal, hex and base64 of the seed). The values built for the browser for a counted round contain no seed either. A practice pair uses a practice seed that differs from, and cannot be derived from, any counted-round seed.
+
+The ids are independent of the generator. For any two runs that use the same seed and different IdSources, the placement is identical and the ids differ. For any two runs that use the same IdSource output and different seeds, the ids are identical. No voter-facing id equals, contains or encodes any output of the generator, in the encodings above. The test also builds views with an IdSource that returns known values, and checks that every id in the view is one of those values and nothing else.
 
 **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.7, 13.1, 13.2, 13.3, 13.4**
 
@@ -302,3 +309,5 @@ Requirements 3.1, 3.2, 3.6 and 3.7 (plan fields, defaults and the two named plan
 - The caller supplies the Study_Identity and the Seat_Deadline for each Replacement_Seat. The engine does not choose people.
 - A verdict request record stores the Verdict input. The rating-engine result is stored by the caller and is not part of the engine state.
 - Property 2 adds "each output appears exactly once per pair" to the stated requirements. It follows from Requirement 1.1 and is tested there.
+- The Seeded_Generator is for fair, repeatable placement only. It is not a secret-keeping primitive. It has 32 bits of state and must never produce a value a voter can see, other than the final left and right placement.
+- The caller supplies the IdSource and backs it with a cryptographically secure random source on the server. The engine cannot check that the source is secure. It only checks that ids are unique within a round and that none matches a seed or generator output.
