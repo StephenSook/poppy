@@ -200,7 +200,7 @@ Only the first thin vote slice is implemented: ten public routes and five voter 
   - **Validates: Requirements 10.5, 10.6**
   - Suggested subject: `test(contract): property test for forbidden-key detection at depth`.
 
-- [ ] 21. Add the OpenAPI generator and commit the document
+- [x] 21. Add the OpenAPI generator and commit the document
   - Files: `core/packages/contract/scripts/generate-openapi.ts`, `core/packages/contract/openapi.json`, `core/packages/contract/package.json` (script `generate:openapi`), `test/openapi.test.ts`.
   - The script registers `registry.shippedGroups` into an `OpenAPIHono` registry with no handlers and calls the OpenAPI 3.1 document function. It writes `core/packages/contract/openapi.json` with keys sorted at every depth, two-space indent, LF line endings, exactly one trailing newline, no timestamp and no absolute path. On a failure it exits non-zero, names the failing route or file, and leaves the committed file unchanged.
   - If registering route values into `OpenAPIHono.openAPIRegistry` and calling `getOpenAPI31Document` does not work in `@hono/zod-openapi` 1.6.3, use the design's fallback (`OpenAPIRegistry` with its generator) and record in a comment and in the commit body which path ran.
