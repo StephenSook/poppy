@@ -203,6 +203,40 @@
         "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
         "timestamp": 1795571216847
       }
+    ],
+    "7.3 Generate and commit the client output with its shape and idempotence tests": [
+      {
+        "executionId": "9fbb5715-f2cc-4d98-822a-0b910dbd5d24",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795571381777
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572067541
+      }
+    ],
+    "7.4 Add problem+json error mapping with typed errors": [
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572072934
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572365043
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572380186
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572507389
+      }
     ]
   }
 }

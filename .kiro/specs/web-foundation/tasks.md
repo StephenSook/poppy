@@ -136,7 +136,7 @@ Rules for every task:
     - **Validates: Requirements 6.14**
     - Commit: `feat(api-client): add orval configs with no mocks and regenerate script`
     - _Requirements: 6.1, 6.5, 6.6, 6.8, 6.14, 8.6, 8.7_
-  - [ ] 7.3 Generate and commit the client output with its shape and idempotence tests
+  - [x] 7.3 Generate and commit the client output with its shape and idempotence tests
     - Add `zod` 4.6.7 (exact, the version the contract uses) as a dependency and update the pinned table in `@poppy/checks`. Run `pnpm --filter @poppy/api-client generate:client` and commit `core/packages/api-client/src/generated` (hooks and Zod schemas, marked as generated, never hand edited), exported from `src/index.ts`.
     - First list the generated Zod exports and record in the commit body which export names hold the error-response (problem) schemas. If Orval 8.47.0 emits no schema for the `application/problem+json` error responses, or its zod output does not typecheck against zod 4.6.7, stop and tell the user. Do not hand-write a problem schema.
     - Tests: `test/generated.shape.test.ts` reads the real `openapi.json` and asserts exactly one hook and one fetch function per operation and none for absent operations, no hard-coded host or IP, no `msw` or `faker` import, every generated import is from `zod`, a mutator or a relative path (never `@poppy/contract`), and the generated-file header on each file; `test/idempotence.test.ts` runs the regenerate pipeline twice into temp dirs and asserts byte-identical files equal to the committed `src/generated`.
@@ -144,7 +144,7 @@ Rules for every task:
     - **Validates: Requirements 6.11**
     - Commit: `feat(api-client): add generated client and zod schemas from the contract`
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 6.11, 6.12, 8.6, 8.7_
-  - [ ] 7.4 Add problem+json error mapping with typed errors
+  - [x] 7.4 Add problem+json error mapping with typed errors
     - `src/mutator/problemSchemas.ts` lists the generated problem schemas found in 7.3. In `fetchMutator.ts` add `ApiProblemError`, `ApiNonProblemError`, widen `ErrorType` to the union of the three classes (the generated files only reference it as a type, so regeneration produces no diff), and `readProblem` per design.md: the first generated problem schema that accepts the JSON body gives `ApiProblemError`; anything else gives `ApiNonProblemError` carrying only `status` and `contentType`.
     - Tests: example tests (fixtures live in the test file and are parsed with the contract's Zod schemas, imported from the devDependency, before use) for 422 `validation-error` keeping `errors`, 429 `rate-limited` keeping `retryAfterSeconds`, an unknown type giving `ApiNonProblemError`, an HTML 502 giving `ApiNonProblemError` with status 502, `text/html` and no `type`, `title`, `detail`, `instance` or `requestId` property, empty 503, JSON `{}` 500, `rate-limited` with `retryAfterSeconds: -1`, and every thrown value an instance of one of the three classes; `test/problem.types.test.ts` uses `expectTypeOf` for the `ApiProblemError['problem']` members (`type`, `title`, `status`, `detail`, `instance`, `requestId`) and the `ErrorType` union; regenerating the client leaves `src/generated` byte-identical.
     - **Property 13: Error bodies map to the right typed error.** Tag `Feature: web-foundation, Property 13`, `numRuns` at least 100.
