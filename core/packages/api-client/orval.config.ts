@@ -53,7 +53,8 @@ export function buildOrvalConfig(paths: OrvalConfigPaths = {}): OrvalProjects {
         mock: false,
         clean: false,
         override: {
-          zod: { version: 4 },
+          // One Zod schema per HTTP status, so the problem+json error bodies get schemas too.
+          zod: { version: 4, generateEachHttpStatus: true },
         },
       },
     },

@@ -36,6 +36,12 @@ describe('orval config', () => {
     expect(output.override?.zod?.version).toBe(4);
   });
 
+  it('generates one zod schema per HTTP status so error bodies get schemas', () => {
+    const output = projects.zod.output;
+    if (typeof output !== 'object' || output === undefined) throw new Error('zod output missing');
+    expect(output.override?.zod?.generateEachHttpStatus).toBe(true);
+  });
+
   it('has no msw or faker anywhere in package.json or the config', () => {
     const manifestText = JSON.stringify(packageJson);
     expect(manifestText).not.toMatch(/msw|faker/i);
