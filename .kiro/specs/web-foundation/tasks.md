@@ -118,7 +118,7 @@ Rules for every task:
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:versions`, `pnpm check:app-names`, `pnpm --filter @poppy/ui lint:colors`, `pnpm --filter @poppy/ui check:contrast`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. API client (core/packages/api-client)
-  - [ ] 7.1 Create the api-client package with URL helpers, configuration and the fetch mutator success path
+  - [x] 7.1 Create the api-client package with URL helpers, configuration and the fetch mutator success path
     - `core/packages/api-client` (`@poppy/api-client`): exact pins `@tanstack/react-query` 5.107.1, `orval` 8.47.0 (dev), `prettier` 3.9.10 (dev); `@poppy/contract` as a `workspace:*` entry under `devDependencies` only (fixtures); existing vitest, fast-check, eslint, typescript ranges. tsconfig extends the base with `erasableSyntaxOnly: true`. ESLint ignores `src/generated`. Scripts `typecheck`, `lint`, `test`, `build` (`tsc --noEmit`).
     - `src/mutator/fetchMutator.ts`: `ApiConfigError`, `parseBaseUrl`, `joinUrl`, `configureApiClient` (resets then validates, leaves the client unconfigured on failure) and `poppyFetch` (throws `ApiConfigError` before any `fetch` when unconfigured, joins the URL, returns parsed JSON on success), exactly as in design.md. It imports nothing from `@poppy/contract`. The package hard-codes no host. `ErrorType` is declared here as `ApiConfigError` for now and widened in 7.4. Add `src/index.ts`.
     - Tests: `assertStrictErasable`; example tests with stubbed global `fetch` (base URL cases `/relative`, `ftp://host`, `file:///x`, `javascript:alert(1)`, query, credentials, empty, whitespace; the four `https://host/api` join forms all give `https://host/api/v1/health`; unconfigured call rejects with `ApiConfigError` and `fetch` is called zero times; a configured call hits the joined URL once; a failed reconfigure leaves the client unconfigured); `pnpm check:versions` passes.
@@ -128,7 +128,7 @@ Rules for every task:
     - **Validates: Requirements 6.4, 6.17, 6.20**
     - Commit: `feat(api-client): add api-client package, url helpers and fetch mutator`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.10, 6.3, 6.4, 6.17, 6.18, 6.20, 6.22, 8.6, 8.7_
-  - [ ] 7.2 Add the Orval configs, the Prettier config and the regenerate script
+  - [x] 7.2 Add the Orval configs, the Prettier config and the regenerate script
     - `orval.config.ts` exactly as in design.md: a hooks output (react-query, fetch, `mock: false`, mutator `poppyFetch`) and a second output with `client: 'zod'` and `override.zod.version: 4`, both from `../contract/openapi.json`. `.prettierrc` scoped to the generated output. No `msw` or `faker` dependency.
     - `scripts/regenerate.ts` (script `generate:client`: `node --experimental-strip-types scripts/regenerate.ts`): mkdtemp a scratch dir, run both Orval outputs into it, run Prettier over it, then move files over `src/generated` with per-file atomic rename. On any failure (missing contract, invalid JSON, invalid OpenAPI, Orval error) print an error naming the problem, exit non-zero and move nothing. Accept optional contract and output paths so tests use temp copies.
     - Tests: the config has `mock: false`, no `msw` or `faker` key in `package.json`, a zod output with version 4, and input target `../contract/openapi.json`; missing contract and invalid JSON each exit non-zero with the problem named and leave a pre-filled output dir byte-identical.

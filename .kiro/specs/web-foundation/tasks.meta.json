@@ -179,6 +179,30 @@
         "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
         "timestamp": 1795569594878
       }
+    ],
+    "7.1 Create the api-client package with URL helpers, configuration and the fetch mutator success path": [
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570735010
+      },
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570847113
+      }
+    ],
+    "7.2 Add the Orval configs, the Prettier config and the regenerate script": [
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570856972
+      },
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795571216847
+      }
     ]
   }
 }
