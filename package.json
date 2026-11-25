@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test"
