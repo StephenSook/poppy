@@ -83,7 +83,7 @@ function makeTemp(prefix: string): string {
 }
 
 afterAll(() => {
-  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe('design-arena build output', () => {
@@ -158,7 +158,6 @@ describe('design-arena build with an invalid config', () => {
       for (const name of [
         'index.html',
         'vite.config.ts',
-        'arena-config-plugin.ts',
         'package.json',
         'tsconfig.json',
       ]) {

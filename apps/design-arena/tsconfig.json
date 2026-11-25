@@ -9,6 +9,6 @@
     "erasableSyntaxOnly": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "arena.config.ts", "arena-config-plugin.ts", "vite.config.ts"],
+  "include": ["src", "test", "arena.config.ts", "vite.config.ts"],
   "exclude": ["node_modules"]
 }

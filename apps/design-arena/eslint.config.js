@@ -2,7 +2,7 @@ import tsParser from '@typescript-eslint/parser';
 
 export default [
   {
-    files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts', 'test/**/*.tsx', 'arena.config.ts', 'arena-config-plugin.ts', 'vite.config.ts'],
+    files: ['src/**/*.ts', 'src/**/*.tsx', 'test/**/*.ts', 'test/**/*.tsx', 'arena.config.ts', 'vite.config.ts'],
     languageOptions: {
       parser: tsParser,
       sourceType: 'module',

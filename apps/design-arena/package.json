@@ -9,7 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "vite build",
-    "lint": "eslint src test arena.config.ts arena-config-plugin.ts vite.config.ts",
+    "lint": "eslint src test arena.config.ts vite.config.ts",
     "test": "vitest run"
   },
   "dependencies": {
