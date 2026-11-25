@@ -11,7 +11,8 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "check:versions": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-pinned-versions.ts",
-    "check:app-names": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-no-app-names.ts"
+    "check:app-names": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-no-app-names.ts",
+    "check:api-client-deps": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-api-client-deps.ts"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
