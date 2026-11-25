@@ -20,13 +20,13 @@ Rules for every task:
 ## Tasks
 
 - [ ] 1. Workspace and checks package
-  - [ ] 1.1 Add the Turborepo build task, a root build script and the shared tsconfig base
+  - [x] 1.1 Add the Turborepo build task, a root build script and the shared tsconfig base
     - Add `"build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }` to `turbo.json` and `"build": "turbo run build"` to the root `package.json`.
     - Create `core/tsconfig.base.json` with the exact compiler options in design.md. Existing packages are not changed.
     - Test: `pnpm build` exits 0 with no package defining build yet; `tsc --showConfig -p core/tsconfig.base.json` shows `strict` and `erasableSyntaxOnly` true (the permanent test arrives in 1.2); `pnpm typecheck`, `pnpm lint`, `pnpm test` stay green.
     - Commit: `build(workspace): add turbo build task and shared strict tsconfig base`
     - _Requirements: 1.1, 1.3, 1.5, 1.6, 1.10_
-  - [ ] 1.2 Create the checks package with its tsconfig flag test and the .env.example test
+  - [x] 1.2 Create the checks package with its tsconfig flag test and the .env.example test
     - Create `core/packages/checks` (`@poppy/checks`): `package.json`, `tsconfig.json` extending `../../tsconfig.base.json` with `erasableSyntaxOnly: true` stated explicitly, `eslint.config.js`, Vitest, fast-check, `@types/node`, with the same dev dependency ranges the contract package already uses; scripts `typecheck`, `lint`, `test`, `build` (`tsc --noEmit`). Follow the contract package's script loading pattern for CLI entries.
     - Add `src/assertStrictErasable.ts` (resolves a tsconfig with the TypeScript API and asserts `strict` and `erasableSyntaxOnly` are true; reused by later package tasks) and `src/envExample.ts` (`checkEnvExample(text)` returns the line number of any line that is not blank, a comment, or `NAME=` with an empty value).
     - Tests: `test/tsconfig-flags.test.ts` runs `assertStrictErasable` on `core/tsconfig.base.json` and on this package; `test/env-example.test.ts` accepts the real `.env.example` (read from the repo root) and rejects a planted `KEY=value` line with its line number.
