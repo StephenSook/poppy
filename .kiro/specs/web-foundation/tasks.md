@@ -165,7 +165,7 @@ Rules for every task:
 - [ ] 8. Checkpoint - Ensure all tests pass
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:versions`, `pnpm check:app-names`, `pnpm check:api-client-deps`, `pnpm --filter @poppy/api-client check:drift`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. App shells
+- [x] 9. App shells
   - [x] 9.1 Create the design-arena shell: skeleton, Arena_Config and root route
     - `apps/design-arena/package.json` (a name that does not break the app-name rule for `core/`; exact pins for vite 8.3.7, react and react-dom 19.3.1, `@vitejs/plugin-react` 6.3.0, `@tanstack/react-router` 1.170.46, `@tanstack/react-query` 5.107.1, `@tailwindcss/vite` 4.3.5, `@testing-library/react` 16.3.3, jsdom 31.0.0; workspace deps on `@poppy/ui` and `@poppy/arena-web`), tsconfig with `erasableSyntaxOnly: true`, eslint with `no-restricted-imports` forbidding imports from the other app folder, `arena.config.ts` from design.md. The shell makes no API call, so it does not depend on the api-client.
     - `src/routes/__root.tsx` and the router (typed routes, exactly one route): one `h1` from `arenaConfig.heading`, one status element from `arenaConfig.statusLine`, footer wordmark as lowercase `poppy`, no debug panel, no counts, ratings, names, quotes or verdicts.
@@ -180,12 +180,12 @@ Rules for every task:
     - **Validates: Requirements 5.7**
     - Commit: `feat(design-arena): add entry, vite build and no-localhost check`
     - _Requirements: 1.3, 1.5, 1.6, 5.1, 5.6, 5.7, 5.8, 5.9, 5.11, 9.2, 8.6, 8.7_
-  - [ ] 9.3 Create the writing-arena shell: skeleton, Arena_Config and root route
+  - [x] 9.3 Create the writing-arena shell: skeleton, Arena_Config and root route
     - Same shape as 9.1 under `apps/writing-arena`, with its own `arena.config.ts` text (heading at most 80 and status line at most 160 characters, no vote counts or claims; the text states only what the app is).
     - Tests: the same assertions as 9.1, including the one brand example test, and the cross-import lint fixture (importing from `apps/design-arena` is rejected); `pnpm check:versions` passes.
     - Commit: `feat(writing-arena): add app shell skeleton, arena config and root route`
     - _Requirements: 1.1, 1.2, 1.4, 1.9, 1.10, 5.1, 5.2, 5.3, 5.4, 5.5, 5.9, 9.1, 9.3_
-  - [ ] 9.4 Add the writing-arena entry, Vite build and build output test
+  - [-] 9.4 Add the writing-arena entry, Vite build and build output test
     - Same as the entry, Vite and build parts of 9.2 for this app (the localhost scanner already exists).
     - Tests: plugin failure test; the build output test as in 9.2, plus an assertion that the two apps' `dist` folders are separate; `pnpm build` builds both shells to separate output folders and exits 0; `pnpm check:no-localhost` passes against both `dist` folders.
     - Commit: `feat(writing-arena): add entry, vite build and output test`
