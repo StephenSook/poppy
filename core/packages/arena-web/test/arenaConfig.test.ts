@@ -1,0 +1,67 @@
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { assertStrictErasable } from '../../checks/src/assertStrictErasable.js';
+import { ArenaConfigError, validateArenaConfig } from '../src/index.ts';
+import type { ArenaConfig } from '../src/index.ts';
+
+const packageRoot = resolve(import.meta.dirname, '..');
+
+const valid: ArenaConfig = { heading: 'A heading', statusLine: 'A status line' };
+
+function failure(config: unknown): ArenaConfigError {
+  try {
+    validateArenaConfig(config as ArenaConfig);
+  } catch (error) {
+    expect(error).toBeInstanceOf(ArenaConfigError);
+    return error as ArenaConfigError;
+  }
+  throw new Error('expected validateArenaConfig to throw');
+}
+
+describe('arena-web package tsconfig', () => {
+  it('resolves strict and erasableSyntaxOnly', () => {
+    expect(() => assertStrictErasable(resolve(packageRoot, 'tsconfig.json'))).not.toThrow();
+  });
+});
+
+describe('validateArenaConfig', () => {
+  it('accepts a valid pair', () => {
+    expect(() => validateArenaConfig(valid)).not.toThrow();
+  });
+
+  it('accepts the maximum lengths', () => {
+    expect(() => validateArenaConfig({ heading: 'h'.repeat(80), statusLine: 's'.repeat(160) })).not.toThrow();
+  });
+
+  it('names heading when it is missing', () => {
+    expect(failure({ statusLine: 'ok' }).field).toBe('heading');
+  });
+
+  it('names statusLine when it is missing', () => {
+    expect(failure({ heading: 'ok' }).field).toBe('statusLine');
+  });
+
+  it('names heading when it is empty', () => {
+    expect(failure({ ...valid, heading: '' }).field).toBe('heading');
+  });
+
+  it('names statusLine when it is empty', () => {
+    expect(failure({ ...valid, statusLine: '' }).field).toBe('statusLine');
+  });
+
+  it('names heading when it is only whitespace', () => {
+    expect(failure({ ...valid, heading: ' \t\n ' }).field).toBe('heading');
+  });
+
+  it('names statusLine when it is only whitespace', () => {
+    expect(failure({ ...valid, statusLine: '   ' }).field).toBe('statusLine');
+  });
+
+  it('names heading when it has 81 characters', () => {
+    expect(failure({ ...valid, heading: 'h'.repeat(81) }).field).toBe('heading');
+  });
+
+  it('names statusLine when it has 161 characters', () => {
+    expect(failure({ ...valid, statusLine: 's'.repeat(161) }).field).toBe('statusLine');
+  });
+});
