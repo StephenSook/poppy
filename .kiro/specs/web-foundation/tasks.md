@@ -72,7 +72,7 @@ Rules for every task:
     - Tests: the imports resolve to local files, no `http(s)://` font host appears in `fonts.css` or `theme.css`, `font-display: swap` is present in the imported face files, both license files exist and are non-empty, `--font-heading` and `--font-mono` end in generic sans-serif and monospace fallbacks; `motion.css` parses with every transition and keyframe property `transform` or `opacity`, the reduced-motion block disables smooth scroll and animation, page fade at most 120ms; the ui manifest and lockfile entries contain no WebGL, GSAP or three.js.
     - Commit: `feat(ui): add self-hosted fonts, OFL licenses and reduced-motion layer`
     - _Requirements: 2.9, 2.13, 4.1, 4.2, 4.3, 4.4, 4.5, 4.7_
-  - [ ] 4.3 Add the color lint scanner, its property test and the lint:colors script
+  - [x] 4.3 Add the color lint scanner, its property test and the lint:colors script
     - `src/lint/color-lint.ts`: pure `scanForDisallowedColors(filePath, text)` returning `{ file, line, value }` for hex, functional and named color literals, allowing only `var(--color-<token>)` for the seven tokens, and allowing the seven declarations inside `theme.css` only.
     - `scripts/lint-colors.ts` and ui script `lint:colors`: scans `.css`, `.ts`, `.tsx` under `core/packages/ui/src` and `core/packages/arena-web/src` (skipping a missing folder), prints `path:line: disallowed color "value"`, exits non-zero on findings.
     - Tests: example tests (each literal kind flagged with its line; a hex equal to a token written outside `theme.css` flagged; token variables pass); an integration test on a temp tree with a planted literal exits non-zero with the right output; `pnpm --filter @poppy/ui lint:colors` passes on the real tree.
@@ -80,7 +80,7 @@ Rules for every task:
     - **Validates: Requirements 2.10**
     - Commit: `feat(ui): add color lint scanner and lint-colors script`
     - _Requirements: 2.10, 8.6, 8.7_
-  - [ ] 4.4 Add contrast computation, the published pair list, check:contrast and useTextTokenPair
+  - [x] 4.4 Add contrast computation, the published pair list, check:contrast and useTextTokenPair
     - `src/contrast/contrast.ts` (WCAG relative luminance and ratio), `src/contrast/pairs.ts` (typed `TEXT_TOKEN_PAIRS`, ratios computed by a generation step and rounded to 2 decimals, `hairline` excluded by type, `(poppy, ink)` absent), `scripts/check-contrast.ts` (ui script `check:contrast`) failing on a ratio below 4.5, a published ratio that disagrees with the computed one, a missing pair, or `(poppy, ink)`, naming each.
     - `src/contrast/useTextTokenPair.ts`: looks the pair up in dev and test builds and throws naming the component and pair when absent or when it is `(poppy, ink)`; returns class names built from token utilities.
     - Tests: example tests (known ratios for ink/paper; the real list passes; a planted low pair, a missing pair and `(poppy, ink)` each fail naming the pair); jsdom render tests for a listed pair, an unlisted pair and the poppy-on-ink pair, each naming the component in the error.

@@ -466,6 +466,13 @@ a hex value that happens to equal one of the seven, written out instead of refer
 is reported with `{ file, line, value }`. `scripts/lint-colors.ts` exits non-zero and prints each
 finding as `path:line: disallowed color "value"` when the list is non-empty (Requirement 2.10).
 
+**Approved exception (tokens.ts).** `core/packages/ui/src/tokens.ts` is the typed mirror of the
+`@theme` block, so it must spell the seven token hex values. `scripts/lint-colors.ts` skips a
+finding only when the file is exactly `core/packages/ui/src/tokens.ts` and the line is one of the
+seven mirror entries with its exact token name and exact hex value. Any other literal in that
+file, including a mirror entry with a different value, is still reported. The exception is
+approved by the founder and covered by a test in `test/color-lint.test.ts`.
+
 ## The contrast test
 
 `core/packages/ui/src/contrast/contrast.ts` implements WCAG relative luminance and contrast ratio
@@ -497,15 +504,15 @@ export const TEXT_TOKEN_PAIRS: readonly TextTokenPair[] = [
 checked into the file by running the generator described next, not hand-typed.)
 
 Components that render text declare which pair they use through a shared helper,
-`useTextTokenPair(foreground, background)`, rather than applying raw Tailwind color classes
-directly. That helper looks the pair up in `TEXT_TOKEN_PAIRS` at call time (dev/test builds only;
+`textTokenPairClass(component, foreground, background)`, rather than applying raw Tailwind color classes
+directly. That helper is a plain function, not a React hook. It looks the pair up in `TEXT_TOKEN_PAIRS` at call time (dev/test builds only;
 stripped in production) — if the pair is absent, it throws, which is what makes "a component that
 uses an undeclared pair" surface immediately in tests rather than silently passing.
 `core/packages/ui/scripts/check-contrast.ts` is the CI-facing script: it computes
 `contrastRatio(foreground, background)` for every entry in `TEXT_TOKEN_PAIRS`, fails if any
 computed ratio disagrees with the published `ratio` field or is below `4.5`, and separately fails
 if `(poppy, ink)` is requested anywhere (the named ban), reporting the component name captured by
-`useTextTokenPair`'s call site (Requirement 3.2–3.6).
+`textTokenPairClass`'s call site (Requirement 3.2–3.6).
 
 ## Reduced motion
 
