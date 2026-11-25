@@ -96,6 +96,30 @@
         "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
         "timestamp": 1795567878286
       }
+    ],
+    "4.1 Create the ui package with the Tailwind theme and typed tokens": [
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567992196
+      },
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568125033
+      }
+    ],
+    "4.2 Add self-hosted fonts, OFL licenses and the reduced-motion layer": [
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568132119
+      },
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568249555
+      }
     ]
   }
 }

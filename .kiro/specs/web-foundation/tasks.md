@@ -60,13 +60,13 @@ Rules for every task:
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:versions`, `pnpm check:app-names`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 4. UI kit (core/packages/ui)
-  - [ ] 4.1 Create the ui package with the Tailwind theme and typed tokens
+  - [x] 4.1 Create the ui package with the Tailwind theme and typed tokens
     - `core/packages/ui` (`@poppy/ui`): `package.json` with exact pins (react and react-dom 19.3.1, tailwindcss 4.3.5, lucide-react 1.71.0; dev: `@testing-library/react` 16.3.3, jsdom 31.0.0, plus the repo's existing vitest, fast-check, eslint, typescript ranges), `tsconfig.json` extending the base with `jsx: react-jsx`, DOM lib and `erasableSyntaxOnly: true` stated explicitly, `eslint.config.js`, Vitest with jsdom, scripts `typecheck`, `lint`, `test`.
     - `src/theme.css` with the full `@theme` block from design.md (seven colors only, fonts, type scale, tracking, grid, radius, motion, 768px breakpoint, heading uppercase and label utilities) and `src/tokens.ts` mirroring the values.
     - Tests: `assertStrictErasable` on the package tsconfig; a unit test parses `theme.css` and asserts every literal value required by Requirements 2.1 to 2.7, exactly seven `--color-*` entries, and that each `tokens.ts` value string-matches its `@theme` declaration (2.8, exhaustive over the finite table); `pnpm check:versions` now covers this manifest and passes.
     - Commit: `feat(ui): add ui package with tailwind v4 theme and typed tokens`
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.10, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
-  - [ ] 4.2 Add self-hosted fonts, OFL licenses and the reduced-motion layer
+  - [x] 4.2 Add self-hosted fonts, OFL licenses and the reduced-motion layer
     - Add `@fontsource/schibsted-grotesk` 5.3.0 and `@fontsource/jetbrains-mono` 5.3.0. `src/fonts.css` imports the weights from design.md; `licenses/SIL-OFL-Schibsted-Grotesk.txt` and `licenses/SIL-OFL-JetBrains-Mono.txt` are copied from the installed packages.
     - `src/motion.css` per design.md: transform and opacity only, `.fade-transition` at 120ms under reduced motion, smooth scroll off under `prefers-reduced-motion: reduce`, one Still_Version per shipped animation.
     - Tests: the imports resolve to local files, no `http(s)://` font host appears in `fonts.css` or `theme.css`, `font-display: swap` is present in the imported face files, both license files exist and are non-empty, `--font-heading` and `--font-mono` end in generic sans-serif and monospace fallbacks; `motion.css` parses with every transition and keyframe property `transform` or `opacity`, the reduced-motion block disables smooth scroll and animation, page fade at most 120ms; the ui manifest and lockfile entries contain no WebGL, GSAP or three.js.
