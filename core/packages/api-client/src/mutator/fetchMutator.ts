@@ -1,5 +1,6 @@
 // Erasable syntax only: declared fields assigned in the constructor, no parameter properties.
 // No import from @poppy/contract.
+import { PROBLEM_SCHEMAS, type ParsedProblem } from './problemSchemas.ts';
 
 /** The base URL setting is missing, empty or not an absolute http(s) URL. Thrown before any fetch. */
 export class ApiConfigError extends Error {
@@ -13,8 +14,36 @@ export class ApiConfigError extends Error {
   }
 }
 
-/** What Orval's generated hooks surface on the rejection path. Widened in task 7.4. */
-export type ErrorType<_Body = unknown> = ApiConfigError;
+/** The server answered with a problem+json body that a generated problem schema accepts. */
+export class ApiProblemError extends Error {
+  readonly status: number;
+  readonly problem: ParsedProblem;
+  constructor(status: number, problem: ParsedProblem) {
+    super(`${problem.title}: ${problem.detail}`);
+    this.name = 'ApiProblemError';
+    this.status = status;
+    this.problem = problem;
+  }
+}
+
+/**
+ * The server answered with an error status and a body that is not a contract problem (an HTML 502
+ * from a gateway, empty text, JSON that fails the problem schemas). It carries the HTTP status and
+ * the content type header, and nothing else: no invented type, title, detail or requestId.
+ */
+export class ApiNonProblemError extends Error {
+  readonly status: number;
+  readonly contentType: string | null;
+  constructor(status: number, contentType: string | null) {
+    super(`HTTP ${status} with a body that is not a problem+json document`);
+    this.name = 'ApiNonProblemError';
+    this.status = status;
+    this.contentType = contentType;
+  }
+}
+
+/** What Orval's generated hooks surface on the rejection path. */
+export type ErrorType<_Body = unknown> = ApiProblemError | ApiNonProblemError | ApiConfigError;
 
 /**
  * Validates the base URL once. Accepts only an absolute http or https URL with no query, no
@@ -56,8 +85,22 @@ export function configureApiClient(raw: unknown): void {
   baseUrl = parseBaseUrl(raw);
 }
 
+async function readProblem(response: Response): Promise<ApiProblemError | ApiNonProblemError> {
+  const contentType = response.headers.get('content-type');
+  const nonProblem = new ApiNonProblemError(response.status, contentType);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(await response.text());
+  } catch {
+    return nonProblem;
+  }
+  const parsed = PROBLEM_SCHEMAS.map((schema) => schema.safeParse(raw)).find((r) => r.success);
+  return parsed?.success === true ? new ApiProblemError(response.status, parsed.data) : nonProblem;
+}
+
 export async function poppyFetch<T>(url: string, init?: RequestInit): Promise<T> {
   if (baseUrl === undefined) throw new ApiConfigError('baseUrl', 'missing');
   const response = await fetch(joinUrl(baseUrl, url), init);
+  if (!response.ok) throw await readProblem(response);
   return (await response.json()) as T;
 }
