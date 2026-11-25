@@ -84,6 +84,18 @@
         "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
         "timestamp": 1795567440198
       }
+    ],
+    "2.1 Edit tech.md for the no-mocks client decision": [
+      {
+        "executionId": "e2e4a814-e011-431b-9736-0f91ec7464c6",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567849238
+      },
+      {
+        "executionId": "e2e4a814-e011-431b-9736-0f91ec7464c6",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567878286
+      }
     ]
   }
 }

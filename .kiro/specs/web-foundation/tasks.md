@@ -49,8 +49,8 @@ Rules for every task:
     - Commit: `feat(checks): add app-name scanner and check script`
     - _Requirements: 1.8, 7.18, 8.6, 8.7_
 
-- [ ] 2. Steering update
-  - [ ] 2.1 Edit tech.md for the no-mocks client decision
+- [x] 2. Steering update
+  - [x] 2.1 Edit tech.md for the no-mocks client decision
     - In `.kiro/steering/tech.md`, change the line `- Clients are generated with Orval, with MSW mocks.` to say that clients are generated with Orval with no mocks, and that test fixtures parse with the contract's Zod schemas. Touch no other line and no other file in this commit.
     - Test: `git diff` shows exactly one changed line in one file; `pnpm check:app-names` still passes.
     - Commit: `docs(steering): clients generated with no mocks, fixtures parse with Zod`
