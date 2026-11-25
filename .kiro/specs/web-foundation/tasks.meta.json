@@ -148,6 +148,37 @@
         "chatSessionId": "sess_fcf68f3e-92f0-4915-b404-559d1ae509c8",
         "timestamp": 1795569038003
       }
+    ],
+    "4.5 Add the token-only shadcn Button and the ui public exports": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569385838
+      },
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569520981
+      }
+    ],
+    "4. UI kit (core/packages/ui)": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569520991
+      }
+    ],
+    "5.1 Create the arena-web package with ArenaConfig and its validator": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569521131
+      },
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569594878
+      }
     ]
   }
 }

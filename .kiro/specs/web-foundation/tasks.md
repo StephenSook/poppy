@@ -59,7 +59,7 @@ Rules for every task:
 - [ ] 3. Checkpoint - Ensure all tests pass
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:versions`, `pnpm check:app-names`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. UI kit (core/packages/ui)
+- [x] 4. UI kit (core/packages/ui)
   - [x] 4.1 Create the ui package with the Tailwind theme and typed tokens
     - `core/packages/ui` (`@poppy/ui`): `package.json` with exact pins (react and react-dom 19.3.1, tailwindcss 4.3.5, lucide-react 1.71.0; dev: `@testing-library/react` 16.3.3, jsdom 31.0.0, plus the repo's existing vitest, fast-check, eslint, typescript ranges), `tsconfig.json` extending the base with `jsx: react-jsx`, DOM lib and `erasableSyntaxOnly: true` stated explicitly, `eslint.config.js`, Vitest with jsdom, scripts `typecheck`, `lint`, `test`.
     - `src/theme.css` with the full `@theme` block from design.md (seven colors only, fonts, type scale, tracking, grid, radius, motion, 768px breakpoint, heading uppercase and label utilities) and `src/tokens.ts` mirroring the values.
@@ -88,7 +88,7 @@ Rules for every task:
     - **Validates: Requirements 3.1, 3.2, 3.3, 3.5, 3.6**
     - Commit: `feat(ui): add contrast checker, published text pairs and pair helper`
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.8, 8.6, 8.7_
-  - [ ] 4.5 Add the token-only shadcn Button and the ui public exports
+  - [x] 4.5 Add the token-only shadcn Button and the ui public exports
     - Add the four approved helper packages at their exact versions and update the pinned table in `@poppy/checks` in the same commit. `src/components/button.tsx` plus the `cn` helper, styled only through theme tokens (colors via token utilities, radius `control`, durations from motion tokens), lucide icons only. Only components the app shells need are added.
     - `src/index.ts` exporting tokens, pairs, helper and components; package `exports` for `./theme.css`, `./fonts.css`, `./motion.css`; `build` script running `tsc --noEmit -p tsconfig.json` (the package is consumed as source).
     - Tests: jsdom render test for the button variants; a unit test scans component source and asserts zero hard-coded color, font family, font size, px radius or ms duration literals and that `lint:colors` stays clean; every text pair used appears in `TEXT_TOKEN_PAIRS`; a test imports every public export; `pnpm --filter @poppy/ui build`, `pnpm build` and `pnpm check:versions` exit 0.
@@ -96,7 +96,7 @@ Rules for every task:
     - _Requirements: 1.2, 1.3, 1.5, 2.11, 2.12, 3.4, 3.8_
 
 - [ ] 5. arena-web: Arena_Config validator and Testid_Contract
-  - [ ] 5.1 Create the arena-web package with ArenaConfig and its validator
+  - [x] 5.1 Create the arena-web package with ArenaConfig and its validator
     - `core/packages/arena-web` (`@poppy/arena-web`): `package.json` with `exports` for `src/index.ts`, tsconfig extending the base with `erasableSyntaxOnly: true`, eslint, Vitest, scripts `typecheck`, `lint`, `test`, `build` (`tsc --noEmit`). No React dependency.
     - `src/arenaConfig.ts`: `ArenaConfig` interface, `ArenaConfigError` (declared fields, no parameter properties, field `heading` or `statusLine`) and `validateArenaConfig` (non-empty after trim, heading at most 80, status line at most 160). `src/index.ts` re-exports it.
     - Tests: `assertStrictErasable` on the package tsconfig; example tests (valid pair passes; missing, empty, whitespace, 81-char heading and 161-char status line fail naming the field).
