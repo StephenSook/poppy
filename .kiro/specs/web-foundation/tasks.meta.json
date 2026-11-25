@@ -237,6 +237,37 @@
         "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
         "timestamp": 1795572507389
       }
+    ],
+    "7.5 Add the drift check script and the planted-change test": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573016468
+      },
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573134985
+      }
+    ],
+    "7.6 Add the api-client dependency check and the no-mock scan": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573137369
+      },
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573470183
+      }
+    ],
+    "7. API client (core/packages/api-client)": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573470193
+      }
     ]
   }
 }

@@ -117,7 +117,7 @@ Rules for every task:
 - [ ] 6. Checkpoint - Ensure all tests pass
   - Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm check:versions`, `pnpm check:app-names`, `pnpm --filter @poppy/ui lint:colors`, `pnpm --filter @poppy/ui check:contrast`. Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. API client (core/packages/api-client)
+- [x] 7. API client (core/packages/api-client)
   - [x] 7.1 Create the api-client package with URL helpers, configuration and the fetch mutator success path
     - `core/packages/api-client` (`@poppy/api-client`): exact pins `@tanstack/react-query` 5.107.1, `orval` 8.47.0 (dev), `prettier` 3.9.10 (dev); `@poppy/contract` as a `workspace:*` entry under `devDependencies` only (fixtures); existing vitest, fast-check, eslint, typescript ranges. tsconfig extends the base with `erasableSyntaxOnly: true`. ESLint ignores `src/generated`. Scripts `typecheck`, `lint`, `test`, `build` (`tsc --noEmit`).
     - `src/mutator/fetchMutator.ts`: `ApiConfigError`, `parseBaseUrl`, `joinUrl`, `configureApiClient` (resets then validates, leaves the client unconfigured on failure) and `poppyFetch` (throws `ApiConfigError` before any `fetch` when unconfigured, joins the URL, returns parsed JSON on success), exactly as in design.md. It imports nothing from `@poppy/contract`. The package hard-codes no host. `ErrorType` is declared here as `ApiConfigError` for now and widened in 7.4. Add `src/index.ts`.
@@ -151,12 +151,12 @@ Rules for every task:
     - **Validates: Requirements 6.13, 6.16, 6.19, 6.21**
     - Commit: `feat(api-client): map error responses to typed errors`
     - _Requirements: 6.7, 6.13, 6.16, 6.19, 6.20, 6.21, 8.6, 8.7_
-  - [ ] 7.5 Add the drift check script and the planted-change test
+  - [x] 7.5 Add the drift check script and the planted-change test
     - `scripts/check-drift.ts` (script `check:drift`): runs the generator, then runs `git diff --exit-code` and `git status --porcelain` on `src/generated`, each as its own checked command with no pipe, non-zero on any added, modified or deleted file. Expose a pure `diffDirectories(a, b)` for tests.
     - Tests: `test/driftCheck.integration.test.ts` copies `core/packages/contract` and `core/packages/api-client` to a temp dir, plants a field in the temp `openapi.json`, regenerates there and asserts the diff against the original generated files is non-empty (never touches the real contract); a second case with no change gives an empty diff; `pnpm --filter @poppy/api-client check:drift` passes on the clean real tree.
     - Commit: `feat(api-client): add client drift check and planted-change test`
     - _Requirements: 6.9, 6.10, 8.5_
-  - [ ] 7.6 Add the api-client dependency check and the no-mock scan
+  - [x] 7.6 Add the api-client dependency check and the no-mock scan
     - In `@poppy/checks`: `src/apiClientDeps.ts` and `src/cli/check-api-client-deps.ts` (root script `check:api-client-deps`) fail with a non-zero exit when `core/packages/api-client/package.json` lists `@poppy/contract` in `dependencies`, `peerDependencies` or `optionalDependencies`, or when any file under `core/packages/api-client/src` imports `@poppy/contract`, naming the file or the manifest field. `src/noMock.ts` with a test that scans `core/packages/api-client`, `apps/*` and `core/packages/ui` manifests and sources for `msw`, `faker`, mock flags, mock environment settings and local-data response replacement paths.
     - Tests: temp-tree examples (contract under `dependencies` fails naming the field; an import in `src/` fails naming the file; contract under `devDependencies` with an import only in `test/` passes; a planted `msw` import fails the no-mock scan); `pnpm check:api-client-deps` and the no-mock scan pass on the real repo.
     - Commit: `feat(checks): add api-client dependency check and no-mock scan`
