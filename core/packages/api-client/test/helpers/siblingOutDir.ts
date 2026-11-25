@@ -14,6 +14,6 @@ export async function withSiblingOutDir<T>(use: (outDir: string) => Promise<T>):
   try {
     return await use(outDir);
   } finally {
-    await rm(outDir, { recursive: true, force: true });
+    await rm(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }

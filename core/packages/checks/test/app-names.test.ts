@@ -110,7 +110,7 @@ function runCli(root: string) {
 describe('check-no-app-names CLI', () => {
   const dirs: string[] = [];
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function tree(files: Record<string, string>, words: string[] = WORDS) {

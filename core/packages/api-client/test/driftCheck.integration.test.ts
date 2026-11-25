@@ -32,7 +32,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  if (temp !== '') await rm(temp, { recursive: true, force: true });
+  if (temp !== '') await rm(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe('diffDirectories', () => {
@@ -52,8 +52,8 @@ describe('diffDirectories', () => {
         deleted: ['gone.ts'],
       });
     } finally {
-      await rm(a, { recursive: true, force: true });
-      await rm(b, { recursive: true, force: true });
+      await rm(a, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(b, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

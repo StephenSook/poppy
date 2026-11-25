@@ -78,7 +78,7 @@ function runCli(root: string) {
 describe('check-pinned-versions CLI', () => {
   const dirs: string[] = [];
   afterEach(() => {
-    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function tree(declared: string, installed: string, extra?: { rel: string; deps: object }) {

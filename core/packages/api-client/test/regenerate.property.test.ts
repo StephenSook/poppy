@@ -111,7 +111,7 @@ describe('regenerate failure safety', () => {
           if (mode.kind === 'generator-throws') expect(projectsRun).toBeGreaterThan(0);
           expect(await snapshotTree(root)).toEqual(before);
         } finally {
-          await rm(root, { recursive: true, force: true });
+          await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
         }
       }),
       { numRuns: 100 },
