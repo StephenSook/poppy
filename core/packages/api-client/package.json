@@ -13,6 +13,7 @@
     "build": "tsc --noEmit -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "generate:client": "node --experimental-strip-types scripts/regenerate.ts",
+    "check:drift": "node --experimental-strip-types scripts/check-drift.ts",
     "lint": "eslint src test scripts orval.config.ts",
     "test": "vitest run"
   },
