@@ -578,6 +578,27 @@ after `vite build`):
 
 - `check-no-localhost.ts` — scans every emitted file for the literal substrings `localhost` and
   `127.0.0.1`; fails non-zero and lists offending files (Requirement 5.7).
+  - **Allowlist (approved by the founder on 2026-11-24).** The rule exists to stop our own code or
+    configuration from pointing at a development host. A library's built-in fallback origin is not
+    that. `core/packages/checks/src/localhostAllowlist.ts` holds `LOCALHOST_ALLOWLIST`, and it has
+    one entry. TanStack Router sets `router.origin` to `window.origin` in a browser and falls back
+    to `http://localhost` only when `window.origin` is missing or `"null"`. The code is in
+    `@tanstack/router-core` 1.171.39 (`dist/esm/router.js`), reached through
+    `@tanstack/react-router` 1.170.46. Vite 8 emits it as
+    ``window.origin!==`null`?window.origin:`http://localhost` ``.
+  - An entry matches only that exact snippet. The scanner skips a lower-case `localhost` only when
+    it is the one inside a full copy of the snippet. The bare word, any other casing, `127.0.0.1`
+    and the same text with a changed surrounding (for example `http://localhost:8080`) are always
+    reported.
+  - Each entry carries its package, version, source package and source version. The CLI checks
+    them against the packages installed for each app (`apps/<app>/node_modules`, then the source
+    package next to the direct package's real path). An entry whose versions don't match is
+    inactive, so a router upgrade makes the check fail and names the inactive entry until someone
+    reads the new code and updates the entry.
+  - Only the minified form is listed. The dev server writes nothing to `dist`, so the unminified
+    form is never scanned.
+  - `scanForLocalhost(path, text, allowedSnippets = [])` stays pure. With no snippets it reports
+    every occurrence, which is what Property 6 checks.
 - `check-no-app-names.ts` — scans every file under `core/` for the words `design-arena` and
   `writing-arena` (Assumption A6, DECIDED); shared scanning function also covers Requirement 1.8 and 7.18.
 - No analytics script is added to either app's `index.html`/`main.tsx`; there is no analytics
@@ -999,7 +1020,8 @@ over-length field.
 For all arbitrary file contents containing zero or more occurrences of the literal substrings
 `localhost` or `127.0.0.1` at arbitrary positions and casings for `localhost`, the scanner reports
 every file that contains at least one occurrence, and reports no file that contains neither
-substring.
+substring. The property runs the scanner with an empty allowlist. The approved allowlist (see
+"Build-time scans") is covered by example tests.
 
 **Validates: Requirements 5.7**
 
@@ -1149,7 +1171,7 @@ accept/reject decision are the same function.
 | Text_Token_Pair below 4.5:1, missing from list, or `(poppy, ink)` | `scripts/check-contrast.ts` | Exit non-zero, name pair/component |
 | Font file fails to load | Browser, via `@fontsource` fallback stack | Generic sans-serif/monospace fallback renders, layout unaffected |
 | Missing/empty `Arena_Config` field | Vite build plugin via `validateArenaConfig` | Build fails non-zero, `ArenaConfigError` names the field |
-| `localhost`/`127.0.0.1` in a production build | `check-no-localhost.ts` | Exit non-zero, list offending files |
+| `localhost`/`127.0.0.1` in a production build | `check-no-localhost.ts` | Exit non-zero, list offending files; an allowlisted snippet whose package versions no longer match is reported as an inactive entry |
 | Missing, empty or invalid (relative, non-http(s), query/fragment/credentials) API base URL | `configureApiClient` / `poppyFetch` mutator | Throws `ApiConfigError` naming `baseUrl` before any `fetch` call |
 | Error response with a body that passes a generated problem schema | `readProblem` in the mutator | Throws `ApiProblemError` with `status` and the parsed `problem` |
 | Error response that is not a known problem (HTML 502, empty or non-JSON text, wrong shape, unknown type) | `readProblem` in the mutator | Throws `ApiNonProblemError` with `status` and `contentType` only |
