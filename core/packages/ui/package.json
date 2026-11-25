@@ -8,7 +8,10 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint src test",
+    "lint": "eslint src test scripts",
+    "lint:colors": "node scripts/lint-colors.ts",
+    "check:contrast": "node scripts/check-contrast.ts",
+    "generate:pairs": "node scripts/generate-pairs.ts",
     "test": "vitest run"
   },
   "dependencies": {
@@ -22,6 +25,8 @@
   "devDependencies": {
     "@testing-library/react": "16.3.3",
     "@types/node": "^24.0.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "@typescript-eslint/parser": "^8.0.0",
     "eslint": "^9.0.0",
     "fast-check": "^4.0.0",
