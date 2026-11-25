@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "1.3 Add the pinned-version validator, its property test and the check:versions script": {
+      "status": "passed",
+      "lastRunTimestamp": 1795567280089
+    },
+    "1.4 Add the app-name scanner, its property test and the check:app-names script": {
+      "status": "passed",
+      "lastRunTimestamp": 1795567428019
+    }
+  },
   "executionHistory": {
     "1.1 Add the Turborepo build task, a root build script and the shared tsconfig base": [
       {
@@ -23,6 +32,57 @@
         "executionId": "8ce0bda1-6f71-49eb-8f57-59c7434c20a7",
         "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
         "timestamp": 1795567014655
+      }
+    ],
+    "1.3 Add the pinned-version validator, its property test and the check:versions script": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567175511
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567289752
+      }
+    ],
+    "1.4 Add the app-name scanner, its property test and the check:app-names script": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567292594
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567349199
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567356075
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567440188
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567466304
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567554108
+      }
+    ],
+    "1. Workspace and checks package": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567440198
       }
     ]
   }

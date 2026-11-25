@@ -19,7 +19,7 @@ Rules for every task:
 
 ## Tasks
 
-- [ ] 1. Workspace and checks package
+- [x] 1. Workspace and checks package
   - [x] 1.1 Add the Turborepo build task, a root build script and the shared tsconfig base
     - Add `"build": { "dependsOn": ["^build"], "outputs": ["dist/**"] }` to `turbo.json` and `"build": "turbo run build"` to the root `package.json`.
     - Create `core/tsconfig.base.json` with the exact compiler options in design.md. Existing packages are not changed.
@@ -32,7 +32,7 @@ Rules for every task:
     - Tests: `test/tsconfig-flags.test.ts` runs `assertStrictErasable` on `core/tsconfig.base.json` and on this package; `test/env-example.test.ts` accepts the real `.env.example` (read from the repo root) and rejects a planted `KEY=value` line with its line number.
     - Commit: `feat(checks): add checks package with tsconfig flag and env example tests`
     - _Requirements: 1.1, 1.3, 1.4, 1.10, 1.11, 9.5_
-  - [ ] 1.3 Add the pinned-version validator, its property test and the check:versions script
+  - [x] 1.3 Add the pinned-version validator, its property test and the check:versions script
     - `src/pinnedVersions.ts`: the table from design.md as a typed literal (package, version, owning manifests) and pure `validatePinnedVersion(packageName, declared)` that rejects any range operator (`^ ~ > < *`, `x` case-insensitive) and any non-exact version and names the package, plus `comparePinnedVersions` returning a failure that names package, declared version and installed version.
     - `src/cli/check-pinned-versions.ts` and root script `check:versions`: for each table row whose owning manifest exists, check the declared string, then read `node_modules/<pkg>/package.json` for the installed version, print failures and exit non-zero. Manifests that do not exist yet are skipped (later tasks add them and are covered from then on). jsdom and `@testing-library/react` are only allowed in the packages the table names.
     - Tests: example tests (exact versions accepted; `^1.0.0`, `~1`, `>=1`, `1.x`, `*`, empty rejected; mismatch message names package, declared and installed); an integration test on a temp tree (good manifest exits 0, `^` exits non-zero naming the package, installed-version mismatch exits non-zero naming all three); `pnpm check:versions` passes on the real repo.
@@ -40,7 +40,7 @@ Rules for every task:
     - **Validates: Requirements 1.2, 1.7**
     - Commit: `feat(checks): add pinned-version validator and check script`
     - _Requirements: 1.2, 1.7, 8.6, 8.7_
-  - [ ] 1.4 Add the app-name scanner, its property test and the check:app-names script
+  - [x] 1.4 Add the app-name scanner, its property test and the check:app-names script
     - `src/scanBannedWords.ts`: pure `scanBannedWords(path, text, words)` returning `{ file, line, word }` for each whole-word occurrence of `design-arena` and `writing-arena`. Before writing it, read `docs/text-scan/app-words.json` and any existing scan script. If an existing scan already covers the two words, reuse its word list and record in the commit body how this scanner relates to it; do not keep two diverging lists.
     - `src/cli/check-no-app-names.ts` and root script `check:app-names`: walks tracked files under `core/` (excluding `node_modules`), exits non-zero and lists file and line.
     - Tests: example tests (both words found with line numbers, words broken by a word boundary ignored); an integration test on a temp tree with a planted word fails; `pnpm check:app-names` passes on the real `core/`. If the real `core/` already contains either word, stop and ask rather than editing unrelated files.
