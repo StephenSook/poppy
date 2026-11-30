@@ -82,6 +82,12 @@ has run, no role or grant has been created, and no property test has executed, p
 - **Model_Budget_Adjustments**: the append-only `model_budget_adjustments` table whose rows are
   signed, nonzero corrections to a `Model_Budget_Ledger` row; lifetime spend is the sum of both
   tables, computed at read time.
+- **Model_Budget_Cap**: the single row in `model_budget_cap` that serializes every reservation
+  transaction; it is read with `SELECT ... FOR UPDATE` before any model call so that two callers
+  cannot both pass the cap check and both commit.
+- **Model_Budget_Reservations**: the append-only `model_budget_reservations` table whose rows
+  each hold one open or settled reservation, keyed by the unique request or batch id that
+  caused the model call. Amounts are stored as micro-USD bigint, rounded up.
 - **Export_Release**: one published, immutable bundle of export files (`export_releases` plus
   its `export_files` rows).
 - **Export_Id**: the random `uuid` on a `ballots` row (`ballots.export_id`), distinct from
@@ -420,35 +426,43 @@ never read my response.
    THEN THE System SHALL treat it as a distinct key scope, SHALL run the handler's side effects,
    and SHALL store a separate row keyed by that principal.
 
-### Requirement 11: Model budget ledger and adjustments
+### Requirement 11: Model budget ledger, adjustments, and reservations
 
 **User Story:** As an operator, I want every model run's cost recorded as an append-only ledger
-entry, with corrections recorded as separate append-only adjustment rows, so that the lifetime
-fifty-dollar spend cap can always be verified by summing real rows, never by trusting a cached
-total.
+entry, with corrections recorded as separate append-only adjustment rows, and with every
+pre-call reservation serialized through a single cap row so that two concurrent callers can
+never both pass the fifty-dollar cap check and both commit.
 
 #### Acceptance Criteria
 
 1. THE System SHALL store each model run's cost as one `model_budget_ledger` row referencing
-   `run_id`, with `amount_usd_cents` as a positive integer (check `> 0`) and an `environment`
+   `run_id`, with `amount_micro_usd` as a positive bigint (check `> 0`) and an `environment`
    column.
 2. THE System SHALL enforce a unique constraint on `model_budget_ledger.run_id`, so that exactly
    one ledger row exists per run; WHEN a second insert targets a `run_id` already present, THE
    System SHALL refuse the insert and SHALL leave the existing row unchanged.
 3. THE System SHALL store each correction to a ledger row as a `model_budget_adjustments` row
-   referencing `ledger_id`, with a signed, nonzero `amount_usd_cents` (check `<> 0`) and a
-   `reason_code`.
+   referencing `ledger_id`, with a signed, nonzero `amount_micro_usd` bigint (check `<> 0`) and
+   a `reason_code`.
 4. THE System SHALL compute the running lifetime spend total at read time as
-   `SUM(model_budget_ledger.amount_usd_cents) + SUM(model_budget_adjustments.amount_usd_cents)`
+   `SUM(model_budget_ledger.amount_micro_usd) + SUM(model_budget_adjustments.amount_micro_usd)`
    spanning all environments, and SHALL NOT store or increment a separate running-total column
    anywhere.
 5. THE System SHALL NOT permit any column of an existing `model_budget_ledger` or
    `model_budget_adjustments` row to be updated or deleted by application code.
-6. IF a write to `model_budget_ledger` or `model_budget_adjustments` would bring the computed
-   lifetime spend total above the fifty-US-dollar cap defined in `evidence.md`, THEN THE System
-   SHALL expose the pre-write computed total to the caller so the caller can refuse the write
-   before it commits; THE System itself SHALL NOT silently cap or truncate a stored
-   `amount_usd_cents` value.
+6. THE System SHALL define a single `model_budget_cap` row in the budget-ledger cluster that
+   every reservation transaction reads with `SELECT ... FOR UPDATE` before any model call,
+   serializing concurrent callers so that at most one transaction at a time can check and claim
+   headroom against the cap.
+7. THE System SHALL store each pre-call reservation as an `model_budget_reservations` row keyed
+   by a unique request or batch id, with `amount_micro_usd` as a positive bigint rounded up,
+   `state` of `'open'` or `'settled'`, and a reference to the `model_budget_cap` row it was
+   reserved against; the reservation transaction SHALL check that open reservations plus settled
+   spend does not exceed the fifty-US-dollar cap before inserting.
+8. IF a write to `model_budget_ledger` or `model_budget_adjustments` would bring the computed
+   lifetime spend total above the fifty-US-dollar cap, THEN THE System SHALL expose the
+   pre-write computed total to the caller so the caller can refuse the write before it commits;
+   THE System itself SHALL NOT silently cap or truncate a stored `amount_micro_usd` value.
 
 ### Requirement 12: Evaluations and verdicts
 

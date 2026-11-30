@@ -80,7 +80,7 @@ core/packages/db/
       ballots.ts              ballots, ballot_reveals
       sessions.ts             guest_sessions, judge_sessions
       idempotency.ts          idempotency_keys
-      budget.ts               model_budget_ledger, model_budget_adjustments
+      budget.ts               model_budget_cap, model_budget_reservations, model_budget_ledger, model_budget_adjustments
       verdicts.ts             evaluations, verdicts
       exports.ts              export_releases, export_files
       sealed/
@@ -717,15 +717,50 @@ as JSON escapes them. V2's body schema is the strict empty object, so an absent 
 produce the same hash. A reused `(principal, key, route, round_id)` with a different hash is
 refused as `idempotency-key-reused` with `reason: 'different-body'`.
 
+### model_budget_cap
+
+One row per cluster (the same row in every environment). Every reservation transaction reads this
+row with `SELECT ... FOR UPDATE`, so concurrent callers serialize at this point and cannot both
+pass the cap check.
+
+| column | type | null | notes |
+|---|---|---|---|
+| `id` | `uuid` | not null, **PK** | a fixed application-generated uuid, the same value in every environment. There is exactly one row |
+| `cap_micro_usd` | `bigint` | not null | the fifty-US-dollar lifetime cap in micro-USD (50,000,000) |
+| `created_at` | `timestamptz` | not null | |
+
+No row in this table is ever inserted or deleted by application code after seeding. The value of
+`cap_micro_usd` is set once and treated as immutable.
+
+### model_budget_reservations
+
+Append-only. One row per pre-call reservation, keyed by the unique request or batch id.
+
+| column | type | null | notes |
+|---|---|---|---|
+| `id` | `uuid` | not null, **PK** | the unique request or batch id that caused the model call |
+| `cap_id` | `uuid` | not null | FK -> `model_budget_cap.id`. The cap row this reservation was checked against |
+| `amount_micro_usd` | `bigint` | not null | positive micro-USD rounded up, check `> 0` |
+| `state` | `text` | not null | `'open'` or `'settled'`, check constraint |
+| `created_at` | `timestamptz` | not null | |
+
+The reservation transaction reads `model_budget_cap` with `SELECT ... FOR UPDATE`, sums open
+reservations plus settled spend, checks the total against `cap_micro_usd`, then inserts this row
+in the same transaction. Settling a reservation updates `state` to `'settled'` in a later
+transaction once the ledger row commits.
+
+Indexes: `CREATE INDEX ASYNC model_budget_reservations_state_idx ON model_budget_reservations (state)`.
+
 ### model_budget_ledger
 
-Append-only spend rows against the 50 US dollar lifetime cap (`evidence.md`).
+Append-only spend rows against the fifty US dollar lifetime cap (`evidence.md`).
 
 | column | type | null | notes |
 |---|---|---|---|
 | `id` | `uuid` | not null, **PK** | |
-| `run_id` | `uuid` | not null | FK → `runs.id` |
-| `amount_usd_cents` | `integer` | not null | positive cents spent by this run, check `> 0` |
+| `run_id` | `uuid` | not null | FK -> `runs.id` |
+| `reservation_id` | `uuid` | not null | FK -> `model_budget_reservations.id`. The reservation this ledger row settles |
+| `amount_micro_usd` | `bigint` | not null | positive micro-USD rounded up, check `> 0` |
 | `environment` | `text` | not null | the cap spans all environments, so one `SUM` covers them |
 | `created_at` | `timestamptz` | not null | |
 
@@ -739,16 +774,16 @@ is a row here.
 | column | type | null | notes |
 |---|---|---|---|
 | `id` | `uuid` | not null, **PK** | |
-| `ledger_id` | `uuid` | not null | FK → `model_budget_ledger.id`, the row this corrects |
-| `amount_usd_cents` | `integer` | not null | signed, check `<> 0` |
+| `ledger_id` | `uuid` | not null | FK -> `model_budget_ledger.id`, the row this corrects |
+| `amount_micro_usd` | `bigint` | not null | signed, check `<> 0` |
 | `reason_code` | `text` | not null | a short code, e.g. `'provider-credit'` or `'miscounted-tokens'` |
 | `created_at` | `timestamptz` | not null | |
 
 Indexes: `CREATE INDEX ASYNC model_budget_adjustments_ledger_idx ON model_budget_adjustments (ledger_id)`.
 
-Spend is `SUM(model_budget_ledger.amount_usd_cents) + SUM(model_budget_adjustments.amount_usd_cents)`,
+Spend is `SUM(model_budget_ledger.amount_micro_usd) + SUM(model_budget_adjustments.amount_micro_usd)`,
 recomputed on every read, never held as a counter. `StatusResponse.modelBudget.usedUsd` is that
-sum divided by 100. This closes the earlier open question about billing corrections.
+sum divided by 1,000,000. This closes the earlier open question about billing corrections.
 
 ### evaluations
 
@@ -827,6 +862,8 @@ Grants, one `GRANT` per migration. Anything not listed is not granted.
 | `tasks` | SELECT | SELECT, INSERT | | SELECT |
 | `rounds` | SELECT | SELECT, INSERT, UPDATE (`closed`, `ready_at`) | SELECT | SELECT |
 | `runs` | SELECT | SELECT, INSERT | | |
+| `model_budget_cap` | SELECT | SELECT | | |
+| `model_budget_reservations` | | SELECT, INSERT, UPDATE (`state`) | | |
 | `model_budget_ledger`, `model_budget_adjustments` | SELECT | SELECT, INSERT | | |
 | `participants`, `invitations`, `voter_sessions` | | SELECT, INSERT, UPDATE (`invitations.redeemed_at`) | | |
 | `account_links`, `guest_sessions`, `judge_sessions` | | SELECT, INSERT | | |
@@ -943,6 +980,7 @@ Unique indexes are marked.
 | `guest_sessions_round_idx` | `guest_sessions (round_id)` |
 | `judge_sessions_round_idx` | `judge_sessions (round_id)` |
 | `idempotency_keys_scope_uidx` (unique) | `idempotency_keys (principal, key, route, round_id)` |
+| `model_budget_reservations_state_idx` | `model_budget_reservations (state)` |
 | `model_budget_ledger_run_uidx` (unique) | `model_budget_ledger (run_id)` |
 | `model_budget_adjustments_ledger_idx` | `model_budget_adjustments (ledger_id)` |
 | `evaluations_round_workflow_uidx` (unique) | `evaluations (round_id, workflow_version_id)` |
@@ -997,7 +1035,7 @@ All public routes read as `poppy_public_read`, except P9.
 |---|---|---|---|
 | `GET /v1/health` (P1) | none | none | no |
 | `GET /v1/health/db` (P2) | `SELECT 1` | none | no |
-| `GET /v1/status` (P3) | `model_budget_ledger` and `model_budget_adjustments` (two `SUM`s added together), `runs` (`COUNT`, `MAX(created_at)`) | PK scans | one read-only transaction |
+| `GET /v1/status` (P3) | `model_budget_ledger` and `model_budget_adjustments` (two `SUM`s added together), `runs` (`COUNT`, `MAX(created_at)`). Both sums are over `amount_micro_usd` | PK scans | one read-only transaction |
 | `GET /v1/openapi.json` (P4) | none | none | no |
 | `GET /v1/arenas` (P6) | `arenas` (`name`, `summary`, `seeded`), `rounds` where `ready_at IS NOT NULL` for `currentRoundId`: the application picks the latest `created_at` per arena, ties broken by `id` | `rounds_arena_idx` | read-only |
 | `GET /v1/rounds/{roundId}` (P7) | `rounds` where `ready_at IS NOT NULL` (never the seed, which is not on this table), `verdicts` (existence), and the state below | `rounds` PK, `verdicts_round_uidx` | read-only |
@@ -1270,6 +1308,7 @@ row exists.
 | `ballots` | yes | never corrected. The engine has no undo for a ballot |
 | `exclusions` | yes | a mistaken exclusion is not reversible at the row level. A new round or a documented manual process is needed, PLANNED and outside this spec |
 | `model_budget_ledger` | yes | a correction is a new row in `model_budget_adjustments` that names the ledger row |
+| `model_budget_reservations` | `state` is updated from `'open'` to `'settled'` once | write-once-then-one-mutation |
 | `model_budget_adjustments` | yes | a correction of an adjustment is another adjustment |
 | `runs` | yes | a bad run is never edited. A new run is attempted |
 | `workflow_versions` | yes | a new version is a new row |
