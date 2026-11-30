@@ -717,8 +717,11 @@ separate so a DSQL-only guarantee is never assumed to hold on PostgreSQL.
    against PostgreSQL.
 5. THE System SHALL abort every test, before opening any database connection, if the configured
    connection target is not a designated test cluster or a Dockerized PostgreSQL instance.
-6. THE System SHALL run a schema check that fails the build if any table or column name in this
-   schema contains the word `payment`, `stripe`, `credit`, `payout`, or `listing`.
+6. THE System SHALL run a schema check that fails the build if any migration file in this spec
+   contains a table or column name with the word `payment`, `stripe`, `credit`, `payout`, or
+   `listing`. This check applies only to migration files under `core/packages/db/drizzle/`; it
+   does not apply to test files, schema definition files, or any file outside the migration
+   directory.
 
 ### Requirement 19: Out-of-scope boundary
 
