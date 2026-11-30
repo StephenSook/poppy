@@ -63,7 +63,8 @@ Source: docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql
 - A test never connects to a production cluster.
 
 ## Privacy at rest
-- Study identities, invitation codes, account links and consent records each live in their own tables.
+- Study identities, invitation codes, and account links each live in their own tables.
+- Consent is recorded as `participants.consent_recorded_at`, a nullable timestamp on the `participants` row; it is not a separate table.
 - Invitation codes are stored only as hashes.
 - These tables are never joined into a public export query.
 - The public export is built from named, allowlisted columns. Never use SELECT * or a table dump.

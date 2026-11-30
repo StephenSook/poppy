@@ -55,9 +55,11 @@ has run, no role or grant has been created, and no property test has executed, p
   exported case-and-whitespace-folding function (`core/packages/engine/src/index.ts`), the same
   function `redactForCreator` uses.
 - **Sealed_Schema**: the `sealed` PostgreSQL schema holding `sealed.task_bodies`,
-  `sealed.round_seeds`, and `sealed.pairs`. The database itself refuses a read of this schema to
-  any role without `USAGE` granted on it; this is a database-level grant, not an application
-  filter such as a `closed` check.
+  `sealed.side_seeds`, `sealed.verdict_seeds`, and `sealed.pairs`. The database itself
+  refuses a read of this schema to any role without `USAGE` granted on it; this is a
+  database-level grant, not an application filter such as a `closed` check.
+  `poppy_round_operation` and `poppy_verdict` both have `USAGE` on this schema; Req 4.4
+  specifies which tables each role may read.
 - **Counted_Round_Seed**: the engine's `CountedRoundSeed` from
   `core/packages/engine/src/seeds.ts`, stored in `sealed.side_seeds.seed` per round. It is
   used only by `poppy_round_operation` to build the side-assignment generator in V3 and is
@@ -162,10 +164,11 @@ pre-registration is not undermined and tasks are not silently reused across sets
    `commitment`) and each task's body as a separate `sealed.task_bodies` row (`task_id`, `body`,
    `commitment_salt`, `fold_hash`), with `commitment` equal to a 64-character lowercase
    hexadecimal SHA-256 digest.
-2. THE System SHALL grant no role other than `poppy_round_operation` `USAGE` on the
-   `Sealed_Schema`, so that a query issued by `poppy_public_read` or `poppy_export` against
-   `sealed.task_bodies` is refused by the database itself, independent of any `retired_at`
-   value or application-level check.
+2. THE System SHALL grant no role other than `poppy_round_operation` and `poppy_verdict` `USAGE`
+   on the `Sealed_Schema`, so that a query issued by `poppy_public_read` or `poppy_export`
+   against `sealed.task_bodies` is refused by the database itself, independent of any `retired_at`
+   value or application-level check. Within the `sealed` schema, table-level SELECT grants further
+   restrict which of those two roles may read each table (see Req 4.4).
 3. THE System SHALL expose retired task bodies through a `SECURITY DEFINER` function named
    `get_retired_task_body(task_id uuid)` that returns `body` only when the owning
    `task_sets.retired_at IS NOT NULL`, owned by the migration owner role and granted EXECUTE to
@@ -310,9 +313,10 @@ never accidentally join personal data into a release.
 7. THE System SHALL NOT permit any column of an existing `voter_sessions` row to be updated;
    authentication of an expired row SHALL be refused by the service layer reading
    `expires_at`, never by mutating the row.
-8. THE System SHALL store any personally identifying data (name, email) only in
-   `account_links`, linking a Cognito subject to the application's own identifier space, and
-   SHALL enforce a unique constraint on `account_links.cognito_sub`.
+8. THE System SHALL store in `account_links` only the Cognito subject (`cognito_sub`) and the
+   link to the application's own identifier space, with a unique constraint on
+   `account_links.cognito_sub`, and SHALL NOT store a name, email, or any other personally
+   identifying column in `account_links`.
 
 ### Requirement 8: Seats, exclusions, and the RoundState rebuild
 
@@ -656,10 +660,14 @@ guessing.
 
 1. WHEN an engine transition rejects an operation, THE System SHALL return the engine's own
    error value unchanged, and SHALL NOT translate it into an HTTP problem itself.
-2. IF a unique-constraint violation occurs on a natural idempotency key (`ballots.ballot_token`,
-   `idempotency_keys` on `(actor_id, key)`, `invitations.code_hash`, or any unique constraint on
-   `sealed.pairs`), THEN THE System SHALL resolve it by reading the conflicting row within the
-   same transaction, and SHALL NOT surface a raw constraint error to the caller.
+2. WHEN recording a ballot or processing an idempotency key, THE System SHALL resolve a
+   potential unique-constraint conflict by reading the existing row before attempting the insert
+   (`SELECT` first, then `INSERT ... ON CONFLICT DO NOTHING`), so that on a 40001 the retry's
+   pre-read returns the winning row without attempting a second insert; THE System SHALL NOT
+   read the conflicting row inside the same transaction that received the conflict error, and
+   SHALL NOT surface a raw constraint error to the caller. Natural idempotency keys covered by
+   this rule: `ballots.ballot_token`, `idempotency_keys (actor_id, key)`,
+   `invitations.code_hash`, and all unique constraints on `sealed.pairs`.
 3. IF a task body collision across task sets occurs, THEN THE System SHALL return the explicit
    conflict result defined in Requirement 3, and SHALL NOT surface a raw constraint error.
 4. WHEN a round whose `ready_at` column is null is requested by any read path, THE System SHALL

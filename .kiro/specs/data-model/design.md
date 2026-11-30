@@ -1567,6 +1567,3 @@ property test in this list has executed.
   design only stores `evaluations.attempt_number`.
 - The side-assignment generator that V3 builds from the round seed is owned by the API spec.
 - A job that fills replacement seats ahead of a voter's V2 call is PLANNED, not required here.
-- Requirements will be aligned afterward to: the seed gate being a `verdicts` row, the `sealed`
-  schema and roles, `seats.id` as a uuid, `seq`, `ready_at`, `voter_sessions`, `arenas`,
-  `model_budget_adjustments`, and the Retry policy.
