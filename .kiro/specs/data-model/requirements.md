@@ -58,10 +58,14 @@ has run, no role or grant has been created, and no property test has executed, p
   `sealed.round_seeds`, and `sealed.pairs`. The database itself refuses a read of this schema to
   any role without `USAGE` granted on it; this is a database-level grant, not an application
   filter such as a `closed` check.
-- **Verdict_Seed**: the engine's `CountedRoundSeed`, stored in `sealed.round_seeds.seed` per
-  round. It is readable only by the `poppy_round_operation` and `poppy_verdict` roles, and
-  reaches any public-facing output solely as `verdicts.revealed_seed`, written in the same
-  transaction that inserts the round's `verdicts` row.
+- **Counted_Round_Seed**: the engine's `CountedRoundSeed` from
+  `core/packages/engine/src/seeds.ts`, stored in `sealed.side_seeds.seed` per round. It is
+  used only by `poppy_round_operation` to build the side-assignment generator in V3 and is
+  never revealed to any public output.
+- **Verdict_Seed**: the seed bound by `rounds.seed_commitment`, stored in
+  `sealed.verdict_seeds.seed` per round. It is readable only by `poppy_verdict`, and reaches
+  any public-facing output solely as `verdicts.revealed_seed`, written in the same transaction
+  that inserts the round's `verdicts` row.
 - **Private_Mapping**: the `sealed.pairs` row linking a pair id to its left/right arm, workflow,
   task, and the two run ids whose outputs were shown.
 - **Idempotency_Key**: a stored `idempotency_keys` row, scoped to `(principal, key, route,
@@ -195,8 +199,8 @@ body.
 #### Acceptance Criteria
 
 1. THE System SHALL define a `sealed` PostgreSQL schema holding `sealed.task_bodies`,
-   `sealed.round_seeds`, and `sealed.pairs`, created by its own migration step before any table
-   in that schema is created.
+   `sealed.side_seeds`, `sealed.verdict_seeds`, and `sealed.pairs`, created by its own migration
+   step before any table in that schema is created.
 2. THE System SHALL define exactly four database roles: `poppy_public_read`,
    `poppy_round_operation`, `poppy_verdict`, and `poppy_export`, each created by its own
    migration step.
@@ -204,7 +208,9 @@ body.
    step combining a `GRANT` with any DDL that creates or alters a table.
 4. THE System SHALL grant `USAGE` on the `sealed` schema only to `poppy_round_operation` and
    `poppy_verdict`, and SHALL NOT grant `USAGE` on the `sealed` schema to `poppy_public_read` or
-   `poppy_export`.
+   `poppy_export`. The `poppy_round_operation` role reads `sealed.side_seeds` to build the
+   side-assignment generator; the `poppy_verdict` role reads `sealed.verdict_seeds` to compute
+   the verdict. Neither table is accessible to the other role.
 5. THE System SHALL grant each role only the table-level privileges listed in the design's
    grants table, and SHALL NOT grant any privilege on any table a role's grants row omits.
 6. THE System SHALL NOT grant superuser or role-creation privileges to any of the four roles.
@@ -222,12 +228,13 @@ learn the seed early.
    `task_set_hash`, `envelope_id`, `envelope_hash`, `baseline_version_id`,
    `workflow_version_ids`, `task_ids`, `plan`, `exclusion_rules`, `round_deadline`, and a
    `seed_commitment` column equal to a 64-character lowercase hexadecimal SHA-256 digest.
-2. THE System SHALL store the Verdict_Seed in a separate `sealed.round_seeds` row, keyed by
-   `round_id`, and SHALL NOT store the Verdict_Seed on the `rounds` row itself.
+2. THE System SHALL store the Counted_Round_Seed in `sealed.side_seeds` (keyed by `round_id`,
+   readable only by `poppy_round_operation`) and the Verdict_Seed in `sealed.verdict_seeds`
+   (keyed by `round_id`, readable only by `poppy_verdict`), and SHALL NOT store either seed on
+   the `rounds` row itself.
 3. THE System SHALL hide the Verdict_Seed from every read path via the Sealed_Schema's grants:
-   only `poppy_round_operation` and `poppy_verdict` have `USAGE` on the schema holding
-   `sealed.round_seeds`, so `poppy_public_read` and `poppy_export` cannot read the seed under any
-   round state.
+   only `poppy_verdict` has SELECT on `sealed.verdict_seeds`, so `poppy_public_read`,
+   `poppy_export`, and `poppy_round_operation` cannot read it under any round state.
 4. THE System SHALL reveal the Verdict_Seed to a public-facing output only as
    `verdicts.revealed_seed`, written in the same transaction that inserts the round's `verdicts`
    row, and SHALL NOT reveal the seed through any query that runs before that row exists.

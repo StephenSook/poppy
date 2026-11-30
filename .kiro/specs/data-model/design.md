@@ -28,9 +28,9 @@ Four decisions shape the schema:
   `<released>-r`) is a separate column, unique per round, and is never exported.
 - **Explicit order.** Rows keep no engine order, so `seats`, `ballots` and `exclusions` each carry
   a per-round `seq`. The rebuild sorts on it in application code.
-- **A `sealed` schema.** The Verdict_Seed, the task bodies with their salts, and the pair table
-  live in a separate schema. The public-read database role has no `USAGE` on it, so the database
-  itself refuses the read. See Database roles.
+- **A `sealed` schema.** The two seeds (Counted_Round_Seed and Verdict_Seed), the task bodies
+  with their salts, and the pair table live in a separate schema. The public-read database role
+  has no `USAGE` on it, so the database itself refuses the read. See Database roles.
 - **Verdict gates the reveal.** The seed, the arms of each ballot and the verdict records are
   released only once a `verdicts` row exists for the round. A complete round is never `closed`,
   so `closed` is not the gate.
@@ -85,7 +85,8 @@ core/packages/db/
       exports.ts              export_releases, export_files
       sealed/
         task-bodies.ts        sealed.task_bodies
-        round-seeds.ts        sealed.round_seeds
+        side-seeds.ts         sealed.side_seeds
+        verdict-seeds.ts      sealed.verdict_seeds
         pairs.ts              sealed.pairs
       index.ts                re-exports every table and its row/insert types
     retry.ts                  withSerializationRetry(db, fn), RETRY_POLICY, RetryExhaustedError
@@ -361,7 +362,8 @@ retirement would be refused. The 3,000-row cap is not a concern here: the transa
 
 ### rounds
 
-The pre-registration. The seed is **not** here; it is in `sealed.round_seeds`.
+The pre-registration. Neither seed is here; the Counted_Round_Seed is in `sealed.side_seeds` and
+the Verdict_Seed is in `sealed.verdict_seeds`.
 
 | column | type | null | notes |
 |---|---|---|---|
@@ -394,9 +396,10 @@ Indexes: `CREATE INDEX ASYNC rounds_arena_idx ON rounds (arena_id)`;
 **Round creation** (`createRound`, round-operation role) in order, each step its own transaction:
 
 ```pascal
-PROCEDURE createRound(roundId, arenaId, ..., seatPlans, seed, now)
+PROCEDURE createRound(roundId, arenaId, ..., seatPlans, countedRoundSeed, verdictSeed, now)
   1. INSERT rounds (..., ready_at = NULL)
-     INSERT sealed.round_seeds (round_id, seed)         // one small transaction; INSERT only
+     INSERT sealed.side_seeds (round_id, seed = countedRoundSeed)     // one small transaction
+     INSERT sealed.verdict_seeds (round_id, seed = verdictSeed)       // one small transaction
   2. FOR EACH batch of at most 3000 seats (in seatIndex order) DO
        BEGIN TRANSACTION
          INSERT INTO seats (id = fresh uuid, round_id, engine_seat_id = 'seat-' + index, seq = index, ...)
@@ -414,18 +417,35 @@ A crash after step 1 leaves a round with no `ready_at`. It is invisible to every
 resumed by calling `createRound` again with the same ids. Seat `seq` equals the seat index, so a
 fresh round's seat order is the engine's.
 
-### sealed.round_seeds
+### sealed.side_seeds
+
+Holds the Counted_Round_Seed used by V3 to build the side-assignment generator. This seed
+is never revealed to any public output.
 
 | column | type | null | notes |
 |---|---|---|---|
-| `round_id` | `uuid` | not null, **PK** | FK → `rounds.id` |
-| `seed` | `text` | not null | the Verdict_Seed (the engine's `CountedRoundSeed`, `core/packages/engine/src/seeds.ts`) |
+| `round_id` | `uuid` | not null, **PK** | FK -> `rounds.id` |
+| `seed` | `text` | not null | the Counted_Round_Seed (`core/packages/engine/src/seeds.ts`) |
 | `created_at` | `timestamptz` | not null | |
 
-Readers: the round-operation role (to build the side-assignment generator in V3) and the verdict
-role. The public-read and export roles have no `USAGE` on the schema. The seed reaches the public
-only as `verdicts.revealed_seed`, copied in the same transaction that inserts the `verdicts` row.
-No query that runs before a `verdicts` row exists returns the seed to a public route.
+Readers: `poppy_round_operation` only. `poppy_verdict`, `poppy_public_read` and `poppy_export`
+have no SELECT on this table. The seed never reaches any public route.
+
+### sealed.verdict_seeds
+
+Holds the Verdict_Seed bound by `rounds.seed_commitment`. This is the seed the rating engine
+uses for bootstrap resampling.
+
+| column | type | null | notes |
+|---|---|---|---|
+| `round_id` | `uuid` | not null, **PK** | FK -> `rounds.id` |
+| `seed` | `text` | not null | the Verdict_Seed, distinct from the Counted_Round_Seed |
+| `created_at` | `timestamptz` | not null | |
+
+Readers: `poppy_verdict` only. `poppy_round_operation` has no SELECT on this table. The seed
+reaches the public only as `verdicts.revealed_seed`, copied in the same transaction that inserts
+the `verdicts` row. No query that runs before a `verdicts` row exists returns the seed to a
+public route.
 
 ### runs
 
@@ -756,7 +776,7 @@ One row per round, written once by the verdict write path, and written last.
 | `verdict_bytes` | `bytea` | not null | the exact bytes `serializeRatingVerdict` returns |
 | `verdict_hash` | `text` | not null | SHA-256 hex of `verdict_bytes` |
 | `resample_count` | `integer` | not null | the `resampleCount` the verdict used, so a recount can repeat it |
-| `revealed_seed` | `text` | not null | a copy of `sealed.round_seeds.seed`, made in this row's transaction. This is the seed's only public form |
+| `revealed_seed` | `text` | not null | a copy of `sealed.verdict_seeds.seed`, made in this row's transaction. This is the seed's only public form |
 | `computed_at` | `timestamptz` | not null | |
 
 Unique constraint: `(round_id)`. The existence of this row is the gate for the seed, the arms and
@@ -819,7 +839,8 @@ Grants, one `GRANT` per migration. Anything not listed is not granted.
 | `verdicts` | SELECT | | SELECT, INSERT | SELECT |
 | `export_releases`, `export_files` | SELECT | | | SELECT, INSERT |
 | `sealed.task_bodies` | | SELECT, INSERT | | |
-| `sealed.round_seeds` | | SELECT, INSERT | SELECT | |
+| `sealed.side_seeds` | | SELECT, INSERT | | |
+| `sealed.verdict_seeds` | | | SELECT, INSERT | |
 | `sealed.pairs` | | SELECT, INSERT | SELECT | |
 
 Design points:
@@ -844,7 +865,7 @@ account before a migration that depends on it is written (all PLANNED):
 
 | Item | Check to run |
 |---|---|
-| `CREATE SCHEMA sealed`, `CREATE ROLE`, `GRANT USAGE ON SCHEMA`, per-table `GRANT` all accepted, and each role is mapped to an IAM role | Create the schema and four roles. Connect as `poppy_public_read` through IAM. Run `SELECT 1 FROM sealed.round_seeds`: expect `permission denied for schema sealed`. Run a `SELECT` on `rounds`: expect success. Repeat for `poppy_export` |
+| `CREATE SCHEMA sealed`, `CREATE ROLE`, `GRANT USAGE ON SCHEMA`, per-table `GRANT` all accepted, and each role is mapped to an IAM role | Create the schema and four roles. Connect as `poppy_public_read` through IAM. Run `SELECT 1 FROM sealed.side_seeds`: expect `permission denied for schema sealed`. Run a `SELECT` on `rounds`: expect success. Repeat for `poppy_export`. Connect as `poppy_round_operation` and confirm `sealed.side_seeds` is readable but `sealed.verdict_seeds` is not. Connect as `poppy_verdict` and confirm `sealed.verdict_seeds` is readable but `sealed.side_seeds` is not |
 | Column-level grants are not needed | The design uses table-level grants only. If a role must see fewer columns of a table, add a view in a later spec. Check that `GRANT SELECT` on a table without `USAGE` on its schema is refused |
 | A unique index treats `NULL`s as distinct | Create `CREATE UNIQUE INDEX ASYNC` on `(round_id, participant_id)` of a scratch table. Insert two rows with a null `participant_id`: expect both to succeed. Needed for `seats` and `ballots (seat_id, entry_index)` |
 | `SELECT ... FOR UPDATE` makes two concurrent transactions on one row conflict | Open two sessions, lock the same row in both, commit both: expect one `40001` |
@@ -1003,7 +1024,7 @@ principal. All V-routes run as `poppy_round_operation`.
 |---|---|---|
 | `POST /v1/invitations/redeem` (V1) | read `invitations` by `code_hash`; insert `voter_sessions` | **TX**, see V1 |
 | `POST /v1/rounds/{roundId}/seat` (V2) | `idempotency_keys`, `rounds`, `seats`, `ballots`, `exclusions`; writes `seats` (and `idempotency_keys`) | **TX**, see V2 |
-| `GET /v1/rounds/{roundId}/seat/next-pair` (V3) | `seats`, `ballots`, `sealed.pairs`, `sealed.round_seeds`, `runs`, `tasks`; may insert `sealed.pairs` | **TX** only when a pair is created |
+| `GET /v1/rounds/{roundId}/seat/next-pair` (V3) | `seats`, `ballots`, `sealed.pairs`, `sealed.side_seeds`, `runs`, `tasks`; may insert `sealed.pairs` | **TX** only when a pair is created |
 | `POST /v1/rounds/{roundId}/ballots` (V4) | `seats` (locked), `sealed.pairs`, `ballots`, `exclusions`; writes `ballots`, `seats`, `exclusions` | **TX**, see V4 |
 | `GET /v1/rounds/{roundId}/seat/progress` (V5) | the caller's `seats` row; `COUNT` of its counted `ballots` | read-only |
 
@@ -1049,7 +1070,7 @@ this spec. A replacement seat is inserted as a new `seats` row with a fresh uuid
 **V3: next pair.** Find the caller's seat. The next entry is the lowest `entry_index` in the seat's
 `schedule` that has no counted `ballots` row. If none, return `seat-done`. If `sealed.pairs` already
 has a row for `(seat_id, entry_index)`, serve that pair and its stored `ballot_token`, read-only.
-Otherwise build one with `buildPairView` (the seed from `sealed.round_seeds` feeds the
+Otherwise build one with `buildPairView` (the seed from `sealed.side_seeds` feeds the
 side-assignment generator, whose construction the API spec owns) and insert it with `seat_id`,
 `entry_index` and the issued `ballot_token`. Two racing V3 calls for one entry conflict on the
 unique `(seat_id, entry_index)` index and the loser retries and re-serves the winner's pair.
@@ -1217,7 +1238,7 @@ PROCEDURE storeVerdictForRound(roundId, now)
   gate   ← requestVerdictInput(loaded.value, now)          // the engine's Verdict gate
   chosen ← selectVerdictBallots(loaded.value)              // counted ballots of filled seats only
 
-  seed ← SELECT seed FROM sealed.round_seeds WHERE round_id = roundId
+  seed <- SELECT seed FROM sealed.verdict_seeds WHERE round_id = roundId
   verify hash(seed) = rounds.seed_commitment               // else SeedCommitmentError, nothing is written
   records ← translate each ballot of chosen.ballots through sealed.pairs with translateRecordedBallot
   attempts ← one AttemptEntry per workflow (attempt number 1 unless a retry rule applies, owned by the rating spec)
@@ -1261,7 +1282,7 @@ row exists.
 | `task_sets` | `retired_at` is set exactly once | a typo found before retirement is fixed by registering a new task. After retirement, bodies are immutable (`evidence.md`) |
 | `rounds` | `closed` (false to true), `ready_at` (null to a time) | the engine's own close, and the creation step |
 | `seats` | `status`, `participant_id`, `assigned_at`, `seat_deadline` | exactly the fields the engine's transitions change. A new seat is an insert |
-| `tasks`, `sealed.task_bodies`, `sealed.pairs`, `sealed.round_seeds` | insert only | no column changes after insert |
+| `tasks`, `sealed.task_bodies`, `sealed.pairs`, `sealed.side_seeds`, `sealed.verdict_seeds` | insert only | no column changes after insert |
 
 ---
 
@@ -1362,7 +1383,8 @@ without a key collision.
 
 ### Property 2: No sealed value leaks
 
-Fixtures hold sentinel strings in `sealed.task_bodies.body`, `commitment_salt`, `sealed.round_seeds.seed`,
+Fixtures hold sentinel strings in `sealed.task_bodies.body`, `commitment_salt`,
+`sealed.side_seeds.seed`, `sealed.verdict_seeds.seed`,
 and in the arms of `sealed.pairs`, with `task_sets.retired_at` null and no `verdicts` row. The
 real query functions behind every public and voter route are run against the fixture, and the full
 serialized output of each is searched for each sentinel. None may appear. The same test then adds a
@@ -1452,8 +1474,9 @@ round with any outcome restores. **Suite: real cluster.** This is the `40001` te
 
 Connected as `poppy_public_read` and as `poppy_export`, any `SELECT` from a `sealed` table is
 refused, while `SELECT` from each granted `public` table succeeds. Connected as
-`poppy_round_operation`, `sealed.round_seeds` and `sealed.pairs` are readable. **Suite: real
-cluster.**
+`poppy_round_operation`, `sealed.side_seeds` and `sealed.pairs` are readable but
+`sealed.verdict_seeds` is not. Connected as `poppy_verdict`, `sealed.verdict_seeds` and
+`sealed.pairs` are readable but `sealed.side_seeds` is not. **Suite: real cluster.**
 
 ## Test placement
 
