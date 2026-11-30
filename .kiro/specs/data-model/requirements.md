@@ -722,6 +722,10 @@ separate so a DSQL-only guarantee is never assumed to hold on PostgreSQL.
    `listing`. This check applies only to migration files under `core/packages/db/drizzle/`; it
    does not apply to test files, schema definition files, or any file outside the migration
    directory.
+7. THE System SHALL keep `CREATE ROLE` and `GRANT` statements in migration files and SHALL NOT
+   include any IAM role ARN or AWS account id in any migration file. IAM role mappings SHALL be
+   applied by the deploy step, reading ARNs from deploy-time parameters. The build SHALL fail if
+   any migration file contains the string `arn:aws`.
 
 ### Requirement 19: Out-of-scope boundary
 

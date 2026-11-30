@@ -56,6 +56,11 @@ Source: docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql
 - Apply it in dev first.
 - Never edit a migration after it is applied. A change is a new migration.
 - Deletion protection is on for the cluster.
+- Migrations contain CREATE ROLE and GRANT statements. They do not contain IAM role mappings or
+  AWS ARNs. IAM mappings are applied in the deploy step, with ARNs read from deploy parameters
+  at apply time, never committed to the repository.
+- No migration file may contain the string "arn:aws". The build checks this before any migration
+  is applied and fails if a match is found.
 
 ## Tests
 - Most tests run against plain PostgreSQL in Docker, for speed.
