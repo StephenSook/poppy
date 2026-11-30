@@ -850,54 +850,61 @@ No role is a superuser, and no role is granted anything on a table it does not n
 
 | Role | Used by | `USAGE` on `public` | `USAGE` on `sealed` |
 |---|---|---|---|
-| `poppy_public_read` | every unauthenticated read route (P3, P6, P7, P8, P10, P11) | yes | **no** |
+| `poppy_public_read` | every unauthenticated read route (P3, P6, P8, P10, P11) | yes | **no** |
+| `poppy_public_state` | P7 round-state rebuild (seats, ballots, exclusions reads) | yes | **no** |
 | `poppy_round_operation` | V1 to V5, round creation, task registration and retirement, run and budget writes, practice ballots | yes | yes |
 | `poppy_verdict` | the verdict write path, and the read behind P9 | yes | yes |
 | `poppy_export` | the export job | yes | **no** |
 
 Grants, one `GRANT` per migration. Anything not listed is not granted.
 
-| Table | public_read | round_operation | verdict | export |
-|---|---|---|---|---|
-| `arenas` | SELECT | SELECT, INSERT | | SELECT |
-| `workflows`, `workflow_versions` | | SELECT, INSERT | SELECT | |
-| `arena_envelopes` | SELECT | SELECT, INSERT | | |
-| `task_sets` | SELECT | SELECT, INSERT, UPDATE (retirement) | | SELECT |
-| `tasks` | SELECT | SELECT, INSERT | | SELECT |
-| `rounds` | SELECT | SELECT, INSERT, UPDATE (`closed`, `ready_at`) | SELECT | SELECT |
-| `runs` | SELECT | SELECT, INSERT | | |
-| `model_budget_cap` | SELECT | SELECT | | |
-| `model_budget_reservations` | | SELECT, INSERT, UPDATE (`state`) | | |
-| `model_budget_ledger`, `model_budget_adjustments` | SELECT | SELECT, INSERT | | |
-| `participants`, `invitations`, `voter_sessions` | | SELECT, INSERT, UPDATE (`invitations.redeemed_at`) | | |
-| `account_links`, `guest_sessions`, `judge_sessions` | | SELECT, INSERT | | |
-| `seats` | | SELECT, INSERT, UPDATE | SELECT | SELECT |
-| `exclusions` | | SELECT, INSERT | SELECT | SELECT |
-| `ballots` | | SELECT, INSERT | SELECT | SELECT |
-| `ballot_reveals` | | | INSERT | SELECT |
-| `idempotency_keys` | | SELECT, INSERT | | |
-| `evaluations` | SELECT | | SELECT, INSERT | SELECT |
-| `verdicts` | SELECT | | SELECT, INSERT | SELECT |
-| `export_releases`, `export_files` | SELECT | | | SELECT, INSERT |
-| `sealed.task_bodies` | | SELECT, INSERT | | |
-| `sealed.side_seeds` | | SELECT, INSERT | | |
-| `sealed.verdict_seeds` | | | SELECT, INSERT | |
-| `sealed.pairs` | | SELECT, INSERT | SELECT | |
+| Table | public_read | public_state | round_operation | verdict | export |
+|---|---|---|---|---|---|
+| `arenas` | SELECT | | SELECT, INSERT | | SELECT |
+| `workflows`, `workflow_versions` | | | SELECT, INSERT | SELECT | |
+| `arena_envelopes` | SELECT | | SELECT, INSERT | | |
+| `task_sets` | SELECT | | SELECT, INSERT, UPDATE (retirement) | | SELECT |
+| `tasks` | SELECT | | SELECT, INSERT | | SELECT |
+| `rounds` | SELECT | SELECT | SELECT, INSERT, UPDATE (`closed`, `ready_at`) | SELECT | SELECT |
+| `runs` | SELECT | | SELECT, INSERT | | |
+| `model_budget_cap` | SELECT | | SELECT | | |
+| `model_budget_reservations` | | | SELECT, INSERT, UPDATE (`state`) | | |
+| `model_budget_ledger`, `model_budget_adjustments` | SELECT | | SELECT, INSERT | | |
+| `participants`, `invitations`, `voter_sessions` | | | SELECT, INSERT, UPDATE (`invitations.redeemed_at`) | | |
+| `account_links`, `guest_sessions`, `judge_sessions` | | | SELECT, INSERT | | |
+| `seats` | | SELECT | SELECT, INSERT, UPDATE | SELECT | SELECT |
+| `exclusions` | | SELECT | SELECT, INSERT | SELECT | SELECT |
+| `ballots` | | SELECT | SELECT, INSERT | SELECT | SELECT |
+| `ballot_reveals` | | SELECT | | INSERT | SELECT |
+| `idempotency_keys` | | | SELECT, INSERT | | |
+| `evaluations` | SELECT | SELECT | | SELECT, INSERT | SELECT |
+| `verdicts` | SELECT | SELECT | | SELECT, INSERT | SELECT |
+| `export_releases`, `export_files` | SELECT | | | | SELECT, INSERT |
+| `sealed.task_bodies` | | | SELECT, INSERT | | |
+| `sealed.side_seeds` | | | SELECT, INSERT | | |
+| `sealed.verdict_seeds` | | | | SELECT, INSERT | |
+| `sealed.pairs` | | | SELECT, INSERT | SELECT | |
 
 Design points:
 
 - The seed is unreadable by `poppy_public_read` and `poppy_export` at the database level. Both lack
   `USAGE` on `sealed`. The export reads the seed from `verdicts.revealed_seed`, which exists only
   after the verdict.
-- `poppy_round_operation` can read the seed because V3 needs it to build the side-assignment
-  generator. It is a server role. No route returns the seed from this connection.
+- `poppy_round_operation` can read `sealed.side_seeds` because V3 needs the Counted_Round_Seed to
+  build the side-assignment generator. It is a server role. No route returns either seed from this
+  connection.
+- P7's round-state rebuild reads `seats`, `ballots`, and `exclusions`. Those tables are granted to
+  `poppy_public_state`, not to `poppy_public_read`, so the rebuild runs on the
+  `poppy_public_state` connection. P7 returns only derived state (the computed `'open'`,
+  `'complete'` or `'closed'` value) and never exposes `seats.participant_id` or any other personal
+  column.
 - P9 is a public read route. Its records need arm translation through `sealed.pairs`, so its
   database reads run on the `poppy_verdict` connection. Its queries are limited in code to rounds
   that already have a `verdicts` row, and select the seed only as `verdicts.revealed_seed`.
 - The export role reads arms from `ballot_reveals`, not from `sealed.pairs`.
-- The database enforces schema-level separation for the public-read and export roles. It does not
-  enforce "only after the verdict" for the `poppy_verdict` and `poppy_round_operation` roles. That
-  part is code, covered by Property 2.
+- The database enforces schema-level separation for the public-read, public-state and export roles.
+  It does not enforce "only after the verdict" for the `poppy_verdict` and `poppy_round_operation`
+  roles. That part is code, covered by Property 2.
 
 ### NOT VERIFIED on a real cluster
 
@@ -906,7 +913,7 @@ account before a migration that depends on it is written (all PLANNED):
 
 | Item | Check to run |
 |---|---|
-| `CREATE SCHEMA sealed`, `CREATE ROLE`, `GRANT USAGE ON SCHEMA`, per-table `GRANT` all accepted, and each role is mapped to an IAM role | Create the schema and four roles. Connect as `poppy_public_read` through IAM. Run `SELECT 1 FROM sealed.side_seeds`: expect `permission denied for schema sealed`. Run a `SELECT` on `rounds`: expect success. Repeat for `poppy_export`. Connect as `poppy_round_operation` and confirm `sealed.side_seeds` is readable but `sealed.verdict_seeds` is not. Connect as `poppy_verdict` and confirm `sealed.verdict_seeds` is readable but `sealed.side_seeds` is not |
+| `CREATE SCHEMA sealed`, `CREATE ROLE`, `GRANT USAGE ON SCHEMA`, per-table `GRANT` all accepted, and each role is mapped to an IAM role | Create the schema and five roles. Connect as `poppy_public_read` through IAM. Run `SELECT 1 FROM sealed.side_seeds`: expect `permission denied for schema sealed`. Run a `SELECT` on `rounds`: expect success. Repeat for `poppy_export`. Confirm `poppy_public_state` can read `seats` and `ballots` but not `sealed.*`. Connect as `poppy_round_operation` and confirm `sealed.side_seeds` is readable but `sealed.verdict_seeds` is not. Connect as `poppy_verdict` and confirm `sealed.verdict_seeds` is readable but `sealed.side_seeds` is not |
 | Column-level grants are not needed | The design uses table-level grants only. If a role must see fewer columns of a table, add a view in a later spec. Check that `GRANT SELECT` on a table without `USAGE` on its schema is refused |
 | A unique index treats `NULL`s as distinct | Create `CREATE UNIQUE INDEX ASYNC` on `(round_id, participant_id)` of a scratch table. Insert two rows with a null `participant_id`: expect both to succeed. Needed for `seats` and `ballots (seat_id, entry_index)` |
 | Cross-schema FK `ballots.pair_id -> sealed.pairs.id` is accepted | Add a FK from `ballots.pair_id` to `sealed.pairs.id` using NOT VALID, then validate it. Confirm the migration runner can wait on the job_id from `ALTER TABLE ASYNC VALIDATE CONSTRAINT` via `sys.wait_for_job` |
@@ -1047,7 +1054,7 @@ All public routes read as `poppy_public_read`, except P9.
 | `GET /v1/status` (P3) | `model_budget_ledger` and `model_budget_adjustments` (two `SUM`s added together), `runs` (`COUNT`, `MAX(created_at)`). Both sums are over `amount_micro_usd` | PK scans | one read-only transaction |
 | `GET /v1/openapi.json` (P4) | none | none | no |
 | `GET /v1/arenas` (P6) | `arenas` (`name`, `summary`, `seeded`), `rounds` where `ready_at IS NOT NULL` for `currentRoundId`: the application picks the latest `created_at` per arena, ties broken by `id` | `rounds_arena_idx` | read-only |
-| `GET /v1/rounds/{roundId}` (P7) | `rounds` where `ready_at IS NOT NULL` (never the seed, which is not on this table), `verdicts` (existence), and the state below | `rounds` PK, `verdicts_round_uidx` | read-only |
+| `GET /v1/rounds/{roundId}` (P7) | `rounds` where `ready_at IS NOT NULL` (runs as `poppy_public_read`); for the state rebuild: `seats`, `ballots` (counted only), `exclusions`, `verdicts` (runs as `poppy_public_state`) | `rounds` PK, `verdicts_round_uidx` | read-only |
 | `GET /v1/verdicts` (P8) | `verdicts` joined to `rounds` for `arena_id`, cursor-paginated | `verdicts_round_uidx`, `rounds` PK | read-only |
 | `GET /v1/rounds/{roundId}/verdict` (P9) | **runs as `poppy_verdict`.** `verdicts` first; if no row, `not-found`. Then `rounds` (`plan`, `workflow_version_ids`, `task_ids`, `seed_commitment`), `verdicts` (`verdict_bytes`, `resample_count`, `revealed_seed`), `evaluations`, and `ballots` joined to `sealed.pairs` for records, translated with `translateRecordedBallot`, in `seq` order | `verdicts_round_uidx`, `evaluations_round_idx`, `ballots_round_idx` | one read-only transaction |
 | `GET /v1/exports/{releaseId}` (P10) | `export_releases`, `export_files` | PK, `export_files_release_idx` | read-only |
@@ -1522,6 +1529,8 @@ round with any outcome restores. **Suite: real cluster.** This is the `40001` te
 
 Connected as `poppy_public_read` and as `poppy_export`, any `SELECT` from a `sealed` table is
 refused, while `SELECT` from each granted `public` table succeeds. Connected as
+`poppy_public_state`, `seats`, `ballots`, `exclusions`, `verdicts`, `evaluations`, and
+`ballot_reveals` are readable but `sealed.*` is refused. Connected as
 `poppy_round_operation`, `sealed.side_seeds` and `sealed.pairs` are readable but
 `sealed.verdict_seeds` is not. Connected as `poppy_verdict`, `sealed.verdict_seeds` and
 `sealed.pairs` are readable but `sealed.side_seeds` is not. **Suite: real cluster.**

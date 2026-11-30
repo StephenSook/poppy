@@ -207,9 +207,12 @@ body.
 1. THE System SHALL define a `sealed` PostgreSQL schema holding `sealed.task_bodies`,
    `sealed.side_seeds`, `sealed.verdict_seeds`, and `sealed.pairs`, created by its own migration
    step before any table in that schema is created.
-2. THE System SHALL define exactly four database roles: `poppy_public_read`,
-   `poppy_round_operation`, `poppy_verdict`, and `poppy_export`, each created by its own
-   migration step.
+2. THE System SHALL define exactly five database roles: `poppy_public_read`,
+   `poppy_round_operation`, `poppy_verdict`, `poppy_export`, and `poppy_public_state`, each
+   created by its own migration step. `poppy_public_state` holds SELECT on `rounds`, `seats`,
+   `ballots`, `exclusions`, `verdicts`, `evaluations`, and `ballot_reveals`, has no `USAGE` on
+   the `sealed` schema, and is used only to serve derived state that the P7 route handler
+   computes from those tables without exposing any personal column.
 3. THE System SHALL issue exactly one `GRANT` statement per migration step, with no migration
    step combining a `GRANT` with any DDL that creates or alters a table.
 4. THE System SHALL grant `USAGE` on the `sealed` schema only to `poppy_round_operation` and
@@ -618,9 +621,10 @@ bounded by an index, so that every route has a known, efficient read or write pa
 
 1. THE System SHALL provide a read path for each route in
    `core/packages/contract/src/routes/public.ts` using only the tables and indexes identified
-   for that route in the design, running as `poppy_public_read` except the verdict-detail route,
-   which runs as `poppy_verdict`, with every multi-table read for a single response executed
-   within one read-only transaction when consistency across tables is required.
+   for that route in the design, running as `poppy_public_read` except the verdict-detail route
+   (P9), which runs as `poppy_verdict`, and the round-state rebuild within P7, which runs as
+   `poppy_public_state`, with every multi-table read for a single response executed within one
+   read-only transaction when consistency across tables is required.
 2. THE System SHALL provide a read-and-write path for each route in
    `core/packages/contract/src/routes/voter.ts` using only the tables and indexes identified for
    that route in the design, running as `poppy_round_operation`, with every write wrapped in a
