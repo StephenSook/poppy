@@ -279,9 +279,14 @@ Unique constraint: `(fold_hash)`. A body whose fold-hash matches any existing ro
 (below) uses this index to assert that the second-insert scenario is impossible after retirement.
 Indexes: `CREATE INDEX ASYNC task_bodies_task_set_idx ON sealed.task_bodies (task_set_id)`.
 
-**Reads of `body` and `commitment_salt`** go only through functions that join `task_sets` and
-require `task_sets.retired_at IS NOT NULL`, except the retirement transaction itself and task
-registration, which run as the round-operation role. No public or voter route selects this table.
+**Reads of `body` and `commitment_salt`** go only through the `get_retired_task_body(task_id)`
+`SECURITY DEFINER` function, which joins `task_sets` and returns `body` only when
+`task_sets.retired_at IS NOT NULL`. The function is owned by the migration owner role and granted
+EXECUTE to `poppy_round_operation` and `poppy_export`. The registration and retirement
+transactions select `sealed.task_bodies` directly because they run as `poppy_round_operation`,
+which holds SELECT on the table. No public or voter role holds direct SELECT on this table.
+Verification on a real cluster (plain SQL functions, SECURITY DEFINER, EXECUTE grant) is NOT
+VERIFIED and is listed in the NOT VERIFIED table.
 
 **Fold-hash and the one algorithm.** The engine's body fold is `normalizedBody(body)` in
 `core/packages/engine/src/heldout.ts`: `normalize(body).norm.trim()`, where `normalize` folds each
@@ -921,6 +926,7 @@ account before a migration that depends on it is written (all PLANNED):
 | Column-level grants are not needed | The design uses table-level grants only. If a role must see fewer columns of a table, add a view in a later spec. Check that `GRANT SELECT` on a table without `USAGE` on its schema is refused |
 | A unique index treats `NULL`s as distinct | Create `CREATE UNIQUE INDEX ASYNC` on `(round_id, participant_id)` of a scratch table. Insert two rows with a null `participant_id`: expect both to succeed. Needed for `seats` and `ballots (seat_id, entry_index)` |
 | Cross-schema FK `ballots.pair_id -> sealed.pairs.id` is accepted | Add a FK from `ballots.pair_id` to `sealed.pairs.id` using NOT VALID, then validate it. Confirm the migration runner can wait on the job_id from `ALTER TABLE ASYNC VALIDATE CONSTRAINT` via `sys.wait_for_job` |
+| `SECURITY DEFINER` plain SQL function accepted and EXECUTE grant works | Create `get_retired_task_body` as a plain SQL function with `SECURITY DEFINER`. Grant EXECUTE to `poppy_round_operation`. Connect as `poppy_round_operation` and call it. Confirm the function refuses to return a body when `retired_at IS NULL` |
 | `SELECT ... FOR UPDATE` makes two concurrent transactions on one row conflict | Open two sessions, lock the same row in both, commit both: expect one `40001` |
 | Check constraints in `CREATE TABLE` (the `ballots` evidence check) | Create the table and insert a row that violates the check: expect refusal |
 | The index job wait (see Migrations) | See Migrations |

@@ -166,9 +166,12 @@ pre-registration is not undermined and tasks are not silently reused across sets
    `Sealed_Schema`, so that a query issued by `poppy_public_read` or `poppy_export` against
    `sealed.task_bodies` is refused by the database itself, independent of any `retired_at`
    value or application-level check.
-3. THE System SHALL expose `sealed.task_bodies.body` and `commitment_salt` through read
-   functions that require the owning `task_sets.retired_at` to be non-null, except the
-   registration and retirement transactions themselves, which run as `poppy_round_operation`.
+3. THE System SHALL expose retired task bodies through a `SECURITY DEFINER` function named
+   `get_retired_task_body(task_id uuid)` that returns `body` only when the owning
+   `task_sets.retired_at IS NOT NULL`, owned by the migration owner role and granted EXECUTE to
+   `poppy_round_operation` and `poppy_export`. No public or voter role holds direct SELECT on
+   `sealed.task_bodies`. The function is verified on a real cluster before migrations are written
+   (NOT VERIFIED).
 4. THE System SHALL compute and store, for each `sealed.task_bodies` row, a `fold_hash` column
    equal to the 64-character lowercase hexadecimal SHA-256 digest of `normalizeTaskBody(body)`.
 5. WHEN a task is registered, THE System SHALL check, within the same transaction as the
