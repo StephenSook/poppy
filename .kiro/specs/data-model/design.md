@@ -274,9 +274,10 @@ Indexes: `CREATE INDEX ASYNC tasks_task_set_idx ON tasks (task_set_id)`.
 | `fold_hash` | `text` | not null | SHA-256 hex of `normalizeTaskBody(body)` (see below) |
 | `created_at` | `timestamptz` | not null | |
 
-Unique constraint: `(fold_hash, task_set_id)`.
-Indexes: `CREATE INDEX ASYNC task_bodies_fold_hash_idx ON sealed.task_bodies (fold_hash)`;
-`CREATE INDEX ASYNC task_bodies_task_set_idx ON sealed.task_bodies (task_set_id)`.
+Unique constraint: `(fold_hash)`. A body whose fold-hash matches any existing row in
+`sealed.task_bodies`, regardless of `task_set_id`, is refused at commit. The retirement re-check
+(below) uses this index to assert that the second-insert scenario is impossible after retirement.
+Indexes: `CREATE INDEX ASYNC task_bodies_task_set_idx ON sealed.task_bodies (task_set_id)`.
 
 **Reads of `body` and `commitment_salt`** go only through functions that join `task_sets` and
 require `task_sets.retired_at IS NOT NULL`, except the retirement transaction itself and task
@@ -298,18 +299,15 @@ duplicate check run one algorithm. There is no vendored copy and no fallback.
 ```pascal
 PROCEDURE registerTask(taskSetId, taskId, body, hash)
   BEGIN TRANSACTION                       // retried per Retry policy
-    ownSet ← SELECT id, retired_at FROM task_sets WHERE id = taskSetId FOR UPDATE
+    ownSet <- SELECT id, retired_at FROM task_sets WHERE id = taskSetId FOR UPDATE
     IF ownSet IS NULL OR ownSet.retired_at IS NOT NULL THEN
       ROLLBACK; RETURN ConflictError('task-set-not-open')
     END IF
-    foldHash ← sha256(normalizeTaskBody(body))
-    existing ← SELECT task_set_id FROM sealed.task_bodies
-               WHERE fold_hash = foldHash AND task_set_id <> taskSetId LIMIT 1
-    IF existing IS NOT NULL THEN
-      ROLLBACK; RETURN ConflictError('task-body-duplicates-another-set')
-    END IF
+    foldHash <- sha256(normalizeTaskBody(body))
     INSERT INTO tasks (id, task_set_id, commitment, created_at) VALUES (taskId, taskSetId, hash(body), ...)
     INSERT INTO sealed.task_bodies (task_id, task_set_id, body, commitment_salt, fold_hash, created_at) VALUES (...)
+    // The UNIQUE index on fold_hash refuses any duplicate at commit, surfacing as a 40001.
+    // A conflict is resolved by reading the existing row and returning ConflictError('task-body-duplicates-another-set').
     COMMIT
   END TRANSACTION
 END PROCEDURE
@@ -967,8 +965,7 @@ Unique indexes are marked.
 | `arena_envelopes_kind_idx` | `arena_envelopes (arena_kind)` |
 | `task_sets_arena_class_idx` | `task_sets (arena_kind, class)` |
 | `tasks_task_set_idx` | `tasks (task_set_id)` |
-| `task_bodies_fold_hash_task_set_uidx` (unique) | `sealed.task_bodies (fold_hash, task_set_id)` |
-| `task_bodies_fold_hash_idx` | `sealed.task_bodies (fold_hash)` |
+| `task_bodies_fold_hash_uidx` (unique) | `sealed.task_bodies (fold_hash)` |
 | `task_bodies_task_set_idx` | `sealed.task_bodies (task_set_id)` |
 | `rounds_arena_idx` | `rounds (arena_id)` |
 | `rounds_task_set_idx` | `rounds (task_set_id)` |
@@ -1484,12 +1481,12 @@ A variant of a body already in another set is refused by `registerTask`, and a b
 
 Fixture rows are inserted directly into `task_sets`, `tasks` and `sealed.task_bodies`, bypassing
 `registerTask`, so the precondition is not blocked by the guard under test. Both outcomes are
-tested. (a) Refusal: set A is non-retired and holds a body whose `fold_hash` equals one in set B;
-`retireTaskSet(B)` is refused and `task_sets.retired_at` of B stays null. (b) Success: no
-non-retired set other than B holds a colliding hash (B's own rows do not count); `retireTaskSet(B)`
-succeeds and writes exactly one row. A set whose bodies do not match its commitments is refused
-even with no collision. **Suite: plain PostgreSQL** for the outcomes. The locking behavior is tested by
-the race test (number 11 below).
+tested. (a) Refusal: a body already exists in `sealed.task_bodies`; a second insert of a body
+with the same `fold_hash` (into any task set) is refused by the unique index on `fold_hash`,
+leaving the table at exactly one row for that hash. (b) Success: no row with a colliding hash
+exists; `retireTaskSet(B)` succeeds and writes exactly one row. A set whose bodies do not match
+its commitments is refused even with no collision. **Suite: plain PostgreSQL** for the outcomes.
+The locking behavior is tested by the race test (number 11 below).
 
 ### Property 7: advance effects are never lost
 

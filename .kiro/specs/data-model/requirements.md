@@ -191,9 +191,9 @@ pre-registration is not undermined and tasks are not silently reused across sets
    `bodies-do-not-match-commitments` conflict result and SHALL leave `retired_at` unset.
 9. WHEN a task set retirement succeeds, THE System SHALL write exactly one changed row
    (`task_sets.retired_at`) and SHALL NOT change any `tasks` or `sealed.task_bodies` row.
-10. THE System SHALL enforce a unique index on `(fold_hash, task_set_id)` for every
-    `sealed.task_bodies` row, so that a duplicate insert of an identical body within one task set
-    is refused leaving the existing row unchanged.
+10. THE System SHALL enforce a unique index on `fold_hash` for every `sealed.task_bodies` row,
+    so that a duplicate insert of a body with an identical normalized form is refused regardless
+    of which task set it targets, leaving the existing row unchanged.
 11. WHERE a periodic reconciliation job finds a `fold_hash` present across more than one
     non-retired task set, THE System SHALL expose a query that the operator's job uses to raise
     an operational alert.
