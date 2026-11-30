@@ -622,9 +622,10 @@ bounded by an index, so that every route has a known, efficient read or write pa
 1. THE System SHALL provide a read path for each route in
    `core/packages/contract/src/routes/public.ts` using only the tables and indexes identified
    for that route in the design, running as `poppy_public_read` except the verdict-detail route
-   (P9), which runs as `poppy_verdict`, and the round-state rebuild within P7, which runs as
-   `poppy_public_state`, with every multi-table read for a single response executed within one
-   read-only transaction when consistency across tables is required.
+   (P9) and the round-state rebuild within P7, both of which run as `poppy_public_state`, with
+   every multi-table read for a single response executed within one read-only transaction when
+   consistency across tables is required. `poppy_verdict` is used only by the verdict worker,
+   not by any public route.
 2. THE System SHALL provide a read-and-write path for each route in
    `core/packages/contract/src/routes/voter.ts` using only the tables and indexes identified for
    that route in the design, running as `poppy_round_operation`, with every write wrapped in a

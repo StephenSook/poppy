@@ -853,7 +853,7 @@ No role is a superuser, and no role is granted anything on a table it does not n
 | `poppy_public_read` | every unauthenticated read route (P3, P6, P8, P10, P11) | yes | **no** |
 | `poppy_public_state` | P7 round-state rebuild (seats, ballots, exclusions reads) | yes | **no** |
 | `poppy_round_operation` | V1 to V5, round creation, task registration and retirement, run and budget writes, practice ballots | yes | yes |
-| `poppy_verdict` | the verdict write path, and the read behind P9 | yes | yes |
+| `poppy_verdict` | the verdict write path (worker only) | yes | yes |
 | `poppy_export` | the export job | yes | **no** |
 
 Grants, one `GRANT` per migration. Anything not listed is not granted.
@@ -898,9 +898,11 @@ Design points:
   `poppy_public_state` connection. P7 returns only derived state (the computed `'open'`,
   `'complete'` or `'closed'` value) and never exposes `seats.participant_id` or any other personal
   column.
-- P9 is a public read route. Its records need arm translation through `sealed.pairs`, so its
-  database reads run on the `poppy_verdict` connection. Its queries are limited in code to rounds
-  that already have a `verdicts` row, and select the seed only as `verdicts.revealed_seed`.
+- P9 is a public read route. Its records come from `ballot_reveals` joined to `ballots`, plus
+  `verdicts` and `evaluations`, all readable by `poppy_public_state`. It never reads
+  `sealed.pairs` and never runs as `poppy_verdict`. `poppy_verdict` is used only by the verdict
+  worker. P9's queries are limited in code to rounds that already have a `verdicts` row, and the
+  seed is read only as `verdicts.revealed_seed`.
 - The export role reads arms from `ballot_reveals`, not from `sealed.pairs`.
 - The database enforces schema-level separation for the public-read, public-state and export roles.
   It does not enforce "only after the verdict" for the `poppy_verdict` and `poppy_round_operation`
@@ -1056,7 +1058,7 @@ All public routes read as `poppy_public_read`, except P9.
 | `GET /v1/arenas` (P6) | `arenas` (`name`, `summary`, `seeded`), `rounds` where `ready_at IS NOT NULL` for `currentRoundId`: the application picks the latest `created_at` per arena, ties broken by `id` | `rounds_arena_idx` | read-only |
 | `GET /v1/rounds/{roundId}` (P7) | `rounds` where `ready_at IS NOT NULL` (runs as `poppy_public_read`); for the state rebuild: `seats`, `ballots` (counted only), `exclusions`, `verdicts` (runs as `poppy_public_state`) | `rounds` PK, `verdicts_round_uidx` | read-only |
 | `GET /v1/verdicts` (P8) | `verdicts` joined to `rounds` for `arena_id`, cursor-paginated | `verdicts_round_uidx`, `rounds` PK | read-only |
-| `GET /v1/rounds/{roundId}/verdict` (P9) | **runs as `poppy_verdict`.** `verdicts` first; if no row, `not-found`. Then `rounds` (`plan`, `workflow_version_ids`, `task_ids`, `seed_commitment`), `verdicts` (`verdict_bytes`, `resample_count`, `revealed_seed`), `evaluations`, and `ballots` joined to `sealed.pairs` for records, translated with `translateRecordedBallot`, in `seq` order | `verdicts_round_uidx`, `evaluations_round_idx`, `ballots_round_idx` | one read-only transaction |
+| `GET /v1/rounds/{roundId}/verdict` (P9) | **runs as `poppy_public_state`.** `verdicts` first; if no row, `not-found`. Then `rounds` (`plan`, `workflow_version_ids`, `task_ids`, `seed_commitment`), `verdicts` (`verdict_bytes`, `resample_count`, `revealed_seed`), `evaluations`, and `ballot_reveals` joined to `ballots` for records (filtered to counted ballots of filled seats via `selectVerdictBallots` logic), translated with `translateRecordedBallot`, in `seq` order | `verdicts_round_uidx`, `evaluations_round_idx`, `ballot_reveals_round_idx`, `ballots_round_idx` | one read-only transaction |
 | `GET /v1/exports/{releaseId}` (P10) | `export_releases`, `export_files` | PK, `export_files_release_idx` | read-only |
 | `GET /v1/exports/{releaseId}/{fileName}` (P11) | `export_files` by `(release_id, file_name)`, bytes from S3 | `export_files_release_file_uidx` | read-only |
 
