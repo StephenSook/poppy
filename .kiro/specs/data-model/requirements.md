@@ -90,8 +90,12 @@ has run, no role or grant has been created, and no property test has executed, p
   transaction; it is read with `SELECT ... FOR UPDATE` before any model call so that two callers
   cannot both pass the cap check and both commit.
 - **Model_Budget_Reservations**: the append-only `model_budget_reservations` table whose rows
-  each hold one open or settled reservation, keyed by the unique request or batch id that
-  caused the model call. Amounts are stored as micro-USD bigint, rounded up.
+  each hold one open reservation, keyed by the unique request or batch id that caused the model
+  call. A reservation is open until a `model_budget_settlements` row references it.
+- **Model_Budget_Settlements**: the append-only `model_budget_settlements` table whose rows
+  record the outcome of a reservation: `'settled'` when the model call completed and a ledger
+  row was inserted, or `'released'` when the call failed before any spend occurred. The cap
+  check counts only reservations that have no settlement row.
 - **Export_Release**: one published, immutable bundle of export files (`export_releases` plus
   its `export_files` rows).
 - **Export_Id**: the random `uuid` on a `ballots` row (`ballots.export_id`), distinct from
@@ -489,11 +493,17 @@ never both pass the fifty-dollar cap check and both commit.
    every reservation transaction reads with `SELECT ... FOR UPDATE` before any model call,
    serializing concurrent callers so that at most one transaction at a time can check and claim
    headroom against the cap.
-7. THE System SHALL store each pre-call reservation as an `model_budget_reservations` row keyed
-   by a unique request or batch id, with `amount_micro_usd` as a positive bigint rounded up,
-   `state` of `'open'` or `'settled'`, and a reference to the `model_budget_cap` row it was
-   reserved against; the reservation transaction SHALL check that open reservations plus settled
-   spend does not exceed the fifty-US-dollar cap before inserting.
+7. THE System SHALL store each pre-call reservation as a `model_budget_reservations` row keyed
+   by a unique request or batch id, with `amount_micro_usd` as a positive bigint rounded up and
+   a reference to the `model_budget_cap` row it was reserved against; the reservation
+   transaction SHALL check that open reservations (those with no `model_budget_settlements` row)
+   plus settled spend does not exceed the fifty-US-dollar cap before inserting. Settlement and
+   ledger insertion SHALL happen in one transaction: a `model_budget_settlements` row with
+   `state = 'settled'` is inserted together with the `model_budget_ledger` row that records the
+   actual spend. When a model call fails before any spend, a `model_budget_settlements` row with
+   `state = 'released'` is inserted instead, so the reserved amount no longer counts toward the
+   cap. `model_budget_settlements` is append-only and enforces a unique constraint on
+   `reservation_id`.
 8. IF a write to `model_budget_ledger` or `model_budget_adjustments` would bring the computed
    lifetime spend total above the fifty-US-dollar cap, THEN THE System SHALL expose the
    pre-write computed total to the caller so the caller can refuse the write before it commits;

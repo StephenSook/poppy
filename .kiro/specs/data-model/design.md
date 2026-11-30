@@ -80,7 +80,7 @@ core/packages/db/
       ballots.ts              ballots, ballot_reveals
       sessions.ts             guest_sessions, judge_sessions
       idempotency.ts          idempotency_keys
-      budget.ts               model_budget_cap, model_budget_reservations, model_budget_ledger, model_budget_adjustments
+      budget.ts               model_budget_cap, model_budget_reservations, model_budget_settlements, model_budget_ledger, model_budget_adjustments
       verdicts.ts             evaluations, verdicts
       exports.ts              export_releases, export_files
       sealed/
@@ -773,15 +773,32 @@ Append-only. One row per pre-call reservation, keyed by the unique request or ba
 | `id` | `uuid` | not null, **PK** | the unique request or batch id that caused the model call |
 | `cap_id` | `uuid` | not null | FK -> `model_budget_cap.id`. The cap row this reservation was checked against |
 | `amount_micro_usd` | `bigint` | not null | positive micro-USD rounded up, check `> 0` |
-| `state` | `text` | not null | `'open'` or `'settled'`, check constraint |
 | `created_at` | `timestamptz` | not null | |
 
-The reservation transaction reads `model_budget_cap` with `SELECT ... FOR UPDATE`, sums open
-reservations plus settled spend, checks the total against `cap_micro_usd`, then inserts this row
-in the same transaction. Settling a reservation updates `state` to `'settled'` in a later
-transaction once the ledger row commits.
+The reservation transaction reads `model_budget_cap` with `SELECT ... FOR UPDATE`, counts open
+reservations (those with no `model_budget_settlements` row) plus settled spend, checks the total
+against `cap_micro_usd`, then inserts this row in the same transaction. No column on this table
+is ever updated.
 
-Indexes: `CREATE INDEX ASYNC model_budget_reservations_state_idx ON model_budget_reservations (state)`.
+### model_budget_settlements
+
+Append-only. One row per settled or released reservation.
+
+| column | type | null | notes |
+|---|---|---|---|
+| `id` | `uuid` | not null, **PK** | |
+| `reservation_id` | `uuid` | not null | FK -> `model_budget_reservations.id`. The reservation this row closes |
+| `state` | `text` | not null | `'settled'` when a ledger row was inserted in the same transaction, or `'released'` when the model call failed before any spend |
+| `created_at` | `timestamptz` | not null | |
+
+Unique constraint: `(reservation_id)`. One settlement per reservation.
+
+A `'settled'` row is inserted in the same transaction that inserts the `model_budget_ledger`
+row for the run. A `'released'` row is inserted when the call that held the reservation fails
+before any model spend, freeing that amount for future callers. The cap check counts only
+reservations that have no row here.
+
+Indexes: `CREATE INDEX ASYNC model_budget_settlements_reservation_uidx ON model_budget_settlements (reservation_id)`.
 
 ### model_budget_ledger
 
@@ -791,12 +808,12 @@ Append-only spend rows against the fifty US dollar lifetime cap (`evidence.md`).
 |---|---|---|---|
 | `id` | `uuid` | not null, **PK** | |
 | `run_id` | `uuid` | not null | FK -> `runs.id` |
-| `reservation_id` | `uuid` | not null | FK -> `model_budget_reservations.id`. The reservation this ledger row settles |
 | `amount_micro_usd` | `bigint` | not null | positive micro-USD rounded up, check `> 0` |
 | `environment` | `text` | not null | the cap spans all environments, so one `SUM` covers them |
 | `created_at` | `timestamptz` | not null | |
 
-Unique constraint: `(run_id)`: one ledger row per run.
+Unique constraint: `(run_id)`: one ledger row per run. The ledger row and its `'settled'`
+`model_budget_settlements` row are inserted together in one transaction.
 
 ### model_budget_adjustments
 
@@ -897,7 +914,8 @@ Grants, one `GRANT` per migration. Anything not listed is not granted.
 | `round_deadline_extensions` | SELECT | SELECT | SELECT, INSERT | SELECT | |
 | `runs` | SELECT | | SELECT, INSERT | | |
 | `model_budget_cap` | SELECT | | SELECT | | |
-| `model_budget_reservations` | | | SELECT, INSERT, UPDATE (`state`) | | |
+| `model_budget_reservations` | | | SELECT, INSERT | | |
+| `model_budget_settlements` | | | SELECT, INSERT | | |
 | `model_budget_ledger`, `model_budget_adjustments` | SELECT | | SELECT, INSERT | | |
 | `participants`, `invitations`, `voter_sessions` | | | SELECT, INSERT, UPDATE (`invitations.redeemed_at`) | | |
 | `account_links`, `guest_sessions`, `judge_sessions` | | | SELECT, INSERT | | |
@@ -922,6 +940,9 @@ Design points:
 - `poppy_round_operation` can read `sealed.side_seeds` because V3 needs the Counted_Round_Seed to
   build the side-assignment generator. It is a server role. No route returns either seed from this
   connection.
+- The budget cap check counts reservations with no `model_budget_settlements` row as open. A
+  `'settled'` settlement and the matching ledger row are inserted together. A `'released'`
+  settlement frees the reserved amount for future callers without inserting a ledger row.
 - P7's round-state rebuild reads `seats`, `ballots`, and `exclusions`. Those tables are granted to
   `poppy_public_state`, not to `poppy_public_read`, so the rebuild runs on the
   `poppy_public_state` connection. P7 returns only derived state (the computed `'open'`,
@@ -1029,6 +1050,7 @@ Unique indexes are marked.
 | `judge_sessions_round_idx` | `judge_sessions (round_id)` |
 | `idempotency_keys_scope_uidx` (unique) | `idempotency_keys (actor_id, key)` |
 | `model_budget_reservations_state_idx` | `model_budget_reservations (state)` |
+| `model_budget_settlements_reservation_uidx` (unique) | `model_budget_settlements (reservation_id)` |
 | `model_budget_ledger_run_uidx` (unique) | `model_budget_ledger (run_id)` |
 | `model_budget_adjustments_ledger_idx` | `model_budget_adjustments (ledger_id)` |
 | `evaluations_round_workflow_uidx` (unique) | `evaluations (round_id, workflow_version_id)` |
@@ -1362,7 +1384,8 @@ row exists.
 | `ballots` | yes | never corrected. The engine has no undo for a ballot |
 | `exclusions` | yes | a mistaken exclusion is not reversible at the row level. A new round or a documented manual process is needed, PLANNED and outside this spec |
 | `model_budget_ledger` | yes | a correction is a new row in `model_budget_adjustments` that names the ledger row |
-| `model_budget_reservations` | `state` is updated from `'open'` to `'settled'` once | write-once-then-one-mutation |
+| `model_budget_reservations` | yes | no column changes after insert |
+| `model_budget_settlements` | yes | no column changes after insert |
 | `model_budget_adjustments` | yes | a correction of an adjustment is another adjustment |
 | `runs` | yes | a bad run is never edited. A new run is attempted |
 | `workflow_versions` | yes | a new version is a new row |
