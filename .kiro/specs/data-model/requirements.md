@@ -579,31 +579,35 @@ silent violations.
 2. THE System SHALL define every index-creation migration using `CREATE INDEX ASYNC` (or
    `CREATE UNIQUE INDEX ASYNC` for a unique index), as its own migration file, applied after the
    migration that creates the owning table.
-3. THE System SHALL bound every write transaction it defines to at most 3,000 inserted, updated,
+3. THE System SHALL add every foreign key that cannot be declared inline in `CREATE TABLE` using
+   `ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (...) REFERENCES ... NOT VALID`, immediately
+   followed by `ALTER TABLE ASYNC t VALIDATE CONSTRAINT c`; the migration runner SHALL wait on
+   the returned job_id with `sys.wait_for_job(job_id)` before recording the step as done.
+4. THE System SHALL bound every write transaction it defines to at most 3,000 inserted, updated,
    or deleted rows.
-4. WHEN a round's seat count at creation, a release sweep, a `ballot_reveals` write, or an
+5. WHEN a round's seat count at creation, a release sweep, a `ballot_reveals` write, or an
    `evaluations` write would exceed 3,000 rows in one transaction, THE System SHALL split the
    write into multiple batches of at most 3,000 rows each, with each batch its own transaction
    and each batch idempotent under retry.
-5. THE System SHALL NOT define any trigger or any PL/pgSQL function on any table in this
+6. THE System SHALL NOT define any trigger or any PL/pgSQL function on any table in this
    schema.
-6. THE System SHALL retry every write transaction that encounters a Serialization_Conflict
+7. THE System SHALL retry every write transaction that encounters a Serialization_Conflict
    under the Retry_Policy, and SHALL NOT surface the conflict to the caller unless the
    Retry_Policy is exhausted; WHEN the Retry_Policy is exhausted, THE System SHALL raise a
    `RetryExhaustedError` that the service layer maps to a `dependency-unavailable` result, never
    to a successful result and never to a 4xx result.
-7. THE System SHALL use an application-generated random `uuid` as the primary key of every
+8. THE System SHALL use an application-generated random `uuid` as the primary key of every
    table in this schema except `sealed.pairs.id` and `ballots.ballot_token`, which use the
    engine's own text identifiers, and SHALL NOT use a sequential identifier for any primary key.
-8. THE System SHALL NOT pass any database-assigned row order to the engine as an authoritative
+9. THE System SHALL NOT pass any database-assigned row order to the engine as an authoritative
    ordering; the rebuild SHALL sort exclusively on each table's `seq` column in application
    code.
-9. THE System SHALL implement the migration runner so that, after issuing a
-   `CREATE INDEX ASYNC` statement, the runner polls the index-build job's status and records the
-   migration as done only once that job reports completion; the exact job-status mechanism
-   (`sys.jobs` or an `indisvalid` fallback) is flagged **NOT VERIFIED** in the design pending a
-   check on a real cluster, and the runner SHALL fail the migration and stop if the job reports
-   failure.
+10. THE System SHALL implement the migration runner so that, after issuing a
+    `CREATE INDEX ASYNC` statement, the runner polls the index-build job's status and records the
+    migration as done only once that job reports completion; the exact job-status mechanism
+    (`sys.jobs` or an `indisvalid` fallback) is flagged **NOT VERIFIED** in the design pending a
+    check on a real cluster, and the runner SHALL fail the migration and stop if the job reports
+    failure.
 
 ### Requirement 16: Access patterns for public and voter routes
 

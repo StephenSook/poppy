@@ -23,6 +23,11 @@ Source: docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql
 - Isolation is fixed at Repeatable Read with optimistic concurrency.
 - Every write transaction is idempotent and is retried on SQLSTATE 40001 with backoff.
 - Foreign keys are supported and are used. A foreign-key conflict also surfaces as 40001.
+- **Foreign keys added with ALTER TABLE must use NOT VALID.** The syntax is
+  `ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (...) REFERENCES ... NOT VALID`. After that, run
+  `ALTER TABLE ASYNC t VALIDATE CONSTRAINT c`, which returns a job_id. Wait for the job with
+  `sys.wait_for_job(job_id)` before proceeding. Foreign keys declared inline in the CREATE TABLE
+  statement do not need NOT VALID.
 - Indexes are created with CREATE INDEX ASYNC.
 - No triggers and no PL/pgSQL. Plain SQL functions only.
 - No temporary tables. Use CTEs.

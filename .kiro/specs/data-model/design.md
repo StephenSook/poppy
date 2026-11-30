@@ -112,8 +112,12 @@ core/packages/db/
   `exclusions.seat_id`, `sealed.pairs.seat_id`, `seats.replaces_seat_id`) points at the uuid. The
   rebuild maps uuid to engine id on read, and engine id to uuid on write. No export file holds an
   engine seat id.
-- **Foreign keys.** `database.md` says foreign keys are supported and used. "FK →" below is a real
-  foreign key. Each is its own `ALTER TABLE ... ADD CONSTRAINT` migration after both tables exist.
+- **Foreign keys.** `database.md` says foreign keys are supported and used. "FK ->" below is a real
+  foreign key. Each FK that cannot be declared inline in `CREATE TABLE` is added as
+  `ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (...) REFERENCES ... NOT VALID`, then validated
+  with `ALTER TABLE ASYNC t VALIDATE CONSTRAINT c`. The migration runner calls
+  `sys.wait_for_job(job_id)` before marking the step done. FKs declared inline in
+  `CREATE TABLE` do not need the NOT VALID path.
 - **Time.** Every stored instant is `timestamptz`. The engine works in epoch milliseconds, so the
   service layer converts at the boundary. The server's receive time is the engine's `now`
   (`api-contract.md`), and one handler call uses the same `now` for every retry and restart.
@@ -905,6 +909,7 @@ account before a migration that depends on it is written (all PLANNED):
 | `CREATE SCHEMA sealed`, `CREATE ROLE`, `GRANT USAGE ON SCHEMA`, per-table `GRANT` all accepted, and each role is mapped to an IAM role | Create the schema and four roles. Connect as `poppy_public_read` through IAM. Run `SELECT 1 FROM sealed.side_seeds`: expect `permission denied for schema sealed`. Run a `SELECT` on `rounds`: expect success. Repeat for `poppy_export`. Connect as `poppy_round_operation` and confirm `sealed.side_seeds` is readable but `sealed.verdict_seeds` is not. Connect as `poppy_verdict` and confirm `sealed.verdict_seeds` is readable but `sealed.side_seeds` is not |
 | Column-level grants are not needed | The design uses table-level grants only. If a role must see fewer columns of a table, add a view in a later spec. Check that `GRANT SELECT` on a table without `USAGE` on its schema is refused |
 | A unique index treats `NULL`s as distinct | Create `CREATE UNIQUE INDEX ASYNC` on `(round_id, participant_id)` of a scratch table. Insert two rows with a null `participant_id`: expect both to succeed. Needed for `seats` and `ballots (seat_id, entry_index)` |
+| Cross-schema FK `ballots.pair_id -> sealed.pairs.id` is accepted | Add a FK from `ballots.pair_id` to `sealed.pairs.id` using NOT VALID, then validate it. Confirm the migration runner can wait on the job_id from `ALTER TABLE ASYNC VALIDATE CONSTRAINT` via `sys.wait_for_job` |
 | `SELECT ... FOR UPDATE` makes two concurrent transactions on one row conflict | Open two sessions, lock the same row in both, commit both: expect one `40001` |
 | Check constraints in `CREATE TABLE` (the `ballots` evidence check) | Create the table and insert a row that violates the check: expect refusal |
 | The index job wait (see Migrations) | See Migrations |
@@ -915,7 +920,11 @@ One statement per migration file. The order of groups:
 
 1. `CREATE SCHEMA sealed`, then each `CREATE ROLE`.
 2. Each `CREATE TABLE`, parents before children.
-3. Each `ALTER TABLE ... ADD CONSTRAINT ... FOREIGN KEY`.
+3. Each FK that cannot be inline: `ALTER TABLE t ADD CONSTRAINT c FOREIGN KEY (...) REFERENCES ...
+   NOT VALID`, then `ALTER TABLE ASYNC t VALIDATE CONSTRAINT c`. The migration runner waits on
+   the returned job_id with `sys.wait_for_job(job_id)`. The cross-schema FK
+   `ballots.pair_id -> sealed.pairs.id` is included here and is added to the real-cluster spike
+   in the NOT VERIFIED table as an item to confirm.
 4. Each `CREATE [UNIQUE] INDEX ASYNC`, listed in Index list below.
 5. Each `GRANT USAGE ON SCHEMA`, then each table `GRANT`.
 
