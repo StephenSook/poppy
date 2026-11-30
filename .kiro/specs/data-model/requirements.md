@@ -68,9 +68,11 @@ has run, no role or grant has been created, and no property test has executed, p
   that inserts the round's `verdicts` row.
 - **Private_Mapping**: the `sealed.pairs` row linking a pair id to its left/right arm, workflow,
   task, and the two run ids whose outputs were shown.
-- **Idempotency_Key**: a stored `idempotency_keys` row, scoped to `(principal, key, route,
-  round_id)`, that lets a retried request by the same caller replay its original response
-  instead of re-executing side effects.
+- **Idempotency_Key**: a stored `idempotency_keys` row, scoped to `(actor_id, key)`, where
+  `key` is 1 to 128 printable ASCII characters and `actor_id` is the authenticated caller's id.
+  The row also carries a `request_hash` over the canonicalized body and path parameters, an
+  `in-flight` or `done` state, and is eligible for deletion after 30 days. Routes C1-C3, B3 and
+  B5 may carry no `round_id`, so the key scope contains no `round_id` column.
 - **Retry_Policy**: the single retry definition in the design's "Retry policy" section,
   implemented as the frozen `RETRY_POLICY` constant and the `withSerializationRetry` helper in
   `core/packages/db/src/retry.ts`: at most 6 attempts total, full-jitter backoff, a 5-second time
@@ -410,24 +412,28 @@ never read my response.
 #### Acceptance Criteria
 
 1. THE System SHALL store each idempotent request as an `idempotency_keys` row containing
-   `principal`, `key` (1 to 255 characters), `route`, `round_id`, `request_body_hash` (a
-   64-character lowercase hexadecimal SHA-256 digest of the canonicalized request body),
-   `response_status`, and `response_body`.
-2. THE System SHALL enforce a unique constraint on `(principal, key, route, round_id)` across
-   `idempotency_keys` rows.
+   `actor_id` (the authenticated caller's id as text), `key` (1 to 128 printable ASCII
+   characters), `route_id` (a short route identifier), `request_hash` (a 64-character lowercase
+   hexadecimal SHA-256 digest over the canonicalized body and all path parameters), `state`
+   (`'in-flight'` or `'done'`), and a nullable `response` (the stored response body, null while
+   in-flight).
+2. THE System SHALL enforce a unique constraint on `(actor_id, key)` across `idempotency_keys`
+   rows.
 3. THE System SHALL canonicalize a request body before hashing by treating an absent body as
    the empty object `{}` and serializing an object with keys sorted at every depth and no
-   inserted whitespace, so that an absent body and an explicit `{}` body hash identically.
-4. WHEN a request arrives with a `(principal, key, route, round_id)` tuple matching a stored row
-   and the same `request_body_hash`, THE System SHALL return the stored `response_status` and
-   `response_body` without re-running the handler's side effects.
-5. IF a request arrives with a `(principal, key, route, round_id)` tuple matching a stored row
-   but a different `request_body_hash`, THEN THE System SHALL refuse the request as
-   `idempotency-key-reused` with reason `different-body`, and SHALL leave the existing row
-   unchanged.
-6. IF a different principal submits the same `key`, `route`, and `round_id` as an existing row,
-   THEN THE System SHALL treat it as a distinct key scope, SHALL run the handler's side effects,
-   and SHALL store a separate row keyed by that principal.
+   inserted whitespace, so that an absent body and an explicit `{}` body hash identically. Path
+   parameters are appended to the hash input after the body in a fixed, documented order.
+4. WHEN a request arrives with a `(actor_id, key)` tuple matching a stored row whose `state` is
+   `'done'` and the same `request_hash`, THE System SHALL return the stored `response` without
+   re-running the handler's side effects.
+5. IF a request arrives with a `(actor_id, key)` tuple matching a stored row but a different
+   `request_hash`, THEN THE System SHALL refuse the request as `idempotency-key-reused` with
+   reason `different-body`, and SHALL leave the existing row unchanged.
+6. IF a different `actor_id` submits the same `key` as an existing row, THEN THE System SHALL
+   treat it as a distinct key scope, SHALL run the handler's side effects, and SHALL store a
+   separate row keyed by that `actor_id`.
+7. THE System SHALL delete `idempotency_keys` rows whose `created_at` is older than 30 days, in
+   a retention job that deletes in batches of at most 3,000 rows per transaction.
 
 ### Requirement 11: Model budget ledger, adjustments, and reservations
 
@@ -648,10 +654,9 @@ guessing.
 1. WHEN an engine transition rejects an operation, THE System SHALL return the engine's own
    error value unchanged, and SHALL NOT translate it into an HTTP problem itself.
 2. IF a unique-constraint violation occurs on a natural idempotency key (`ballots.ballot_token`,
-   `idempotency_keys` on `(principal, key, route, round_id)`, `invitations.code_hash`, or any
-   unique constraint on `sealed.pairs`), THEN THE System SHALL resolve it by reading the
-   conflicting row within the same transaction, and SHALL NOT surface a raw constraint error to
-   the caller.
+   `idempotency_keys` on `(actor_id, key)`, `invitations.code_hash`, or any unique constraint on
+   `sealed.pairs`), THEN THE System SHALL resolve it by reading the conflicting row within the
+   same transaction, and SHALL NOT surface a raw constraint error to the caller.
 3. IF a task body collision across task sets occurs, THEN THE System SHALL return the explicit
    conflict result defined in Requirement 3, and SHALL NOT surface a raw constraint error.
 4. WHEN a round whose `ready_at` column is null is requested by any read path, THE System SHALL

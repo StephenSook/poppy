@@ -703,23 +703,27 @@ Indexes: `CREATE INDEX ASYNC guest_sessions_round_idx ON guest_sessions (round_i
 | column | type | null | notes |
 |---|---|---|---|
 | `id` | `uuid` | not null, **PK** | |
-| `principal` | `text` | not null | the caller: the participant id from the voter session, as text |
-| `key` | `text` | not null | the `Idempotency-Key` header value |
-| `route` | `text` | not null | e.g. `'post /v1/rounds/{roundId}/seat'` |
-| `round_id` | `uuid` | not null | the `roundId` path parameter |
-| `request_body_hash` | `text` | not null | SHA-256 of the canonical body |
-| `response_status` | `smallint` | not null | |
-| `response_body` | `jsonb` | not null | replayed verbatim |
+| `actor_id` | `text` | not null | the authenticated caller's id |
+| `key` | `text` | not null | the `Idempotency-Key` header value, 1 to 128 printable ASCII characters, check constraint |
+| `route_id` | `text` | not null | a short route identifier, e.g. `'post /v1/rounds/{roundId}/seat'` |
+| `request_hash` | `text` | not null | SHA-256 of the canonicalized body plus path parameters, in a fixed order |
+| `state` | `text` | not null | `'in-flight'` or `'done'`, check constraint |
+| `response` | `jsonb` | null | null while in-flight; set to the full response object when `state` becomes `'done'` |
 | `created_at` | `timestamptz` | not null | |
 
-Unique constraint: `(principal, key, route, round_id)`. Keying on `(key, route)` alone would let a
-second voter send another voter's key and read back that voter's seat response.
+Unique constraint: `(actor_id, key)`. Keying on `key` alone would let a second actor send another
+actor's key and read back that actor's response.
 
 **Canonical body.** Before hashing, the body is canonicalized: an absent body becomes the empty
 object `{}`; an object is serialized with keys sorted at every depth, no whitespace, and strings
-as JSON escapes them. V2's body schema is the strict empty object, so an absent body and `{}`
-produce the same hash. A reused `(principal, key, route, round_id)` with a different hash is
-refused as `idempotency-key-reused` with `reason: 'different-body'`.
+as JSON escapes them. Path parameters (such as `roundId`) are appended after the body in a fixed,
+documented order. V2's body schema is the strict empty object, so an absent body and `{}` produce
+the same hash. A reused `(actor_id, key)` with a different hash is refused as
+`idempotency-key-reused` with `reason: 'different-body'`.
+
+**Retention.** A job deletes rows whose `created_at` is older than 30 days, in batches of at
+most 3,000 rows per transaction. The `poppy_round_operation` role holds DELETE on this table for
+the retention job.
 
 ### model_budget_cap
 
@@ -876,7 +880,7 @@ Grants, one `GRANT` per migration. Anything not listed is not granted.
 | `exclusions` | | SELECT | SELECT, INSERT | SELECT | SELECT |
 | `ballots` | | SELECT | SELECT, INSERT | SELECT | SELECT |
 | `ballot_reveals` | | SELECT | | INSERT | SELECT |
-| `idempotency_keys` | | | SELECT, INSERT | | |
+| `idempotency_keys` | | | SELECT, INSERT, UPDATE (`state`, `response`), DELETE (retention) | | |
 | `evaluations` | SELECT | SELECT | | SELECT, INSERT | SELECT |
 | `verdicts` | SELECT | SELECT | | SELECT, INSERT | SELECT |
 | `export_releases`, `export_files` | SELECT | | | | SELECT, INSERT |
@@ -997,7 +1001,7 @@ Unique indexes are marked.
 | `ballot_reveals_round_idx` | `ballot_reveals (round_id)` |
 | `guest_sessions_round_idx` | `guest_sessions (round_id)` |
 | `judge_sessions_round_idx` | `judge_sessions (round_id)` |
-| `idempotency_keys_scope_uidx` (unique) | `idempotency_keys (principal, key, route, round_id)` |
+| `idempotency_keys_scope_uidx` (unique) | `idempotency_keys (actor_id, key)` |
 | `model_budget_reservations_state_idx` | `model_budget_reservations (state)` |
 | `model_budget_ledger_run_uidx` (unique) | `model_budget_ledger (run_id)` |
 | `model_budget_adjustments_ledger_idx` | `model_budget_adjustments (ledger_id)` |
@@ -1096,12 +1100,12 @@ participant exists when the invitation is issued.
 ```pascal
 PROCEDURE claimSeat(roundId, participant, idempotencyKey, body, now)
   canonical ← canonicalBody(body)                         // absent body = {}
-  bodyHash  ← sha256(canonical)
-  existing  ← SELECT ... FROM idempotency_keys WHERE principal = participant AND key = idempotencyKey
-                AND route = 'post /v1/rounds/{roundId}/seat' AND round_id = roundId
+  bodyHash  ← sha256(canonical + roundId)                 // path param appended after body
+  existing  ← SELECT ... FROM idempotency_keys WHERE actor_id = participant AND key = idempotencyKey
   IF existing IS NOT NULL THEN
-    IF existing.request_body_hash <> bodyHash THEN RETURN problem('idempotency-key-reused', 'different-body') END IF
-    RETURN existing.response_status, existing.response_body
+    IF existing.request_hash <> bodyHash THEN RETURN problem('idempotency-key-reused', 'different-body') END IF
+    IF existing.state = 'done' THEN RETURN existing.response END IF
+    RETURN problem('idempotency-key-in-flight')
   END IF
 
   result ← runRoundOperation(roundId, now, (state) →
