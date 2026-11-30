@@ -1596,3 +1596,58 @@ property test in this list has executed.
   design only stores `evaluations.attempt_number`.
 - The side-assignment generator that V3 builds from the round seed is owned by the API spec.
 - A job that fills replacement seats ahead of a voter's V2 call is PLANNED, not required here.
+
+---
+
+## Open review items
+
+These items were raised in the spec review and are deferred pending decisions or input from
+other spec owners. No migration or code should be written for these until each item is resolved.
+
+**Item 12: Invitation expiry and judge role**
+
+`invitations` has no `expires_at` column and no `role` column. The contract needs an `expired`
+state to give a not-found response on a stale code, and judge invitations require a distinct
+role. Needed before V1 is implemented:
+
+- Add `invitations.expires_at timestamptz not null` and `invitations.role text not null` with a
+  check constraint limiting values to `'voter'` and `'judge'`.
+- Document which path creates a judge session on redemption: a redeemed judge invitation inserts
+  a `judge_sessions` row (referencing `account_links.id`) instead of a `voter_sessions` row,
+  and V1 returns a judge token rather than a voter token.
+- V1 must check `expires_at` before setting `redeemed_at`; an expired code returns `not-found`.
+
+Decision needed from: api-contract owner (whether `expired` is a distinct response code or
+mapped to `not-found`).
+
+**Item 14: Commitment salts and offline body guessing**
+
+`task_sets.retirement_salt` and `sealed.task_bodies.commitment_salt` are stored but never read
+by any application path. `tasks.csv` publishes the unsalted SHA-256 of still-sealed bodies
+(`tasks.commitment`), so a short body can be guessed offline against the published commitment.
+
+Two options under consideration:
+
+1. Drop both salt columns (they serve no current purpose) and leave commitments as `hash(body)`.
+2. Change commitments to `hash(salt + body)`, reveal the salt at retirement, and verify against
+   that form. This requires a change to the engine's `HashFn` contract.
+
+Decision needed from: arena-core owner, on whether commitments should become `hash(salt + body)`
+with the salt revealed at retirement. Until that decision lands, the columns remain and no task
+body is published in any export file.
+
+**Item 15: evaluations naming, lastBatchAt source, and seeding invariant**
+
+Three related issues with no blocking dependency on each other:
+
+1. The `evaluations` table name collides with the contract's creator-evaluation concept. A
+   rename to `round_attempts` would avoid the collision but requires updating every reference in
+   this spec, the export files, and any downstream code.
+2. `StatusResponse.lastBatchAt` has no source table in this design. The field's backing table is
+   marked PLANNED; it cannot be served until that table exists.
+3. There is no requirement or property test asserting that the seeding path writes zero rows to
+   `ballots`, `ballot_reveals`, `evaluations`, and `verdicts`, and reads no task body from a
+   sealed repo path. This invariant should be a named property test before seeding code is
+   written.
+
+Decision needed from: api-contract owner (rename scope), arena-core owner (batch table design).
