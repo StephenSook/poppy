@@ -409,6 +409,25 @@ network retry or a race condition can never record a duplicate or conflicting vo
     change and, where the outcome is exclusion, exactly one new `exclusions` row, in that same
     transaction.
 
+### Requirement 10a: One-time round deadline extension
+
+**User Story:** As an operator, I want a pre-registered 24-hour deadline extension recorded
+durably before it takes effect, so that it survives a crash and is applied exactly once by
+the state loader without mutating the immutable `rounds.round_deadline` column.
+
+#### Acceptance Criteria
+
+1. THE System SHALL store each pre-registered extension as a `round_deadline_extensions` row
+   containing `round_id` (unique), `new_deadline`, `decided_at`, and `reason_code`, and SHALL
+   NOT update or delete a row once inserted.
+2. THE System SHALL enforce a unique constraint on `round_deadline_extensions.round_id`, so that
+   at most one extension exists per round.
+3. `loadRoundState` SHALL apply the extension only when the `round_deadline_extensions` row
+   exists AND its `decided_at` is before the original `rounds.round_deadline`; otherwise the
+   original deadline is used unchanged.
+4. THE System SHALL NOT update `rounds.round_deadline`; the extended deadline exists only in
+   `round_deadline_extensions`.
+
 ### Requirement 10: Idempotency keys
 
 **User Story:** As a client application, I want a retried write request to replay its original

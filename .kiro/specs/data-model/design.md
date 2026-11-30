@@ -73,7 +73,7 @@ core/packages/db/
       workflows.ts            workflows, workflow_versions
       envelopes.ts            arena_envelopes
       tasks.ts                task_sets, tasks
-      rounds.ts               rounds
+      rounds.ts               rounds, round_deadline_extensions
       runs.ts                 runs
       participants.ts         participants, invitations, account_links, voter_sessions
       seats.ts                seats, exclusions
@@ -423,6 +423,27 @@ END PROCEDURE
 A crash after step 1 leaves a round with no `ready_at`. It is invisible to every read and is
 resumed by calling `createRound` again with the same ids. Seat `seq` equals the seat index, so a
 fresh round's seat order is the engine's.
+
+### round_deadline_extensions
+
+Append-only. At most one row per round. Applied by `loadRoundState` to extend the effective
+deadline without mutating `rounds.round_deadline`.
+
+| column | type | null | notes |
+|---|---|---|---|
+| `id` | `uuid` | not null, **PK** | |
+| `round_id` | `uuid` | not null | FK -> `rounds.id` |
+| `new_deadline` | `timestamptz` | not null | the extended deadline |
+| `decided_at` | `timestamptz` | not null | when the extension was recorded; must be before `rounds.round_deadline` for `loadRoundState` to apply it |
+| `reason_code` | `text` | not null | a short operator-supplied code |
+| `created_at` | `timestamptz` | not null | |
+
+Unique constraint: `(round_id)`. One extension per round.
+Indexes: `CREATE INDEX ASYNC round_deadline_extensions_round_uidx ON round_deadline_extensions (round_id)`.
+
+`loadRoundState` reads this table alongside `rounds`. If a row exists and `decided_at < rounds.round_deadline`,
+the effective deadline passed to `restoreRoundState` is `new_deadline` instead of `round_deadline`.
+No other path reads or writes this table.
 
 ### sealed.side_seeds
 
@@ -873,6 +894,7 @@ Grants, one `GRANT` per migration. Anything not listed is not granted.
 | `task_sets` | SELECT | | SELECT, INSERT, UPDATE (retirement) | | SELECT |
 | `tasks` | SELECT | | SELECT, INSERT | | SELECT |
 | `rounds` | SELECT | SELECT | SELECT, INSERT, UPDATE (`closed`, `ready_at`) | SELECT | SELECT |
+| `round_deadline_extensions` | SELECT | SELECT | SELECT, INSERT | SELECT | |
 | `runs` | SELECT | | SELECT, INSERT | | |
 | `model_budget_cap` | SELECT | | SELECT | | |
 | `model_budget_reservations` | | | SELECT, INSERT, UPDATE (`state`) | | |
@@ -975,6 +997,7 @@ Unique indexes are marked.
 | `task_bodies_task_set_idx` | `sealed.task_bodies (task_set_id)` |
 | `rounds_arena_idx` | `rounds (arena_id)` |
 | `rounds_task_set_idx` | `rounds (task_set_id)` |
+| `round_deadline_extensions_round_uidx` (unique) | `round_deadline_extensions (round_id)` |
 | `runs_workflow_version_idx` | `runs (workflow_version_id)` |
 | `runs_task_idx` | `runs (task_id)` |
 | `pairs_seat_entry_uidx` (unique) | `sealed.pairs (seat_id, entry_index)` |
@@ -1192,8 +1215,14 @@ Without this write path no seat would ever be `filled` and no round could comple
 
 ```pascal
 FUNCTION loadRoundState(db, roundId) -> Result<RoundState, EngineError>
-  round ← SELECT plan, round_deadline, exclusion_rules, closed, ready_at FROM rounds WHERE id = roundId
+  round     <- SELECT plan, round_deadline, exclusion_rules, closed, ready_at FROM rounds WHERE id = roundId
+  extension <- SELECT new_deadline, decided_at FROM round_deadline_extensions WHERE round_id = roundId
   IF round.ready_at IS NULL THEN RETURN RoundNotReady END IF      // a half-created round is never loaded
+
+  effectiveDeadline <- round.round_deadline
+  IF extension IS NOT NULL AND extension.decided_at < round.round_deadline THEN
+    effectiveDeadline <- extension.new_deadline
+  END IF
 
   seatRows      ← SELECT * FROM seats      WHERE round_id = roundId
   ballotRows    ← SELECT * FROM ballots    WHERE round_id = roundId AND evidence_class = 'counted'
@@ -1212,7 +1241,7 @@ FUNCTION loadRoundState(db, roundId) -> Result<RoundState, EngineError>
                                   recordedAt: epochMs(r.recorded_at) }),
     seats:   seatRows.map(toSeatPlain),          // see below
     plan:    round.plan,
-    roundDeadline: epochMs(round.round_deadline),
+    roundDeadline: epochMs(effectiveDeadline),
     exclusions: exclusionRows.map(r → { seatId: engineIdOf[r.seat_id], ruleId: r.rule_id })
   }
   IF round.exclusion_rules IS NOT NULL THEN plain.exclusionRules ← round.exclusion_rules END IF
