@@ -717,12 +717,7 @@ separate so a DSQL-only guarantee is never assumed to hold on PostgreSQL.
    against PostgreSQL.
 5. THE System SHALL abort every test, before opening any database connection, if the configured
    connection target is not a designated test cluster or a Dockerized PostgreSQL instance.
-6. THE System SHALL run a schema check that fails the build if any migration file in this spec
-   contains a table or column name with the word `payment`, `stripe`, `credit`, `payout`, or
-   `listing`. This check applies only to migration files under `core/packages/db/drizzle/`; it
-   does not apply to test files, schema definition files, or any file outside the migration
-   directory.
-7. THE System SHALL keep `CREATE ROLE` and `GRANT` statements in migration files and SHALL NOT
+6. THE System SHALL keep `CREATE ROLE` and `GRANT` statements in migration files and SHALL NOT
    include any IAM role ARN or AWS account id in any migration file. IAM role mappings SHALL be
    applied by the deploy step, reading ARNs from deploy-time parameters. The build SHALL fail if
    any migration file contains the string `arn:aws`.
