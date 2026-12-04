@@ -45,6 +45,8 @@ on main are not yet listed.
 | 670fdd0 | test(api): write test rows only to TEST_DATABASE_URL, never the dev database | other (Claude Code) |
 | 5ba7428 | docs: add the back-end run guide with what ran and what is planned | other (Claude Code) |
 | 5bbdebb | build(infra): add the CDK stack for DSQL, the API on Lambda and one CloudFront site per app | other (Claude Code, Stephen's session) |
+| 757aaac | fix(infra): keep the brand lowercase in the stack name | other (Claude Code, Stephen's session) |
+| b21362a | feat(api): connect to Aurora DSQL with IAM tokens and read outputs from S3 | Kiro CLI (ACP, driven by Claude Code) |
 
 This file itself: other (Claude Code).
 
