@@ -143,6 +143,7 @@ export {
   PRACTICE_LABELS,
   PracticeScreen,
 } from './screens/PracticeScreen.tsx';
+export { VERDICT_RULE_TEXT } from './lib/verdictRule.ts';
 export { usePracticeBallot, usePracticeNextPair } from './hooks/usePractice.ts';
 export type {
   ArenaEvent,

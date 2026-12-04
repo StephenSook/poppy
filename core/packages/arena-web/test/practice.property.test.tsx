@@ -275,8 +275,10 @@ describe('Practice_Screen properties', () => {
           fireEvent.click(byId(container, 'practice-choice-left') as HTMLElement);
           await waitFor(() => expect(practiceState(container)).toBe('reveal-shown'), PRACTICE_WAIT);
           const text = byId(container, 'practice-reveal')?.textContent ?? '';
-          const left = text.includes('Workflow: Left');
-          const right = text.includes('Workflow: Right');
+          const caption = (id: string) =>
+            byId(container, id)?.closest('figure')?.querySelector('figcaption')?.textContent ?? '';
+          const left = caption('practice-option-a') === 'Workflow';
+          const right = caption('practice-option-b') === 'Workflow';
           expect(left).toBe(workflowOutputId === pair.leftOutputId);
           expect(right).toBe(workflowOutputId === pair.rightOutputId && workflowOutputId !== pair.leftOutputId);
           if (!left && !right) expect(text).toContain('could not be read');
