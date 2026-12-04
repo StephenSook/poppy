@@ -1,0 +1,131 @@
+import { Button, textTokenPairClass } from '@poppy/ui';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ErrorPanel } from '../components/ErrorPanel.tsx';
+import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
+import { useRedeem } from '../hooks/useRedeem.ts';
+import { setSessionToken } from '../session.ts';
+
+export const JOIN_TEST_IDS = {
+  screen: 'join-screen',
+  halloween: 'join-trick-or-treat',
+  field: 'join-code-field',
+  submit: 'join-submit',
+  noRound: 'join-no-round',
+  homeLink: 'join-home-link',
+} as const;
+
+export const JOIN_HALLOWEEN_TEXT = 'Trick or treat?';
+export const JOIN_NO_ROUND_TEXT = 'You are in. Choose a round on the home page to start voting.';
+
+const body = textTokenPairClass('JoinScreen', 'ink', 'paper');
+const secondary = textTokenPairClass('JoinScreen', 'ink-2', 'paper');
+const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poppy';
+
+/** Reads the raw query string, so a code is never altered by the router's JSON search parsing. */
+function readEntryParams(searchStr: string): { code: string; round: string | null } {
+  const params = new URLSearchParams(searchStr);
+  return { code: params.get('code') ?? '', round: params.get('round') };
+}
+
+/**
+ * Takes an invitation code and redeems it. A `code` in the address fills the field, is removed
+ * from the address bar, and is never submitted without the voter pressing the submit control.
+ * The round to vote in comes from an optional `round` parameter, because the redeem response
+ * carries none.
+ */
+export function JoinScreen() {
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+  const navigate = useNavigate();
+  const redeem = useRedeem();
+  const [joined, setJoined] = useState(false);
+  // Focus the heading on mount and again when the screen swaps the form for the joined message.
+  const headingRef = useHeadingFocus(joined);
+
+  // Read once, on the first render, so the field is filled before the address is cleaned.
+  const [entry] = useState(() => readEntryParams(searchStr));
+  const [code, setCode] = useState(entry.code);
+
+  // Strip the parameters once after mount. The state above already kept their values.
+  useEffect(() => {
+    if (entry.code !== '' || entry.round !== null) {
+      void navigate({ to: '/join', search: {}, replace: true });
+    }
+  }, [entry, navigate]);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (code === '' || redeem.isPending) return;
+    redeem.mutate(code, {
+      onSuccess: (response) => {
+        setSessionToken(response.sessionToken);
+        if (entry.round === null) {
+          setJoined(true);
+        } else {
+          void navigate({ to: '/vote/$roundId', params: { roundId: entry.round } });
+        }
+      },
+    });
+  }
+
+  return (
+    <section data-testid={JOIN_TEST_IDS.screen} className={`flex flex-col gap-6 ${body.className}`}>
+      <h1 ref={headingRef} tabIndex={-1} className="heading text-h2">
+        Join a round
+      </h1>
+
+      {joined ? (
+        <div data-testid={JOIN_TEST_IDS.noRound} className="flex flex-col gap-3">
+          <p role="status" className="text-body">
+            {JOIN_NO_ROUND_TEXT}
+          </p>
+          <div>
+            <Button asChild>
+              <Link to="/" data-testid={JOIN_TEST_IDS.homeLink}>
+                Go to home
+              </Link>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3">
+          <p data-testid={JOIN_TEST_IDS.halloween} className={`label ${secondary.text}`}>
+            {JOIN_HALLOWEEN_TEXT}
+          </p>
+          <label htmlFor="join-code" className="text-body font-semibold">
+            Invitation code
+          </label>
+          <input
+            id="join-code"
+            data-testid={JOIN_TEST_IDS.field}
+            name="invitationCode"
+            type="text"
+            value={code}
+            onChange={(event) => {
+              setCode(event.target.value);
+            }}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            required
+            className={`rounded-control border border-hairline bg-paper px-3 py-2 font-mono text-body text-ink ${focusClass}`}
+          />
+          <div>
+            <Button type="submit" data-testid={JOIN_TEST_IDS.submit} disabled={redeem.isPending}>
+              Join
+            </Button>
+          </div>
+        </form>
+      )}
+
+      {redeem.isError ? (
+        <ErrorPanel
+          error={redeem.error as Parameters<typeof ErrorPanel>[0]['error']}
+          onRetry={() => {
+            redeem.reset();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

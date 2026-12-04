@@ -1,0 +1,328 @@
+{
+  "pbtResults": {
+    "1.3 Add the pinned-version validator, its property test and the check:versions script": {
+      "status": "passed",
+      "lastRunTimestamp": 1795567280089
+    },
+    "1.4 Add the app-name scanner, its property test and the check:app-names script": {
+      "status": "passed",
+      "lastRunTimestamp": 1795567428019
+    },
+    "4.3 Add the color lint scanner, its property test and the lint:colors script": {
+      "status": "passed",
+      "lastRunTimestamp": 1795568777895
+    }
+  },
+  "executionHistory": {
+    "1.1 Add the Turborepo build task, a root build script and the shared tsconfig base": [
+      {
+        "executionId": "8ce0bda1-6f71-49eb-8f57-59c7434c20a7",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795566923476
+      },
+      {
+        "executionId": "8ce0bda1-6f71-49eb-8f57-59c7434c20a7",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795566948424
+      }
+    ],
+    "1.2 Create the checks package with its tsconfig flag test and the .env.example test": [
+      {
+        "executionId": "8ce0bda1-6f71-49eb-8f57-59c7434c20a7",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795566950219
+      },
+      {
+        "executionId": "8ce0bda1-6f71-49eb-8f57-59c7434c20a7",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567014655
+      }
+    ],
+    "1.3 Add the pinned-version validator, its property test and the check:versions script": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567175511
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567289752
+      }
+    ],
+    "1.4 Add the app-name scanner, its property test and the check:app-names script": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567292594
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567349199
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567356075
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567440188
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567466304
+      },
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567554108
+      }
+    ],
+    "1. Workspace and checks package": [
+      {
+        "executionId": "29cfdcb0-e5af-4479-a069-896b924441fe",
+        "chatSessionId": "sess_661cdda7-5928-4d38-a6d3-cf0efab4f342",
+        "timestamp": 1795567440198
+      }
+    ],
+    "2.1 Edit tech.md for the no-mocks client decision": [
+      {
+        "executionId": "e2e4a814-e011-431b-9736-0f91ec7464c6",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567849238
+      },
+      {
+        "executionId": "e2e4a814-e011-431b-9736-0f91ec7464c6",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567878286
+      }
+    ],
+    "4.1 Create the ui package with the Tailwind theme and typed tokens": [
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795567992196
+      },
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568125033
+      }
+    ],
+    "4.2 Add self-hosted fonts, OFL licenses and the reduced-motion layer": [
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568132119
+      },
+      {
+        "executionId": "e4b839b2-1b3e-4b2a-bf8e-39d597d80d89",
+        "chatSessionId": "sess_e88928c0-b693-40f3-ab6b-9924b1332b87",
+        "timestamp": 1795568249555
+      }
+    ],
+    "4.3 Add the color lint scanner, its property test and the lint:colors script": [
+      {
+        "executionId": "681df871-7d8d-4468-890f-6c0216915777",
+        "chatSessionId": "sess_fcf68f3e-92f0-4915-b404-559d1ae509c8",
+        "timestamp": 1795568621098
+      },
+      {
+        "executionId": "681df871-7d8d-4468-890f-6c0216915777",
+        "chatSessionId": "sess_fcf68f3e-92f0-4915-b404-559d1ae509c8",
+        "timestamp": 1795568793146
+      }
+    ],
+    "4.4 Add contrast computation, the published pair list, check:contrast and useTextTokenPair": [
+      {
+        "executionId": "681df871-7d8d-4468-890f-6c0216915777",
+        "chatSessionId": "sess_fcf68f3e-92f0-4915-b404-559d1ae509c8",
+        "timestamp": 1795568798172
+      },
+      {
+        "executionId": "681df871-7d8d-4468-890f-6c0216915777",
+        "chatSessionId": "sess_fcf68f3e-92f0-4915-b404-559d1ae509c8",
+        "timestamp": 1795569038003
+      }
+    ],
+    "4.5 Add the token-only shadcn Button and the ui public exports": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569385838
+      },
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569520981
+      }
+    ],
+    "4. UI kit (core/packages/ui)": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569520991
+      }
+    ],
+    "5.1 Create the arena-web package with ArenaConfig and its validator": [
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569521131
+      },
+      {
+        "executionId": "52912681-3200-4d5c-a685-3eb620da2724",
+        "chatSessionId": "sess_c4ceb9e4-cdcf-4210-aaf1-94712b76cfdc",
+        "timestamp": 1795569594878
+      }
+    ],
+    "7.1 Create the api-client package with URL helpers, configuration and the fetch mutator success path": [
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570735010
+      },
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570847113
+      }
+    ],
+    "7.2 Add the Orval configs, the Prettier config and the regenerate script": [
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795570856972
+      },
+      {
+        "executionId": "cda9cc6a-db36-4ce9-a584-22270eb83cc1",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795571216847
+      }
+    ],
+    "7.3 Generate and commit the client output with its shape and idempotence tests": [
+      {
+        "executionId": "9fbb5715-f2cc-4d98-822a-0b910dbd5d24",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795571381777
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572067541
+      }
+    ],
+    "7.4 Add problem+json error mapping with typed errors": [
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572072934
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572365043
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572380186
+      },
+      {
+        "executionId": "bfe96a05-d182-4652-8a56-367ac4c55855",
+        "chatSessionId": "sess_1b918e3f-480f-433c-9ea3-eac679552591",
+        "timestamp": 1795572507389
+      }
+    ],
+    "7.5 Add the drift check script and the planted-change test": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573016468
+      },
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573134985
+      }
+    ],
+    "7.6 Add the api-client dependency check and the no-mock scan": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573137369
+      },
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573470183
+      }
+    ],
+    "7. API client (core/packages/api-client)": [
+      {
+        "executionId": "6fc3cfeb-ef19-4e2d-8b97-8b17ead57669",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573470193
+      }
+    ],
+    "9.1 Create the design-arena shell: skeleton, Arena_Config and root route": [
+      {
+        "executionId": "ed9efe4e-56cd-48ce-8e14-10020a04ea9d",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573707472
+      },
+      {
+        "executionId": "ed9efe4e-56cd-48ce-8e14-10020a04ea9d",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573879002
+      }
+    ],
+    "9.2 Add the design-arena entry, Vite build, localhost scanner and build output test": [
+      {
+        "executionId": "ed9efe4e-56cd-48ce-8e14-10020a04ea9d",
+        "chatSessionId": "sess_f74e464e-2279-4a9e-a8c6-cff1733e6202",
+        "timestamp": 1795573884899
+      }
+    ],
+    "9.3 Create the writing-arena shell: skeleton, Arena_Config and root route": [
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574613530
+      },
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574677260
+      }
+    ],
+    "9.4 Add the writing-arena entry, Vite build and build output test": [
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574678920
+      },
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574766055
+      },
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574825822
+      }
+    ],
+    "9. App shells": [
+      {
+        "executionId": "747f9b3e-18d3-49cd-aa14-39a8df913213",
+        "chatSessionId": "sess_21c41362-2f91-4ece-8426-9b0ad51b58d0",
+        "timestamp": 1795574766067
+      }
+    ]
+  }
+}
