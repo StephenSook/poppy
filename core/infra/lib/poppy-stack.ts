@@ -39,7 +39,7 @@ function privateBucket(scope: Construct, id: string): s3.Bucket {
   });
 }
 
-export class PoppyStack extends Stack {
+export class PlatformStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
     super(scope, id, props);
 
