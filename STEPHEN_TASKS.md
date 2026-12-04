@@ -1,6 +1,6 @@
 # Stephen's tasks (poppy, Kiroween 2026)
 
-> **Status note (Dec 4).** This task list comes from the plan we wrote on Nov 22 and 23. We did not keep its status marks up to date, so the TODO marks do not show what was built. What shipped is in README.md ("What's real") and, commit by commit, in docs/kiro/AUTHORSHIP.md. Some planned rows were not built: payments, sign-in (auth, Turnstile, Clerk), the poppy power, .kiro/settings/mcp.json, AGENTS.md, the rematch spec and the stage-one check script.
+> **Status note (Dec 4).** This task list comes from the plan we wrote on Nov 22 and 23. Its rows and dates show the plan, not what was built. What shipped is in README.md ("What's real") and, commit by commit, in docs/kiro/AUTHORSHIP.md. Some planned rows were not built: payments, sign-in (auth, Turnstile, Clerk), the poppy power, .kiro/settings/mcp.json, AGENTS.md, the rematch spec and the stage-one check script.
 
 Pulled from PLAN.md in this folder (2026-11-23, from 17:31 EST). If this file and PLAN.md disagree, PLAN.md wins.
 
