@@ -6,7 +6,7 @@ import type { Manifest } from '../manifest/load.js';
 import { buildRenderedRequest } from '../manifest/render.js';
 import { resolveRunPlan, type RunPlanDb, type ValidatedRunRequest } from '../manifest/validate.js';
 import type { CountTokensRequest, ModelClient } from '../model-client/types.js';
-import { runWorstCase, stepWorstCase } from '../pricing/worst-case.js';
+import { countPreviousPlaceholders, runWorstCase, stepWorstCase } from '../pricing/worst-case.js';
 
 /** Most Run_Requests `--direct` accepts (Requirement 7.12). */
 export const MAX_DIRECT_REQUESTS = 2;
@@ -79,7 +79,10 @@ export async function computeWorstCases(
         messages: rendered.messages,
       };
       stepWorstCases.push(
-        await stepWorstCase(envelope.max_tokens, () => client.countTokens(countRequest), countRequest),
+        await stepWorstCase(envelope.max_tokens, () => client.countTokens(countRequest), countRequest, {
+          occurrences: index === 0 ? 0 : countPreviousPlaceholders(step.user),
+          previousMaxTokens: envelope.max_tokens,
+        }),
       );
     }
     planned.push({ request, stepWorstCases, runWorstCaseMicroUsd: runWorstCase(stepWorstCases) });
