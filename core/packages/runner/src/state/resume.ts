@@ -1,5 +1,52 @@
-import { UnknownBatchStateError } from '../errors';
-import type { RunRequestState, StateFile } from './schema';
+import { ReconciliationRequiredError, StateMismatchError, UnknownBatchStateError } from '../errors';
+import type { AttemptMode, RunRequestState, StateFile } from './schema';
+
+/**
+ * Refuses a state that holds an attempt whose outcome is unknown: a batch create that ended with
+ * no answer, or a direct send with no recorded result. Either may have billed. The caller sends
+ * nothing and releases nothing until the attempt is reconciled by hand.
+ */
+export function assertNoUnreconciled(state: StateFile): void {
+  if (state.batches.some((batch) => batch.needsReconciliation === true)) {
+    throw new ReconciliationRequiredError(
+      'A batch create ended with no answer and may have been accepted. Reservations stay open. Reconcile it before collecting.',
+    );
+  }
+  if (state.runRequests.some((request) => request.pendingDirectStep !== undefined)) {
+    throw new ReconciliationRequiredError(
+      'A direct send has no recorded result and may have been billed. Reservations stay open. Reconcile it before collecting.',
+    );
+  }
+}
+
+/** Every mode the state already holds an attempt in. Empty before the first attempt. */
+export function recordedModes(state: StateFile): ReadonlySet<AttemptMode> {
+  const modes = new Set<AttemptMode>();
+  if (state.batches.length > 0) modes.add('batch');
+  for (const request of state.runRequests) {
+    for (const step of request.steps) modes.add(step.mode);
+    if (request.pendingDirectStep !== undefined) modes.add('direct');
+  }
+  return modes;
+}
+
+/**
+ * Refuses a requested mode that differs from the recorded one, or a state that mixes both.
+ * Direct steps are priced at the Standard_Rate and batch steps at the Batch_Rate, and a saved
+ * batch id is polled, never sent again as a direct call (or the reverse).
+ */
+export function assertModeMatches(state: StateFile, requested: AttemptMode): void {
+  const modes = recordedModes(state);
+  if (modes.size > 1) {
+    throw new StateMismatchError('The state file records both batch and direct attempts.');
+  }
+  const [recorded] = modes;
+  if (recorded !== undefined && recorded !== requested) {
+    throw new StateMismatchError(
+      `The state file was run in ${recorded} mode. ${requested === 'direct' ? 'Remove --direct.' : 'Add --direct.'}`,
+    );
+  }
+}
 
 /** Index of the first Step with no recorded result, or null when the Run_Request has ended. */
 export function nextStepIndex(request: RunRequestState): number | null {

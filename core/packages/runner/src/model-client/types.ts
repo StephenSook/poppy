@@ -2,6 +2,18 @@ import type { TokenUsage } from '../pricing/cost';
 
 export type { TokenUsage } from '../pricing/cost';
 
+/**
+ * The provider confirmed it rejected a call before accepting it (an HTTP 4xx other than a
+ * timeout or a conflict). Nothing was billed, so the reservation may be released. Any other
+ * failure leaves the outcome unknown.
+ */
+export class ProviderRejectedError extends Error {
+  constructor(message = 'The provider rejected the call before accepting it.') {
+    super(message);
+    this.name = 'ProviderRejectedError';
+  }
+}
+
 /** The outcome of one Step of one Run_Request, as returned by the Model_Client. */
 export type RunOutcome =
   | { readonly kind: 'ok'; readonly text: string; readonly usage: TokenUsage }

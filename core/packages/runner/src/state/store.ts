@@ -89,6 +89,33 @@ export function recordBatchId(state: StateFile, stepIndex: number, batchId: stri
   };
 }
 
+/** Records that the batch create for a step index ended with no answer. It may have been accepted. */
+export function markBatchNeedsReconciliation(state: StateFile, stepIndex: number): StateFile {
+  if (!state.batches.some((batch) => batch.stepIndex === stepIndex)) {
+    throw new StateFileInvalidError('No batch create is recorded for this step index.');
+  }
+  return {
+    ...state,
+    batches: state.batches.map((batch) =>
+      batch.stepIndex === stepIndex ? { ...batch, needsReconciliation: true as const } : batch,
+    ),
+  };
+}
+
+/** Records that a direct send for one run is about to be called (before the call). */
+export function markDirectPending(state: StateFile, runId: string, stepIndex: number): StateFile {
+  const target = state.runRequests.find((request) => request.runId === runId);
+  if (target === undefined || target.pendingDirectStep !== undefined || stepIndex !== target.steps.length) {
+    throw new StateFileInvalidError('A direct send cannot be recorded for this run request and step.');
+  }
+  return {
+    ...state,
+    runRequests: state.runRequests.map((request) =>
+      request.runId === runId ? { ...request, pendingDirectStep: stepIndex } : request,
+    ),
+  };
+}
+
 /** Appends the result of the next Step of one Run_Request. Steps are recorded in order. */
 export function recordStepResult(state: StateFile, runId: string, result: StepResult): StateFile {
   const target = state.runRequests.find((request) => request.runId === runId);
@@ -97,8 +124,10 @@ export function recordStepResult(state: StateFile, runId: string, result: StepRe
   }
   return {
     ...state,
-    runRequests: state.runRequests.map((request) =>
-      request.runId === runId ? { ...request, steps: [...request.steps, result] } : request,
-    ),
+    runRequests: state.runRequests.map((request) => {
+      if (request.runId !== runId) return request;
+      const { pendingDirectStep: _cleared, ...rest } = request;
+      return { ...rest, steps: [...request.steps, result] };
+    }),
   };
 }

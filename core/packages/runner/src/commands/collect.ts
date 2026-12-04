@@ -1,14 +1,17 @@
 import type { BudgetDb } from '../budget/ledger.js';
+import { assertReservationsOpen } from '../budget/reservation-check.js';
 import { requireEnvironment, type TransactionOptions } from '../db/transactions.js';
 import type { ApiCredential } from '../db/secrets.js';
 import { loadEnvelope, type EnvelopeDb } from '../envelope/load.js';
 import { CliUsageError, StateMismatchError } from '../errors.js';
 import { sha256Hex } from '../hash.js';
 import type { Manifest } from '../manifest/load.js';
-import { resolveRunPlan, type RunPlanDb, type ValidatedRunRequest } from '../manifest/validate.js';
+import { resolveRunPlan, type RunPlanDb } from '../manifest/validate.js';
 import type { ModelClient } from '../model-client/types.js';
 import { deriveOutputKey } from '../output-store/key.js';
 import type { OutputStore } from '../output-store/types.js';
+import { matchRunsByIdentity } from '../state/identity.js';
+import { assertModeMatches, assertNoUnreconciled } from '../state/resume.js';
 import { readStateFile } from '../state/store.js';
 import { classifyRun, runHasEnded } from './classify.js';
 import {
@@ -101,23 +104,21 @@ export async function collectCommand(deps: CollectDeps, input: CollectInput): Pr
   }
   requireEnvironment(deps.tx.env);
 
+  // Refuse before any paid call: an attempt of unknown outcome, a mode that conflicts with the
+  // recorded one, and a reservation that is not open in this database.
+  assertNoUnreconciled(state);
+  const direct = input.direct ?? false;
+  assertModeMatches(state, direct ? 'direct' : 'batch');
+  await assertReservationsOpen(deps.budgetDb, open);
+
   const { envelope, arenaKind } = await loadEnvelope(deps.envelopeDb, state.envelopeHash);
 
   const planned = await resolveRunPlan(deps.planDb, input.manifest, {
     arenaKind,
     ...(input.includeBaseline === undefined ? {} : { includeBaseline: input.includeBaseline }),
   });
-  if (planned.length !== state.runRequests.length) {
-    throw new StateMismatchError('The manifest holds a different number of run requests than the state file.');
-  }
-  const requests = new Map<string, ValidatedRunRequest>();
-  state.runRequests.forEach((request, index) => {
-    const spec = planned[index];
-    if (spec === undefined || spec.definition.steps.length !== request.stepCount) {
-      throw new StateMismatchError('A workflow in the manifest does not match the state file.');
-    }
-    requests.set(request.runId, spec);
-  });
+  // Runs are matched by task commitment and harness_ref, never by position in the manifest.
+  const requests = matchRunsByIdentity(state, planned);
 
   // Only a run that needs a model call needs the credential.
   const needsModel = open.some((r) => !runHasEnded(r));
@@ -146,7 +147,7 @@ export async function collectCommand(deps: CollectDeps, input: CollectInput): Pr
     state,
     statePath: input.statePath,
     repoRoot: input.repoRoot,
-    direct: input.direct ?? false,
+    direct,
     maxWaitMinutes,
     clock: deps.clock,
     tx: deps.tx,

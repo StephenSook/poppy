@@ -13,6 +13,7 @@ import type {
 } from '@anthropic-ai/sdk/resources/messages/messages';
 import type { ApiCredential } from '../db/secrets';
 import { BatchCreateFailedError, EnvelopeMismatchError } from '../errors';
+import { ProviderRejectedError } from './types';
 import type {
   BatchHandle,
   BatchStatus,
@@ -157,6 +158,17 @@ function toBatchOutcome(line: SdkBatchResultLine): RunOutcome {
   return { kind: 'failed', reason: result.type, usage: ZERO_USAGE };
 }
 
+/**
+ * True only when the provider answered with an HTTP 4xx, so the call was refused before it was
+ * accepted. 408 (timeout) and 409 (conflict) do not prove that, and a call with no status at all
+ * (network drop, abort) proves nothing. Those stay unknown.
+ */
+export function isConfirmedRejection(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const status = (err as { status?: unknown }).status;
+  return typeof status === 'number' && status >= 400 && status <= 499 && status !== 408 && status !== 409;
+}
+
 /** Live Model_Client over @anthropic-ai/sdk. The only file that imports the SDK. */
 export class AnthropicModelClient implements ModelClient {
   readonly #sdk: AnthropicSdk;
@@ -176,7 +188,8 @@ export class AnthropicModelClient implements ModelClient {
     let batch: Pick<MessageBatch, 'id'>;
     try {
       batch = await this.#sdk.messages.batches.create(params, { maxRetries: 0 });
-    } catch {
+    } catch (err) {
+      if (isConfirmedRejection(err)) throw new ProviderRejectedError();
       throw new BatchCreateFailedError(
         `The batch create call for step ${req.stepIndex} failed. It is not retried.`,
       );
@@ -201,9 +214,13 @@ export class AnthropicModelClient implements ModelClient {
    * billed twice for one Step.
    */
   async sendDirect(req: StepRequest): Promise<RunOutcome> {
-    const message = await this.#sdk.messages.create(toCreateParams(req.rendered), {
-      maxRetries: 0,
-    });
+    let message: SdkMessage;
+    try {
+      message = await this.#sdk.messages.create(toCreateParams(req.rendered), { maxRetries: 0 });
+    } catch (err) {
+      if (isConfirmedRejection(err)) throw new ProviderRejectedError();
+      throw err;
+    }
     return toOutcome(message);
   }
 

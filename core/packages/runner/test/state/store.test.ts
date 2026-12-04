@@ -8,6 +8,8 @@ import { ManifestPathError, StateFileInvalidError } from '../../src/errors';
 import type { StateFile, StepResult } from '../../src/state/schema';
 import {
   markBatchCreateStarted,
+  markBatchNeedsReconciliation,
+  markDirectPending,
   readStateFile,
   recordBatchId,
   recordStepResult,
@@ -29,13 +31,22 @@ export function sampleState(): StateFile {
     version: 1,
     manifestHash: 'a'.repeat(64),
     envelopeHash: 'b'.repeat(64),
-    runRequests: [{ runId: randomUUID(), reservationId: randomUUID(), stepCount: 2, steps: [] }],
+    runRequests: [
+      {
+        runId: randomUUID(),
+        reservationId: randomUUID(),
+        taskCommitment: 'c'.repeat(64),
+        harnessRef: 'd'.repeat(64),
+        stepCount: 2,
+        steps: [],
+      },
+    ],
     batches: [],
   };
 }
 
 function okStep(stepIndex: number): StepResult {
-  return { stepIndex, outcome: 'ok', reply: `reply ${stepIndex}`, usage, elapsedSeconds: 1.5 };
+  return { stepIndex, mode: 'batch', outcome: 'ok', reply: `reply ${stepIndex}`, usage, elapsedSeconds: 1.5 };
 }
 
 describe('state file store', () => {
@@ -109,5 +120,47 @@ describe('state file store', () => {
     expect(one.runRequests[0]?.steps).toHaveLength(1);
     expect(() => recordStepResult(one, runId, okStep(0))).toThrow(StateFileInvalidError);
     expect(() => recordStepResult(one, randomUUID(), okStep(1))).toThrow(StateFileInvalidError);
+  });
+
+  it('marks a direct attempt before the send, clears it with the result, and marks an unknown batch', () => {
+    const state = sampleState();
+    const runId = state.runRequests[0]!.runId;
+    const pending = markDirectPending(state, runId, 0);
+    expect(pending.runRequests[0]?.pendingDirectStep).toBe(0);
+    expect(state.runRequests[0]?.pendingDirectStep).toBeUndefined();
+    expect(() => markDirectPending(pending, runId, 0)).toThrow(StateFileInvalidError);
+    expect(() => markDirectPending(state, runId, 1)).toThrow(StateFileInvalidError);
+    expect(() => markDirectPending(state, randomUUID(), 0)).toThrow(StateFileInvalidError);
+    const done = recordStepResult(pending, runId, { ...okStep(0), mode: 'direct' });
+    expect(done.runRequests[0]).not.toHaveProperty('pendingDirectStep');
+
+    const started = markBatchCreateStarted(state, 0);
+    const unknown = markBatchNeedsReconciliation(started, 0);
+    expect(unknown.batches).toEqual([{ stepIndex: 0, createStarted: true, needsReconciliation: true }]);
+    expect(() => markBatchNeedsReconciliation(state, 0)).toThrow(StateFileInvalidError);
+  });
+
+  it('round-trips a pending direct attempt and an unknown batch', async () => {
+    const path = join(dir, 'unknown.json');
+    const base = sampleState();
+    const state = markBatchNeedsReconciliation(
+      markBatchCreateStarted(markDirectPending(base, base.runRequests[0]!.runId, 0), 0),
+      0,
+    );
+    await writeStateFile(path, state, repoRoot);
+    expect(await readStateFile(path, repoRoot)).toEqual(state);
+  });
+
+  it('refuses a state with a shared reservation or a shared run identity', async () => {
+    const base = sampleState();
+    const first = base.runRequests[0]!;
+    const sharedReservation = { ...first, runId: randomUUID() };
+    await expect(
+      writeStateFile(join(dir, 'dup-res.json'), { ...base, runRequests: [first, sharedReservation] }, repoRoot),
+    ).rejects.toThrow(StateFileInvalidError);
+    const sharedIdentity = { ...first, runId: randomUUID(), reservationId: randomUUID() };
+    await expect(
+      writeStateFile(join(dir, 'dup-id.json'), { ...base, runRequests: [first, sharedIdentity] }, repoRoot),
+    ).rejects.toThrow(StateFileInvalidError);
   });
 });

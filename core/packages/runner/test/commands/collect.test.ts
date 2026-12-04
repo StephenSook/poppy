@@ -54,6 +54,7 @@ const ok = (text: string, u: TokenUsage): RunOutcome => ({ kind: 'ok', text, usa
 const batchCost = (u: TokenUsage): bigint => computeCost(u, lookupRate('claude-sonnet-5-5'), 'batch');
 const stepOk = (stepIndex: number, reply: string, u: TokenUsage): StepResult => ({
   stepIndex,
+  mode: 'batch',
   outcome: 'ok',
   reply,
   usage: u,
@@ -144,7 +145,14 @@ async function seedState(
   const runRequests = [];
   for (const run of runs) {
     const { reservationId } = await reserveWithRetry(db, CAP_ID, 24_400n, { env: { RUNNER_ENVIRONMENT: 'test' } });
-    runRequests.push({ runId: run.runId, reservationId, stepCount: 2, steps: [...run.steps] });
+    runRequests.push({
+      runId: run.runId,
+      reservationId,
+      taskCommitment: sha256Hex('task one'),
+      harnessRef: computeHarnessRef(twoStep),
+      stepCount: 2,
+      steps: [...run.steps],
+    });
   }
   const state: StateFile = {
     version: 1,
@@ -374,7 +382,7 @@ describe('collect --state', () => {
 
   it('releases a run that billed nothing and records no run row', async () => {
     await seedState([
-      { runId: RUN_A, steps: [{ stepIndex: 0, outcome: 'failed', failReason: 'expired', usage: usage(0, 0), elapsedSeconds: 1 }] },
+      { runId: RUN_A, steps: [{ stepIndex: 0, mode: 'batch', outcome: 'failed', failReason: 'expired', usage: usage(0, 0), elapsedSeconds: 1 }] },
     ]);
     const client = new FakeModelClient({ countTokens: COUNT, outcomes: {} });
     await collectCommand(collectDeps(client), collectInput());

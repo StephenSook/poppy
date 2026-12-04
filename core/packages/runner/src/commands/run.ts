@@ -9,7 +9,7 @@ import {
 } from '../db/transactions.js';
 import type { ApiCredential } from '../db/secrets.js';
 import type { EnvelopeDb } from '../envelope/load.js';
-import { CliUsageError, StateFileInvalidError } from '../errors.js';
+import { CliUsageError, ManifestValidationError, StateFileInvalidError } from '../errors.js';
 import type { Manifest } from '../manifest/load.js';
 import type { RunPlanDb, ValidatedRunRequest } from '../manifest/validate.js';
 import type { ModelClient } from '../model-client/types.js';
@@ -106,6 +106,16 @@ export async function runCommand(deps: RunDeps, input: RunInput): Promise<RunRes
 
   // One Reservation per run, over all Steps at the Standard_Rate. If any one would pass the cap
   // the whole submission is refused: the Reservations made so far are released and nothing is sent.
+  const identities = new Set<string>();
+  for (const p of planned) {
+    const identity = `${p.request.commitment}/${p.request.harnessRef}`;
+    if (identities.has(identity)) {
+      throw new ManifestValidationError(
+        'Two run requests share one task commitment and one harness reference. A resume could not tell them apart.',
+      );
+    }
+    identities.add(identity);
+  }
   const newRunId = deps.newRunId ?? randomUUID;
   const reserved: { runId: string; reservationId: string; request: ValidatedRunRequest; stepCount: number }[] = [];
   try {
@@ -135,6 +145,8 @@ export async function runCommand(deps: RunDeps, input: RunInput): Promise<RunRes
     runRequests: reserved.map((r) => ({
       runId: r.runId,
       reservationId: r.reservationId,
+      taskCommitment: r.request.commitment,
+      harnessRef: r.request.harnessRef,
       stepCount: r.stepCount,
       steps: [],
     })),

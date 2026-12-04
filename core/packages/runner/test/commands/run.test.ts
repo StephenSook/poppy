@@ -20,6 +20,7 @@ import type { Manifest } from '../../src/manifest/load';
 import type { RunPlanDb } from '../../src/manifest/validate';
 import { FakeModelClient, type FakeScript } from '../../src/model-client/fake-client';
 import type { RunOutcome, StepBatchRequest, TokenUsage } from '../../src/model-client/types';
+import { ProviderRejectedError } from '../../src/model-client/types';
 import type { OutputStore } from '../../src/output-store/types';
 import { computeCost } from '../../src/pricing/cost';
 import { lookupRate } from '../../src/pricing/rate-table';
@@ -37,8 +38,15 @@ const RUN_IDS = [1, 2, 3].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
 const RUN_A = RUN_IDS[0] as string;
 const RUN_B = RUN_IDS[1] as string;
 
-/** Per Step worst case: (100 counted + 1000 allowance) input and 1000 output at Standard_Rate. */
-const STEP_WORST_CASE = 2_200n + 10_000n;
+/**
+ * Per Step worst case at the Standard_Rate, 1000 max_tokens, 100 counted input tokens.
+ * The first step has no {{previous}}: 100 input and 1000 output. Step 1 holds one {{previous}}:
+ * (100 counted + 1000 for the previous reply) input and 1000 output.
+ */
+const FIRST_STEP_WORST_CASE = 200n + 10_000n;
+const PREVIOUS_STEP_WORST_CASE = 2_200n + 10_000n;
+/** The two-step workflow: step 0 plus one step with one {{previous}}. */
+const TWO_STEP_RUN_WORST_CASE = FIRST_STEP_WORST_CASE + PREVIOUS_STEP_WORST_CASE;
 
 const twoStep: WorkflowDefinition = {
   steps: [
@@ -234,7 +242,7 @@ describe('run --live', () => {
     ]);
     expect(db.ledger.every((l) => l.environment === 'test')).toBe(true);
     expect(db.settlements.map((s) => s.state)).toEqual(['settled', 'settled']);
-    expect(db.reservations.map((r) => r.amount_micro_usd)).toEqual([2n * STEP_WORST_CASE, 2n * STEP_WORST_CASE]);
+    expect(db.reservations.map((r) => r.amount_micro_usd)).toEqual([TWO_STEP_RUN_WORST_CASE, TWO_STEP_RUN_WORST_CASE]);
     expect(result.result.recorded).toEqual([RUN_A, RUN_B]);
 
     // No task text reaches the state file.
@@ -283,11 +291,11 @@ describe('run --live', () => {
     expect(client.calls.filter((c) => c.kind === 'createStepBatch')).toHaveLength(1);
   });
 
-  it('makes exactly one create call when it fails, and settles the affected runs', async () => {
+  it('makes exactly one create call when the provider rejects it, and settles the affected runs', async () => {
     const client = new FakeModelClient({
       countTokens: COUNT,
       outcomes: {},
-      createStepBatchError: () => new Error('network down'),
+      createStepBatchError: () => new ProviderRejectedError(),
     });
     await expect(runCommand(deps(client), input(manifestOf([twoStep], ['t'])))).rejects.toBeInstanceOf(
       BatchCreateFailedError,
@@ -317,7 +325,7 @@ describe('run --live', () => {
 
   it('sends nothing and releases earlier reservations when one reservation would pass the cap', async () => {
     db = new InMemoryBudgetDb();
-    db.seedCap(CAP_ID, 30_000n); // one run of 12,200 fits, two do not
+    db.seedCap(CAP_ID, 15_000n); // one run of 10,200 fits, two do not
     const client = new FakeModelClient({ countTokens: COUNT, outcomes: {} });
     await expect(runCommand(deps(client), input(manifestOf([oneStep], ['a', 'b', 'c'])))).rejects.toBeInstanceOf(
       BudgetExceededError,
@@ -393,6 +401,20 @@ describe('--direct', () => {
 });
 
 describe('plan mode', () => {
+  it('reserves the previous max_tokens once per {{previous}} occurrence', async () => {
+    const several: WorkflowDefinition = {
+      steps: [
+        { system: '', user: '{{task}}' },
+        { system: '', user: '{{previous}} and {{previous}} and {{previous}}' },
+      ],
+    };
+    const client = new FakeModelClient({ countTokens: COUNT, outcomes: {} });
+    const result = await runCommand(deps(client), input(manifestOf([several], ['t']), { live: false, includeBaseline: false }));
+    if (result.mode !== 'plan') throw new Error('expected plan mode');
+    // Step 0: 100 input, 1000 output. Step 1: (100 + 3 * 1000) input, 1000 output.
+    expect(result.report.totalWorstCaseMicroUsd).toBe(FIRST_STEP_WORST_CASE + (6_200n + 10_000n));
+  });
+
   it('prints counts, the total worst case, spend and the remaining cap, and writes nothing', async () => {
     db.seedLedger(1_000n);
     const client = new FakeModelClient({ countTokens: COUNT, outcomes: {} });
@@ -400,7 +422,9 @@ describe('plan mode', () => {
     const result = await runCommand(deps(client), input(manifestOf([twoStep, oneStep], ['a', 'b']), { live: false }));
     if (result.mode !== 'plan') throw new Error('expected plan mode');
     expect(result.report).toMatchObject({ stepBatchCount: 2, runRequestCount: 4 });
-    expect(result.report.totalWorstCaseMicroUsd).toBe(2n * (2n * STEP_WORST_CASE) + 2n * STEP_WORST_CASE);
+    expect(result.report.totalWorstCaseMicroUsd).toBe(
+      2n * TWO_STEP_RUN_WORST_CASE + 2n * FIRST_STEP_WORST_CASE,
+    );
     expect(printed.join('\n')).toContain('run requests: 4');
     expect(printed.join('\n')).toContain('current spend: 1000 micro-USD');
     expect(client.billableCallCount()).toBe(0);

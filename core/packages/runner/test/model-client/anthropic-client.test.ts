@@ -5,6 +5,7 @@ import type {
   MessageCreateParamsNonStreaming,
 } from '@anthropic-ai/sdk/resources/messages/messages';
 import { BatchCreateFailedError, EnvelopeMismatchError } from '../../src/errors';
+import { ProviderRejectedError } from '../../src/model-client/types';
 import {
   AnthropicModelClient,
   type AnthropicSdk,
@@ -23,10 +24,12 @@ class StubSdk implements AnthropicSdk {
   lines: SdkBatchResultLine[] = [];
   directReply: SdkMessage = message('reply', 'end_turn');
   batchCreateError: Error | undefined;
+  directError: Error | undefined;
 
   readonly messages: AnthropicSdk['messages'] = {
     create: async (params, options) => {
       this.createCalls.push(options === undefined ? { params } : { params, options });
+      if (this.directError !== undefined) throw this.directError;
       return this.directReply;
     },
     countTokens: async (params) => {
@@ -125,6 +128,31 @@ describe('AnthropicModelClient.createStepBatch', () => {
     expect(sdk.batchCreateCalls).toHaveLength(1);
   });
 
+  it('reports a provider 4xx on create as a confirmed rejection, other failures as unknown', async () => {
+    const withStatus = (status: number | undefined): Error =>
+      Object.assign(new Error('detail'), status === undefined ? {} : { status });
+    for (const [status, rejected] of [
+      [400, true],
+      [401, true],
+      [413, true],
+      [429, true],
+      [408, false],
+      [409, false],
+      [500, false],
+      [529, false],
+      [undefined, false],
+    ] as const) {
+      const sdk = new StubSdk();
+      sdk.batchCreateError = withStatus(status);
+      const error = await new AnthropicModelClient(sdk)
+        .createStepBatch({ stepIndex: 0, requests: [step('run-a')] })
+        .catch((e: unknown) => e);
+      expect(error instanceof ProviderRejectedError, String(status)).toBe(rejected);
+      if (!rejected) expect(error).toBeInstanceOf(BatchCreateFailedError);
+      expect(sdk.batchCreateCalls).toHaveLength(1);
+    }
+  });
+
   it('refuses an effort value the SDK type does not accept, before any call', async () => {
     const sdk = new StubSdk();
     const client = new AnthropicModelClient(sdk);
@@ -182,6 +210,21 @@ describe('AnthropicModelClient.sendDirect', () => {
       ['max_tokens', 'messages', 'model', 'output_config'].sort(),
     );
     expect(call?.params.output_config).toEqual({ effort: 'high' });
+  });
+
+  it('reports a provider 4xx as a confirmed rejection and any other failure unchanged', async () => {
+    const rejected = new StubSdk();
+    rejected.directError = Object.assign(new Error('bad request'), { status: 400 });
+    await expect(new AnthropicModelClient(rejected).sendDirect(step('run-a'))).rejects.toBeInstanceOf(
+      ProviderRejectedError,
+    );
+    for (const status of [undefined, 408, 500]) {
+      const sdk = new StubSdk();
+      const failure = Object.assign(new Error('dropped'), status === undefined ? {} : { status });
+      sdk.directError = failure;
+      await expect(new AnthropicModelClient(sdk).sendDirect(step('run-a'))).rejects.toBe(failure);
+      expect(sdk.createCalls).toHaveLength(1);
+    }
   });
 });
 

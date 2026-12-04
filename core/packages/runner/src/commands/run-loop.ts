@@ -3,13 +3,14 @@ import type { Envelope } from '../envelope/load.js';
 import {
   BatchCreateFailedError,
   BatchStillInProgressError,
+  ReconciliationRequiredError,
   UnknownBatchStateError,
   UnpricedResponseError,
 } from '../errors.js';
 import { sha256Hex } from '../hash.js';
 import type { ValidatedRunRequest } from '../manifest/validate.js';
 import { buildRenderedRequest } from '../manifest/render.js';
-import type { RunOutcome, ModelClient, StepRequest } from '../model-client/types.js';
+import { ProviderRejectedError, type RunOutcome, type ModelClient, type StepRequest } from '../model-client/types.js';
 import { computeCost, microUsdToCentsCeil, type PriceMode } from '../pricing/cost.js';
 import { lookupRate } from '../pricing/rate-table.js';
 import {
@@ -18,9 +19,12 @@ import {
   type TransactionOptions,
 } from '../db/transactions.js';
 import type { OutputStore } from '../output-store/types.js';
-import type { RunRequestState, StateFile, StepResult } from '../state/schema.js';
+import type { AttemptMode, RunRequestState, StateFile, StepResult } from '../state/schema.js';
+import { assertModeMatches, assertNoUnreconciled } from '../state/resume.js';
 import {
   markBatchCreateStarted,
+  markBatchNeedsReconciliation,
+  markDirectPending,
   recordBatchId,
   recordStepResult,
   writeStateFile,
@@ -72,17 +76,28 @@ function usageIsZero(): StepResult['usage'] {
   return { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0 };
 }
 
+/** Direct steps are billed at the Standard_Rate, batch steps at the Batch_Rate. */
+function priceModeOf(mode: AttemptMode): PriceMode {
+  return mode === 'direct' ? 'standard' : 'batch';
+}
+
 /** Converts a Model_Client outcome to the State_File record of one Step. */
-function toStepResult(stepIndex: number, outcome: RunOutcome | undefined, elapsedSeconds: number): StepResult {
+function toStepResult(
+  stepIndex: number,
+  mode: AttemptMode,
+  outcome: RunOutcome | undefined,
+  elapsedSeconds: number,
+): StepResult {
   if (outcome === undefined) {
     // The batch ended with no entry for this request: nothing was billed that we know of.
-    return { stepIndex, outcome: 'failed', failReason: 'errored', usage: usageIsZero(), elapsedSeconds };
+    return { stepIndex, mode, outcome: 'failed', failReason: 'errored', usage: usageIsZero(), elapsedSeconds };
   }
   if (outcome.kind === 'failed') {
-    return { stepIndex, outcome: 'failed', failReason: outcome.reason, usage: outcome.usage, elapsedSeconds };
+    return { stepIndex, mode, outcome: 'failed', failReason: outcome.reason, usage: outcome.usage, elapsedSeconds };
   }
   return {
     stepIndex,
+    mode,
     outcome: outcome.kind === 'ok' ? 'ok' : 'refused',
     reply: outcome.text,
     usage: outcome.usage,
@@ -111,6 +126,12 @@ export async function runLoop(ctx: RunLoopContext): Promise<RunLoopResult> {
   let state = ctx.state;
   const log = ctx.log ?? (() => undefined);
   const waitLimitMs = ctx.maxWaitMinutes * 60_000;
+  const mode: AttemptMode = ctx.direct ? 'direct' : 'batch';
+
+  // Before any paid call: refuse an attempt of unknown outcome, and a mode that conflicts with
+  // the one the state was written in.
+  assertNoUnreconciled(state);
+  assertModeMatches(state, mode);
 
   const save = async (next: StateFile): Promise<void> => {
     state = next;
@@ -130,9 +151,25 @@ export async function runLoop(ctx: RunLoopContext): Promise<RunLoopResult> {
     if (ctx.direct) {
       for (const item of stepRequests) {
         const startedAt = ctx.clock.now();
-        const outcome = await ctx.client.sendDirect(item);
+        // The attempt is on disk before the call. A crash or a dropped connection leaves it there,
+        // and a resume refuses it as unknown instead of sending the Step a second time.
+        await save(markDirectPending(state, item.requestId, stepIndex));
+        let outcome: RunOutcome;
+        try {
+          outcome = await ctx.client.sendDirect(item);
+        } catch (err) {
+          if (!(err instanceof ProviderRejectedError)) {
+            throw new ReconciliationRequiredError(
+              `The direct send for step ${stepIndex} ended with no answer and may have been billed. It is not sent again. Reservations stay open.`,
+            );
+          }
+          // The provider refused the call before accepting it: nothing was billed.
+          const elapsed = (ctx.clock.now() - startedAt) / 1000;
+          await save(recordStepResult(state, item.requestId, toStepResult(stepIndex, mode, undefined, elapsed)));
+          continue;
+        }
         const elapsed = (ctx.clock.now() - startedAt) / 1000;
-        await save(recordStepResult(state, item.requestId, toStepResult(stepIndex, outcome, elapsed)));
+        await save(recordStepResult(state, item.requestId, toStepResult(stepIndex, mode, outcome, elapsed)));
       }
       continue;
     }
@@ -144,18 +181,26 @@ export async function runLoop(ctx: RunLoopContext): Promise<RunLoopResult> {
       await save(markBatchCreateStarted(state, stepIndex));
       try {
         batchId = (await ctx.client.createStepBatch({ stepIndex, requests: stepRequests })).batchId;
-      } catch {
-        // One create call only. The SDK error text is dropped: it is not needed and may be long.
-        // Each affected run ends here as a failed Step with no billed token, then is settled.
+      } catch (err) {
+        if (!(err instanceof ProviderRejectedError)) {
+          // No batch id came back, so the batch may exist and bill. Keep every reservation open,
+          // write "unknown, needs reconciliation" and stop. Nothing is sent again.
+          await save(markBatchNeedsReconciliation(state, stepIndex));
+          throw new ReconciliationRequiredError(
+            `The batch create for step ${stepIndex} ended with no batch id and may have been accepted. It is not retried. Reservations stay open.`,
+          );
+        }
+        // The provider refused the create before accepting it: nothing was billed. Each affected
+        // run ends as a failed Step with no billed token, then its reservation is released.
         const elapsed = (ctx.clock.now() - startedAt) / 1000;
         let failed = state;
         for (const request of active) {
-          failed = recordStepResult(failed, request.runId, toStepResult(stepIndex, undefined, elapsed));
+          failed = recordStepResult(failed, request.runId, toStepResult(stepIndex, mode, undefined, elapsed));
         }
         await save(failed);
         await finalizeRuns(ctx, state);
         throw new BatchCreateFailedError(
-          `The batch create for step ${stepIndex} failed. It is not retried. Affected runs were settled.`,
+          `The batch create for step ${stepIndex} was rejected. It is not retried. Affected runs were settled.`,
         );
       }
       await save(recordBatchId(state, stepIndex, batchId));
@@ -171,7 +216,7 @@ export async function runLoop(ctx: RunLoopContext): Promise<RunLoopResult> {
     const elapsed = (ctx.clock.now() - startedAt) / 1000;
     let next = state;
     for (const request of active) {
-      next = recordStepResult(next, request.runId, toStepResult(stepIndex, results.get(request.runId), elapsed));
+      next = recordStepResult(next, request.runId, toStepResult(stepIndex, mode, results.get(request.runId), elapsed));
     }
     await save(next);
   }
@@ -230,7 +275,6 @@ export async function finalizeRuns(ctx: RunLoopContext, state: StateFile): Promi
   const released: string[] = [];
   const alreadySettled: string[] = [];
   const unpriced: string[] = [];
-  const mode: PriceMode = ctx.direct ? 'standard' : 'batch';
 
   for (const request of state.runRequests) {
     if (!runHasEnded(request)) continue;
@@ -248,7 +292,8 @@ export async function finalizeRuns(ctx: RunLoopContext, state: StateFile): Promi
     let cost = 0n;
     try {
       const rate = lookupRate(ctx.envelope.model);
-      for (const step of request.steps) cost += computeCost(step.usage, rate, mode);
+      // Each Step is priced at the rate of the mode it was sent in, as recorded in the state.
+      for (const step of request.steps) cost += computeCost(step.usage, rate, priceModeOf(step.mode));
     } catch (err) {
       if (err instanceof UnpricedResponseError) {
         unpriced.push(request.runId);
