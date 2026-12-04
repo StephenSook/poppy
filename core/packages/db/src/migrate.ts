@@ -41,6 +41,18 @@ const POSTGRES_REWRITES: ReadonlyArray<readonly [RegExp, string]> = [
 
 const WAIT_FOR_JOB = /^\s*(?:SELECT|CALL)\s+sys\.wait_for_job\s*\(/i;
 
+const CREATE_ROLE = /^\s*CREATE\s+ROLE\b/i;
+/** SQLSTATE duplicate_object: the role already exists. */
+const DUPLICATE_OBJECT = '42710';
+
+function sqlState(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null) {
+    return undefined;
+  }
+  const code = (error as { code?: unknown }).code;
+  return typeof code === 'string' ? code : undefined;
+}
+
 /**
  * Rewrites DSQL-only syntax so a statement runs on plain PostgreSQL.
  * Only three forms change: CREATE INDEX ASYNC, CREATE UNIQUE INDEX ASYNC and ALTER TABLE ASYNC.
@@ -102,7 +114,22 @@ export async function runMigrations(options: RunOptions): Promise<string[]> {
       await client.query('BEGIN');
       try {
         if (sql.trim().length > 0) {
-          await client.query(sql);
+          if (CREATE_ROLE.test(sql)) {
+            // Roles belong to the whole PostgreSQL server, not one database, so a second database
+            // on the same server finds them already there. The savepoint keeps the transaction usable.
+            await client.query('SAVEPOINT create_role');
+            try {
+              await client.query(sql);
+            } catch (error) {
+              if (sqlState(error) !== DUPLICATE_OBJECT) {
+                throw error;
+              }
+              await client.query('ROLLBACK TO SAVEPOINT create_role');
+              log(`role already exists, recorded ${migration.name} as applied`);
+            }
+          } else {
+            await client.query(sql);
+          }
         }
         await client.query(`INSERT INTO ${MIGRATIONS_TABLE} (name) VALUES ($1)`, [migration.name]);
         await client.query('COMMIT');

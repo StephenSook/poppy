@@ -98,6 +98,31 @@ describe('runMigrations', () => {
     expect(fake.statements.filter((s) => s === 'BEGIN')).toEqual([]);
   });
 
+  it('records a CREATE ROLE that finds the role already there as applied, on plain PostgreSQL only', async () => {
+    const fake = fakeClient();
+    const roleExists = Object.assign(new Error('role already exists'), { code: '42710' });
+    const shared = { ...fake.client };
+    shared.query = (text, values) =>
+      /^CREATE ROLE/.test(text) ? Promise.reject(roleExists) : fake.client.query(text, values);
+    const ran = await runMigrations({ client: shared, target: 'postgres', migrations });
+    expect(ran).toEqual(migrations.map((m) => m.name));
+    expect(fake.statements.filter((s) => s === 'ROLLBACK TO SAVEPOINT create_role').length).toBe(
+      migrations.filter((m) => /^CREATE ROLE/.test(m.sql)).length,
+    );
+
+    const fresh = fakeClient();
+    const other = { ...fresh.client };
+    other.query = (text, values) =>
+      /^CREATE ROLE/.test(text) ? Promise.reject(new Error('permission denied')) : fresh.client.query(text, values);
+    await expect(runMigrations({ client: other, target: 'postgres', migrations })).rejects.toThrow('permission denied');
+
+    const dsql = fakeClient();
+    const dsqlShared = { ...dsql.client };
+    dsqlShared.query = (text, values) =>
+      /^CREATE ROLE/.test(text) ? Promise.reject(roleExists) : dsql.client.query(text, values);
+    await expect(runMigrations({ client: dsqlShared, target: 'dsql', migrations })).rejects.toThrow('role already exists');
+  });
+
   it('stops at a failing file and does not record it', async () => {
     const fake = fakeClient();
     const failing = { ...fake.client };
