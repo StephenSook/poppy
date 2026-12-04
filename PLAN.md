@@ -1,5 +1,7 @@
 # poppy: team plan
 
+> **Status note (Dec 4).** This is the plan we wrote on Nov 22 and 23. We did not keep its status marks up to date, so the TODO marks do not show what was built. What shipped is in README.md ("What's real") and, commit by commit, in docs/kiro/AUTHORSHIP.md. Some planned rows were not built: payments, sign-in (auth, Turnstile, Clerk), the poppy power, .kiro/settings/mcp.json, AGENTS.md, the rematch spec and the stage-one check script.
+
 poppy: real people vote blind on AI workflow outputs against the plain model. A workflow that loses cannot be sold.
 
 **Team.** Stephen: front end. Deem: back end. Kiro's own agent writes the product features; a founder drives it, reads every diff and approves each commit. Claude Code writes deploy glue and some fixes (rule 1). Every commit is one logical change, and docs/kiro/AUTHORSHIP.md names who wrote each one.
