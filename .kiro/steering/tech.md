@@ -23,7 +23,7 @@ The stack is decided. Do not change it without asking.
 ## Contract
 - Zod schemas in one shared package are the source of truth.
 - The server emits OpenAPI 3.1.
-- Clients are generated with Orval, with MSW mocks.
+- Clients are generated with Orval with no mocks. Test fixtures parse with the contract's Zod schemas.
 - Errors are RFC 9457 problem+json.
 - The /v1 API only changes additively.
 

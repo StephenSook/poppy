@@ -1,0 +1,33 @@
+/*
+ * Reduced-motion layer. Only transform and opacity are ever animated or
+ * transitioned. Under prefers-reduced-motion: reduce every animation collapses
+ * to its end state (the Still_Version) and smooth scroll is off.
+ */
+
+.fade-transition {
+  transition: opacity var(--duration-instant) var(--ease-out);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Page fade stays at 120ms. Needs !important and higher specificity to beat the rule above. */
+  .fade-transition {
+    transition-duration: 120ms !important;
+  }
+}

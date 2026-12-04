@@ -1,0 +1,14 @@
+{
+  "extends": "../../core/tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": ["src", "test", "arena.config.ts", "vite.config.ts"],
+  "exclude": ["node_modules"]
+}

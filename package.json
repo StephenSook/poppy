@@ -6,9 +6,14 @@
     "node": ">=24"
   },
   "scripts": {
+    "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "test": "turbo run test"
+    "test": "turbo run test --concurrency=1",
+    "check:versions": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-pinned-versions.ts",
+    "check:app-names": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-no-app-names.ts",
+    "check:api-client-deps": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-api-client-deps.ts",
+    "check:no-localhost": "node --import ./core/packages/checks/scripts/register-ts.mjs --experimental-strip-types core/packages/checks/src/cli/check-no-localhost.ts"
   },
   "devDependencies": {
     "turbo": "^2.5.0",
