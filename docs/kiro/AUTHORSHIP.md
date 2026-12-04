@@ -167,6 +167,7 @@ PR 15's last two commits came after its section above was written.
 | afda54f | Merge main into docs/preflight (.env.example resolved) | other (Claude Code, Stephen's session) |
 | 657b8a3 | build(infra): pass the seatTtlMs context to the API as SEAT_TTL_MS | other (Claude Code, Stephen's session) |
 | bebc981 | build(infra): hold a voter's seat for 2 hours on the deployed API | other (Claude Code, Stephen's session) |
+| 66483c0 | feat(api): add seed-invitations to create spare single-use voter codes | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 

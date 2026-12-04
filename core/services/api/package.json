@@ -13,6 +13,7 @@
     "dev": "node --import ./scripts/register-ts.mjs src/local.ts",
     "seed": "node --import ./scripts/register-ts.mjs src/seed-cli.ts",
     "seed-practice": "node --import ./scripts/register-ts.mjs src/seed-practice-cli.ts",
+    "seed-invitations": "node --import ./scripts/register-ts.mjs src/seed-invitations-cli.ts",
     "build": "node scripts/build.mjs",
     "verdict": "node --import ./scripts/register-ts.mjs src/verdict-cli.ts"
   },
