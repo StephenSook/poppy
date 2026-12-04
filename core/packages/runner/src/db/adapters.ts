@@ -218,6 +218,43 @@ function readTx(db: DrizzleLike, lock: boolean): BudgetReadTx & { lockCap(capId:
       );
       return toBigInt(rows[0]?.['total'] ?? 0);
     },
+    readSpendAndOpenMicroUsd: async () => {
+      const r = model_budget_reservations;
+      const s = model_budget_settlements;
+      const l = model_budget_ledger;
+      const a = model_budget_adjustments;
+      const rows = await run(
+        db,
+        sql`SELECT (SELECT COALESCE(SUM(${qcol(l, l.amount_micro_usd)}), 0) FROM ${tbl(l)}) + (SELECT COALESCE(SUM(${qcol(a, a.amount_micro_usd)}), 0) FROM ${tbl(a)}) AS spend, (SELECT COALESCE(SUM(${qcol(r, r.amount_micro_usd)}), 0) FROM ${tbl(r)} WHERE NOT EXISTS (SELECT 1 FROM ${tbl(s)} WHERE ${qcol(s, s.reservation_id)} = ${qcol(r, r.id)})) AS open_total`,
+      );
+      return {
+        spend: toBigInt(rows[0]?.['spend'] ?? 0),
+        open: toBigInt(rows[0]?.['open_total'] ?? 0),
+      };
+    },
+    readReservation: async (reservationId) => {
+      const r = model_budget_reservations;
+      const s = model_budget_settlements;
+      const id = uuid(reservationId);
+      const rows = await run(
+        db,
+        sql`SELECT ${qcol(r, r.id)} AS reservation_id, ${qcol(r, r.cap_id)} AS reservation_cap_id, ${qcol(r, r.amount_micro_usd)} AS reservation_amount, EXISTS (SELECT 1 FROM ${tbl(s)} WHERE ${qcol(s, s.reservation_id)} = ${qcol(r, r.id)}) AS is_settled FROM ${tbl(r)} WHERE ${qcol(r, r.id)} = ${id}`,
+      );
+      const first = rows[0];
+      if (first === undefined) return undefined;
+      const rowId = first['reservation_id'];
+      const capId = first['reservation_cap_id'];
+      if (typeof rowId !== 'string' || typeof capId !== 'string') {
+        throw new TypeError('The database returned a reservation id that is not text.');
+      }
+      const settled = first['is_settled'];
+      return {
+        id: rowId,
+        capId,
+        amountMicroUsd: toBigInt(first['reservation_amount']),
+        settled: settled === true || settled === 't' || settled === 'true',
+      };
+    },
   };
 }
 
@@ -228,6 +265,16 @@ function writeTx(db: DrizzleLike): BudgetWriteTx {
   };
   return {
     ...base,
+    lockCapOfReservation: async (reservationId) => {
+      const r = model_budget_reservations;
+      const id = uuid(reservationId);
+      const rows = await run(
+        db,
+        sql`SELECT ${qcol(model_budget_cap, model_budget_cap.id)} AS locked_id FROM ${tbl(model_budget_cap)} JOIN ${tbl(r)} ON ${qcol(r, r.cap_id)} = ${qcol(model_budget_cap, model_budget_cap.id)} WHERE ${qcol(r, r.id)} = ${id} FOR UPDATE OF ${tbl(model_budget_cap)}`,
+      );
+      const capId = rows[0]?.['locked_id'];
+      return typeof capId === 'string' ? capId : undefined;
+    },
     hasSettlement: async (reservationId) => {
       const s = model_budget_settlements;
       const id = uuid(reservationId);

@@ -43,6 +43,8 @@ class RecordingDb implements DrizzleLike {
     const { sql, params } = dialect.sqlToQuery(query);
     const rendered: Rendered = { sql, params };
     this.log.push(rendered);
+    // The settlement lock finds its cap row, so these tests reach the writes they check.
+    if (sql.includes('AS locked_id')) return { rows: [{ locked_id: CAP }] };
     return this.script(rendered);
   }
 
@@ -115,6 +117,9 @@ describe('schema names', () => {
     await buildBudgetReport(budget, CAP);
     await budget.transaction(async (tx) => {
       await tx.lockCap(CAP);
+      await tx.lockCapOfReservation(RES);
+      await tx.readSpendAndOpenMicroUsd();
+      await tx.readReservation(RES);
       await tx.hasSettlement(RES);
       await tx.insertReservation({ id: RES, cap_id: CAP, amount_micro_usd: 5n, created_at: new Date(0) });
       await tx.insertRun(runRow());
@@ -378,6 +383,78 @@ describe('RunPlanDb and EnvelopeDb', () => {
     const db = new RecordingDb(() => ({ rows: [{ id: CAP }] }));
     const adapters = createDatabaseAdapters(db);
     expect(await adapters.findCapRowId()).toBe(CAP);
+  });
+});
+
+describe('admission and settlement locking', () => {
+  it('reads spend and open reservations in one statement between the lock and the insert', async () => {
+    const db = new RecordingDb((q) => {
+      if (q.sql.includes('AS cap')) return { rows: [{ cap: '1000' }] };
+      if (q.sql.includes('AS spend')) return { rows: [{ spend: '10', open_total: '20' }] };
+      return { rows: [] };
+    });
+    await reserve(createBudgetDb(db), CAP, 100n, { newId: () => RES });
+    const statements = db.statements();
+    expect(statements.map((s) => s.sql.split(' ')[0])).toEqual(['SELECT', 'SELECT', 'INSERT']);
+    const read = statements[1]?.sql ?? '';
+    for (const table of ['model_budget_ledger', 'model_budget_adjustments', 'model_budget_reservations', 'model_budget_settlements']) {
+      expect(read).toContain(`"${table}"`);
+    }
+    expect(read).not.toContain('FOR UPDATE');
+    expectNoInlineValues(statements[1] as Rendered);
+  });
+
+  it('refuses when the one-statement totals leave no room', async () => {
+    const db = new RecordingDb((q) => {
+      if (q.sql.includes('"cap_micro_usd" AS cap')) return { rows: [{ cap: '100' }] };
+      if (q.sql.includes('AS spend')) return { rows: [{ spend: '60', open_total: '40' }] };
+      return { rows: [] };
+    });
+    await expect(reserve(createBudgetDb(db), CAP, 1n)).rejects.toBeInstanceOf(BudgetExceededError);
+    expect(db.inserts()).toHaveLength(0);
+  });
+
+  it('settle and release lock the cap row of the reservation before any other statement', async () => {
+    for (const act of [
+      (b: ReturnType<typeof createBudgetDb>) => settle(b, RES, runRow(), 7n, 'dev'),
+      (b: ReturnType<typeof createBudgetDb>) => release(b, RES),
+    ]) {
+      const db = new RecordingDb();
+      await act(createBudgetDb(db));
+      const first = db.statements()[0];
+      expect(first?.sql).toBe(
+        'SELECT "model_budget_cap"."id" AS locked_id FROM "model_budget_cap" JOIN "model_budget_reservations" ON "model_budget_reservations"."cap_id" = "model_budget_cap"."id" WHERE "model_budget_reservations"."id" = $1 FOR UPDATE OF "model_budget_cap"',
+      );
+      expect(first?.params).toEqual([RES]);
+      expect(db.log[0]).toBe('BEGIN');
+      expect(db.log[1]).toBe(first);
+    }
+  });
+
+  it('reads a reservation and whether it has a settlement with bound parameters', async () => {
+    const db = new RecordingDb(() => ({
+      rows: [{ reservation_id: RES, reservation_cap_id: CAP, reservation_amount: '77', is_settled: false }],
+    }));
+    const view = await createBudgetDb(db).read((tx) => tx.readReservation(RES));
+    expect(view).toEqual({ id: RES, capId: CAP, amountMicroUsd: 77n, settled: false });
+    expectNoInlineValues(db.statements()[0] as Rendered);
+    const settled = new RecordingDb(() => ({
+      rows: [{ reservation_id: RES, reservation_cap_id: CAP, reservation_amount: '77', is_settled: true }],
+    }));
+    expect((await createBudgetDb(settled).read((tx) => tx.readReservation(RES)))?.settled).toBe(true);
+    const none = new RecordingDb(() => ({ rows: [] }));
+    expect(await createBudgetDb(none).read((tx) => tx.readReservation(RES))).toBeUndefined();
+  });
+
+  it('refuses to settle a reservation with no cap row and writes nothing', async () => {
+    const db = new RecordingDb();
+    const quiet: DrizzleLike = {
+      execute: (query: SQL) =>
+        dialect.sqlToQuery(query).sql.includes('AS locked_id') ? Promise.resolve({ rows: [] }) : db.execute(query),
+      transaction: <T>(fn: (tx: DrizzleLike) => Promise<T>) => fn(quiet),
+    };
+    await expect(settle(createBudgetDb(quiet), RES, runRow(), 7n, 'dev')).rejects.toBeInstanceOf(RangeError);
+    expect(db.inserts()).toHaveLength(0);
   });
 });
 
