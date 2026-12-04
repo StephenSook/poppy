@@ -1,3 +1,4 @@
+import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import pg from 'pg';
 import { withSerializationRetry } from '@poppy/db';
 
@@ -69,6 +70,43 @@ export function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
 
+/** How the API reaches Aurora DSQL. The user "admin" gets an admin token, any other user a plain one. */
+export interface DsqlTarget {
+  readonly endpoint: string;
+  readonly user: string;
+  readonly region: string;
+}
+
+/** Returns a fresh short-lived IAM token each time it is called. */
+export type TokenSource = () => Promise<string>;
+
+export function dsqlTokenSource(target: DsqlTarget): TokenSource {
+  const signer = new DsqlSigner({ hostname: target.endpoint, region: target.region });
+  return target.user === 'admin'
+    ? () => signer.getDbConnectAdminAuthToken()
+    : () => signer.getDbConnectAuthToken();
+}
+
+/**
+ * The pool settings for DSQL. The password is a function, so pg asks for a token for every new
+ * connection and a connection never carries an expired one.
+ */
+export function dsqlPoolConfig(target: DsqlTarget, token: TokenSource = dsqlTokenSource(target)): pg.PoolConfig {
+  return {
+    host: target.endpoint,
+    port: 5432,
+    database: 'postgres',
+    user: target.user,
+    password: token,
+    ssl: true,
+    max: 5,
+  };
+}
+
 export function createPool(url: string): pg.Pool {
   return new pg.Pool({ connectionString: url, max: 5 });
+}
+
+export function createDsqlPool(target: DsqlTarget, token?: TokenSource): pg.Pool {
+  return new pg.Pool(dsqlPoolConfig(target, token));
 }

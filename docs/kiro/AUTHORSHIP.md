@@ -44,6 +44,13 @@ on main are not yet listed.
 | d3f8caf | fix(db): record an existing CREATE ROLE as applied on plain PostgreSQL, where roles are server-wide | other (Claude Code) |
 | 670fdd0 | test(api): write test rows only to TEST_DATABASE_URL, never the dev database | other (Claude Code) |
 | 5ba7428 | docs: add the back-end run guide with what ran and what is planned | other (Claude Code) |
+| 5bbdebb | build(infra): add the CDK stack for DSQL, the API on Lambda and one CloudFront site per app | other (Claude Code, Stephen's session) |
+| 757aaac | fix(infra): keep the brand lowercase in the stack name | other (Claude Code, Stephen's session) |
+| b21362a | feat(api): connect to Aurora DSQL with IAM tokens and read outputs from S3 | Kiro CLI (ACP, driven by Claude Code) |
+| a92e221 | fix(infra): read the database URL from Secrets Manager; keep DSQL and CloudFront behind flags | other (Claude Code, Stephen's session) |
+| b0648de | fix(infra): pass only the database secret ARN to the Lambda | other (Claude Code, Stephen's session) |
+| 80acb64 | feat(api): read the database URL from Secrets Manager at cold start | Kiro CLI (ACP, driven by Claude Code) |
+| 535d98c | build(infra): deploy each built app to its own Vercel project with /v1 forwarded to the API | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 

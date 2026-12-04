@@ -2,5 +2,9 @@
 import { handle } from 'hono/aws-lambda';
 import { createApp } from './app.ts';
 import { depsFromEnv } from './config.ts';
+import { resolveDatabaseUrl } from './secrets.ts';
 
-export const handler = handle(createApp(depsFromEnv()));
+// The database URL is read from Secrets Manager once at cold start and kept only in memory.
+const environment = await resolveDatabaseUrl(process.env);
+
+export const handler = handle(createApp(depsFromEnv(environment)));

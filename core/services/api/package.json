@@ -16,6 +16,9 @@
     "verdict": "node --import ./scripts/register-ts.mjs src/verdict-cli.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1173.0",
+    "@aws-sdk/client-secrets-manager": "3.1173.0",
+    "@aws-sdk/dsql-signer": "3.1173.0",
     "@hono/node-server": "2.1.11",
     "@hono/zod-openapi": "1.6.3",
     "@poppy/contract": "workspace:*",

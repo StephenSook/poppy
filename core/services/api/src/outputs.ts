@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { isAbsolute, join, normalize, sep } from 'node:path';
 import { sha256Hex } from './deps.ts';
 
@@ -40,7 +41,7 @@ function checked(ref: StoredOutputRef, text: string): string {
 
 /**
  * Reads outputs from a directory on disk, outside the repository, by their storage key.
- * The S3 store for the deployed API is PLANNED (infra spec).
+ * Local development uses this. The deployed API uses S3OutputStore.
  */
 export class DirectoryOutputStore implements OutputStore {
   readonly #root: string;
@@ -60,6 +61,36 @@ export class DirectoryOutputStore implements OutputStore {
     let text: string;
     try {
       text = await readFile(path, 'utf8');
+    } catch {
+      throw new OutputMissingError(ref.runId);
+    }
+    return checked(ref, text);
+  }
+}
+
+/** The part of an S3 client the store uses. A test passes a small stand-in. */
+export interface S3Like {
+  send(command: GetObjectCommand): Promise<{ Body?: { transformToString(encoding?: string): Promise<string> } | undefined }>;
+}
+
+/** Reads outputs from an S3 bucket by runs.output_s3_key, then checks them against the hash. */
+export class S3OutputStore implements OutputStore {
+  readonly #bucket: string;
+  readonly #client: S3Like;
+
+  constructor(bucket: string, client: S3Like = new S3Client({})) {
+    this.#bucket = bucket;
+    this.#client = client;
+  }
+
+  async read(ref: StoredOutputRef): Promise<string> {
+    let text: string;
+    try {
+      const res = await this.#client.send(new GetObjectCommand({ Bucket: this.#bucket, Key: ref.key }));
+      if (res.Body === undefined) {
+        throw new OutputMissingError(ref.runId);
+      }
+      text = await res.Body.transformToString('utf-8');
     } catch {
       throw new OutputMissingError(ref.runId);
     }
