@@ -16,6 +16,7 @@ export const JOIN_TEST_IDS = {
   submit: 'join-submit',
   noRound: 'join-no-round',
   homeLink: 'join-home-link',
+  continueLink: 'join-continue-link',
   ghost: 'join-ghost',
 } as const;
 
@@ -45,6 +46,8 @@ export function JoinScreen() {
   // Read once, on the first render, so the field is filled before the address is cleaned.
   const [entry] = useState(() => readEntryParams(searchStr));
   const [code, setCode] = useState(entry.code ?? '');
+  // A stored voter session means a used code may answer 404, so offer a way on.
+  const [hasVoterSession] = useState(() => getSessionToken() !== null);
 
   // Strip the parameters once after mount. The state above already kept their values.
   useEffect(() => {
@@ -134,6 +137,25 @@ export function JoinScreen() {
           </div>
         </form>
       )}
+
+      {hasVoterSession && !joined ? (
+        <p className="text-body">
+          {entry.round === null ? (
+            <Link to="/" data-testid={JOIN_TEST_IDS.continueLink} className="underline">
+              Continue voting
+            </Link>
+          ) : (
+            <Link
+              to="/vote/$roundId"
+              params={{ roundId: entry.round }}
+              data-testid={JOIN_TEST_IDS.continueLink}
+              className="underline"
+            >
+              Continue voting
+            </Link>
+          )}
+        </p>
+      ) : null}
 
       {redeem.isError ? (
         <ErrorPanel
