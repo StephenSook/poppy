@@ -569,3 +569,5 @@ merged in PR 9 (requirements, design and steering edits).
 | 8cd1f8f | docs: label the dsql-lint check as a CI guard in the write-up images; it never fired inside Kiro | other (Claude Code, Stephen's session) |
 | 9c6b622 | docs(kiro): add the image label fix to the ledger | other (Claude Code, Stephen's session) |
 | a50f41f | docs: correct the property check count to 262 fc.assert calls in 86 test files | other (Claude Code, Stephen's session) |
+| e2c7eab | docs(kiro): add the property count fix and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
+| b114b96 | ci: store each counted round's verdict automatically once all 4 seats fill | other (Claude Code, Stephen's session) |
