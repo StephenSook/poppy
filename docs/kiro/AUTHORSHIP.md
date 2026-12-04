@@ -171,6 +171,7 @@ PR 15's last two commits came after its section above was written.
 | 66483c0 | feat(api): add seed-invitations to create spare single-use voter codes | other (Claude Code, Stephen's session) |
 | 35779d8 | docs: say at the top of the plan files that their status marks were not kept up to date | other (Claude Code, Stephen's session) |
 | a90c74c | docs: fix the task-list status note; those lists carry no TODO marks | other (Claude Code, Stephen's session) |
+| 585546b | ci: check the deployed apps twice a day through judging, read only | other (Claude Code, Stephen's session) |
 
 ## Earlier commits (Nov 23 to Nov 30)
 
