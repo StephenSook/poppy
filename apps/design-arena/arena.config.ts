@@ -2,7 +2,7 @@ import type { ArenaConfig } from '@poppy/arena-web';
 
 export const arenaConfig: ArenaConfig = {
   heading: 'Blind taste tests for website design',
-  statusLine: 'Vote on anonymized designs. Winners go on sale; voters stay blind to which side made them.',
+  statusLine: 'A website design arena on poppy. Each side is a full landing page.',
   outputKind: 'html',
   arenaKind: 'design',
 };
