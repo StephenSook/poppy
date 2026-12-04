@@ -6,6 +6,21 @@ export {
 } from './arenaConfig.ts';
 export type { ArenaConfig, ArenaConfigField, OutputKind } from './arenaConfig.ts';
 export {
+  SESSION_TOKEN_KEY,
+  authHeader,
+  clearSessionToken,
+  getSessionToken,
+  setSessionToken,
+} from './session.ts';
+export { IDEMPOTENCY_KEY_HEADER, createClaimKey } from './lib/idempotency.ts';
+export { useArenas } from './hooks/useArenas.ts';
+export { redeemRequest, useRedeem } from './hooks/useRedeem.ts';
+export { claimSeatRequest, useNextPair, useSeat } from './hooks/useSeat.ts';
+export { submitBallotRequest, useBallot, useSeatProgress } from './hooks/useBallot.ts';
+export type { BallotInput } from './hooks/useBallot.ts';
+export { useVerdictList } from './hooks/useVerdictList.ts';
+export { useVerdict } from './hooks/useVerdict.ts';
+export {
   JUDGE_DOOR_TEST_IDS,
   REVEAL_STATES,
   REVEAL_TEST_IDS,
