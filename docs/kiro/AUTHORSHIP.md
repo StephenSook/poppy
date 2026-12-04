@@ -47,6 +47,40 @@ on main are not yet listed.
 | 5bbdebb | build(infra): add the CDK stack for DSQL, the API on Lambda and one CloudFront site per app | other (Claude Code, Stephen's session) |
 | 757aaac | fix(infra): keep the brand lowercase in the stack name | other (Claude Code, Stephen's session) |
 | b21362a | feat(api): connect to Aurora DSQL with IAM tokens and read outputs from S3 | Kiro CLI (ACP, driven by Claude Code) |
+| a92e221 | fix(infra): read the database URL from Secrets Manager; keep DSQL and CloudFront behind flags | other (Claude Code, Stephen's session) |
+| b0648de | fix(infra): pass only the database secret ARN to the Lambda | other (Claude Code, Stephen's session) |
+| 80acb64 | feat(api): read the database URL from Secrets Manager at cold start | Kiro CLI (ACP, driven by Claude Code) |
+| 535d98c | build(infra): deploy each built app to its own Vercel project with /v1 forwarded to the API | other (Claude Code, Stephen's session) |
+
+## web/foundation branch (PR 14)
+
+The commits before 926d4ba (web-foundation spec, ui kit, app shells, checks) were written by the
+Kiro CLI over ACP in the Nov 24 session. Commits from the vote-ui spec onward:
+
+| Commit | Subject | Written by |
+|---|---|---|
+| bf79c59 | feat(arena-web): add outputKind to ArenaConfig | Kiro CLI (ACP, driven by Claude Code) |
+| 4e1e4cc | build(arena-web): add React, TanStack Router and Query, and DOM test tooling | Kiro CLI (ACP, driven by Claude Code) |
+| 7dc7403 | feat(arena-web): add session storage and API request hooks | Kiro CLI (ACP, driven by Claude Code) |
+| 939f6ea | feat(arena-web): add Error_Panel with problem mapping | Kiro CLI (ACP, driven by Claude Code) |
+| 93c78aa | feat(arena-web): add the shared route tree and mount it in both apps | Kiro CLI (ACP, driven by Claude Code) |
+| a5c1497 | docs(spec): add the vote-ui spec (requirements, design, 16 tasks) | Kiro CLI (ACP, driven by Claude Code) |
+| 58321ea | feat(arena-web): add heading focus and reduced-motion helpers | Kiro CLI (ACP, driven by Claude Code) |
+| 6346ad5 | feat(arena-web): add the browser Verify check with @noble/hashes 2.4.0 | Kiro CLI (ACP, driven by Claude Code) |
+| cf9b9d7 | feat(arena-web): add Home_Screen and boot the API client from VITE_API_BASE_URL | Kiro CLI (ACP, driven by Claude Code) |
+| 13cba5f | feat(arena-web): add Join_Screen | Kiro CLI (ACP, driven by Claude Code) |
+| 72f26e0 | feat(arena-web): add the sandboxed Output_Pane and layout helper | Kiro CLI (ACP, driven by Claude Code) |
+| 35e81d1 | feat(arena-web): add choice keys 1, 2 and T for voting | Kiro CLI (ACP, driven by Claude Code) |
+| 760bdb2 | feat(arena-web): add the Vote_Screen state machine | Kiro CLI (ACP, driven by Claude Code) |
+| a57cc0e | feat(arena-web): add Seat_Done_Screen with a bookmarkable reveal link | Kiro CLI (ACP, driven by Claude Code) |
+| 4300060 | feat(arena-web): add Verdict_Screen list and detail | Kiro CLI (ACP, driven by Claude Code) |
+| c80e448 | feat(arena-web): mount ArenaRoot with focus and live regions, and export the screens | Kiro CLI (ACP, driven by Claude Code) |
+| 74fda3e | docs(spec): update the vote-ui design and requirements for arenaKind and the isNotCompleteProblem seam | Kiro CLI (ACP, driven by Claude Code) |
+| 15c0649, 74715e3, bfeacd6 | docs(spec): vote-ui task status marks and spec metadata | Kiro CLI (ACP, driven by Claude Code) |
+| 5e217a7 | build(checks): let arena-web own its React, router, query and DOM-test pins | other (Claude Code, Stephen's session) |
+| e4a5d8b | Merge origin/main into web/foundation (turbo.json and lockfile resolved) | other (Claude Code, Stephen's session) |
+| 2d6c2d5 | docs(spec): replace em dashes, en dashes and curly quotes in the web-foundation and vote-ui specs | other (Claude Code, Stephen's session) |
+| 3105de7 | fix(ui): let Tailwind scan the shared UI kit and arena screens | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 

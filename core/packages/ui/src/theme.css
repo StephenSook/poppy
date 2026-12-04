@@ -1,0 +1,78 @@
+@import "tailwindcss";
+/* The apps build from their own folders, so Tailwind must be told to scan the shared packages
+   whose components carry the class names: this kit and the shared arena screens. */
+@source "./";
+@source "../../arena-web/src";
+
+@theme {
+  /* Clear every default namespace that carries a color, so only the seven tokens remain. */
+  --color-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+
+  /* Colors (Requirement 2.1) */
+  --color-paper: #FAFAF7;
+  --color-ink: #161519;
+  --color-ink-2: #55545A;
+  --color-ink-3: #6E6D73;
+  --color-hairline: #D9D8D3;
+  --color-poppy: #C8143C;
+  --color-poppy-soft: #F2A7B4;
+
+  /* Fonts (Requirements 2.3, 2.4) */
+  --font-heading: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Type scale (Requirement 2.2) */
+  --text-display: clamp(40px, 5.2vw, 88px);
+  --text-display--line-height: 0.95;
+  --font-weight-display: 700;
+  --text-h2: clamp(28px, 3vw, 48px);
+  --font-weight-h2: 600;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-small: 14px;
+  --text-small--line-height: 20px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --tracking-heading: -0.02em;
+  --tracking-label: 0.04em;
+
+  /* Grid (Requirement 2.5) */
+  --breakpoint-desktop: 768px;
+  --grid-columns-desktop: 12;
+  --grid-gutter-desktop: 24px;
+  --grid-columns-mobile: 4;
+  --grid-gutter-mobile: 16px;
+  --content-max-width: 1440px;
+
+  /* Radius (Requirement 2.6) */
+  --radius-control: 4px;
+  --radius-panel: 0px;
+
+  /* Motion (Requirement 2.7) */
+  --duration-instant: 120ms;
+  --duration-quick: 200ms;
+  --duration-base: 320ms;
+  --duration-slow: 560ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Headings: Schibsted Grotesk, uppercase, tight tracking (Requirement 2.3). */
+@utility heading {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-heading);
+}
+
+/* Labels: JetBrains Mono, uppercase, wide tracking (Requirement 2.4). */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
