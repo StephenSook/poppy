@@ -68,12 +68,33 @@ export interface BudgetReadTx {
   sumAdjustmentsMicroUsd(): Promise<bigint>;
   /** Sum of reservation amounts that have no settlement row. */
   sumOpenReservationsMicroUsd(): Promise<bigint>;
+  /**
+   * Spend (ledger plus adjustments) and open reservations, read by ONE SQL statement, so both
+   * figures come from the same snapshot. Admission uses this and never the three sums above.
+   */
+  readSpendAndOpenMicroUsd(): Promise<{ readonly spend: bigint; readonly open: bigint }>;
+  /** One reservation row and whether it has a settlement, or undefined when no such row exists. */
+  readReservation(reservationId: string): Promise<ReservationView | undefined>;
+}
+
+export interface ReservationView {
+  readonly id: string;
+  readonly capId: string;
+  readonly amountMicroUsd: bigint;
+  /** True when a settlement row ('settled' or 'released') exists for it. */
+  readonly settled: boolean;
 }
 
 /** Write view. Rolled back as a whole when the transaction function throws. */
 export interface BudgetWriteTx extends BudgetReadTx {
   /** SELECT ... FOR UPDATE on the cap row. Returns cap_micro_usd, or undefined when absent. */
   lockCap(capId: string): Promise<bigint | undefined>;
+  /**
+   * SELECT ... FOR UPDATE on the cap row that owns the reservation. Returns the cap row id, or
+   * undefined when the reservation does not exist. Settlement and release take the same lock as
+   * admission, so a settlement cannot commit while an admission holds the cap row.
+   */
+  lockCapOfReservation(reservationId: string): Promise<string | undefined>;
   hasSettlement(reservationId: string): Promise<boolean>;
   insertReservation(row: NewReservationRow): Promise<void>;
   insertRun(row: NewRunRow): Promise<void>;
@@ -117,8 +138,7 @@ export async function reserve(
     if (cap === undefined) {
       throw new BudgetExceededError('No budget cap row was found. The reservation is refused.');
     }
-    const spend = (await tx.sumLedgerMicroUsd()) + (await tx.sumAdjustmentsMicroUsd());
-    const open = await tx.sumOpenReservationsMicroUsd();
+    const { spend, open } = await tx.readSpendAndOpenMicroUsd();
     const total = spend + open + amountMicroUsd;
     if (total > cap) {
       const remaining = cap - spend - open;
@@ -139,6 +159,13 @@ export async function reserve(
 
 export type SettlementResult = 'written' | 'already-settled';
 
+/** Takes the cap row lock before any settlement write. A reservation with no row is refused. */
+async function lockForSettlement(tx: BudgetWriteTx, reservationId: string): Promise<void> {
+  if ((await tx.lockCapOfReservation(reservationId)) === undefined) {
+    throw new RangeError('The reservation does not exist. Nothing is settled.');
+  }
+}
+
 /**
  * Settles a reservation: the runs row, the ledger row and the 'settled' settlement in one
  * transaction. A reservation that already has a settlement is left alone. A zero run cost writes
@@ -158,6 +185,7 @@ export async function settle(
 
   try {
     return await db.transaction(async (tx) => {
+      await lockForSettlement(tx, reservationId);
       if (await tx.hasSettlement(reservationId)) return 'already-settled';
       await tx.insertRun(run);
       if (runCostMicroUsd > 0n) {
@@ -195,6 +223,7 @@ export async function release(
 
   try {
     return await db.transaction(async (tx) => {
+      await lockForSettlement(tx, reservationId);
       if (await tx.hasSettlement(reservationId)) return 'already-settled';
       await tx.insertSettlement({
         id: newId(),

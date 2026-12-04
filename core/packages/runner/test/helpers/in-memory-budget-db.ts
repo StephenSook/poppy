@@ -51,6 +51,11 @@ export class InMemoryBudgetDb implements BudgetDb {
   maxRowsInTransaction = 0;
   /** Transactions started through `transaction`. */
   transactionCount = 0;
+  /** Calls to the single-statement spend and open read. */
+  singleReads = 0;
+  /** Runs while a transaction holds the cap row lock, right after it was taken. */
+  onLocked: (() => Promise<void>) | undefined;
+  private capLock: Promise<void> = Promise.resolve();
 
   seedCap(id: string, capMicroUsd: bigint): void {
     this.state.caps.set(id, capMicroUsd);
@@ -129,6 +134,26 @@ export class InMemoryBudgetDb implements BudgetDb {
           sum(state.reservations.filter((r) => !settled.has(r.id)).map((r) => r.amount_micro_usd)),
         );
       },
+      readReservation: (reservationId) => {
+        const found = state.reservations.find((r) => r.id === reservationId);
+        if (found === undefined) return Promise.resolve(undefined);
+        return Promise.resolve({
+          id: found.id,
+          capId: found.cap_id,
+          amountMicroUsd: found.amount_micro_usd,
+          settled: state.settlements.some((s) => s.reservation_id === found.id),
+        });
+      },
+      readSpendAndOpenMicroUsd: () => {
+        this.singleReads += 1;
+        const settled = new Set(state.settlements.map((s) => s.reservation_id));
+        return Promise.resolve({
+          spend:
+            sum(state.ledger.map((r) => r.amount_micro_usd)) +
+            sum(state.adjustments.map((r) => r.amount_micro_usd)),
+          open: sum(state.reservations.filter((r) => !settled.has(r.id)).map((r) => r.amount_micro_usd)),
+        });
+      },
     };
   }
 
@@ -136,15 +161,42 @@ export class InMemoryBudgetDb implements BudgetDb {
     return fn(this.readView(this.state));
   }
 
+  /** Waits for the cap row lock. One holder at a time, in arrival order. */
+  private async acquireCapLock(): Promise<() => void> {
+    const previous = this.capLock;
+    let release!: () => void;
+    this.capLock = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    return release;
+  }
+
   async transaction<T>(fn: (tx: BudgetWriteTx) => Promise<T>): Promise<T> {
     this.transactionCount += 1;
     const working = clone(this.state);
     let rows = 0;
+    let releaseLock: (() => void) | undefined;
+    /**
+     * Takes the cap row lock, then re-reads the committed state, as a retry after a conflict
+     * would. A transaction that waited sees every settlement committed before it got the lock.
+     */
+    const takeLock = async (): Promise<void> => {
+      if (releaseLock !== undefined) return;
+      releaseLock = await this.acquireCapLock();
+      Object.assign(working, clone(this.state));
+      this.lockCalls += 1;
+      await this.onLocked?.();
+    };
     const tx: BudgetWriteTx = {
       ...this.readView(working),
-      lockCap: (capId) => {
-        this.lockCalls += 1;
-        return Promise.resolve(working.caps.get(capId));
+      lockCap: async (capId) => {
+        await takeLock();
+        return working.caps.get(capId);
+      },
+      lockCapOfReservation: async (reservationId) => {
+        await takeLock();
+        return working.reservations.find((r) => r.id === reservationId)?.cap_id;
       },
       hasSettlement: (reservationId) =>
         Promise.resolve(working.settlements.some((s) => s.reservation_id === reservationId)),
@@ -184,6 +236,7 @@ export class InMemoryBudgetDb implements BudgetDb {
       this.state = working;
       return result;
     } finally {
+      releaseLock?.();
       this.maxRowsInTransaction = Math.max(this.maxRowsInTransaction, rows);
     }
   }

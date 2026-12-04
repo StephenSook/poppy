@@ -10,7 +10,7 @@ describe('RunnerError subclasses', () => {
   const instances = RUNNER_ERROR_CLASSES.map((Cls) => new Cls());
 
   it('lists one class per row of the design error table', () => {
-    expect(RUNNER_ERROR_CLASSES).toHaveLength(21);
+    expect(RUNNER_ERROR_CLASSES).toHaveLength(22);
   });
 
   it('gives every class a non-zero exit code', () => {

@@ -23,6 +23,8 @@ export interface FakeScript {
   readonly pollsBeforeEnd?: number;
   readonly countTokens?: (req: CountTokensRequest) => number;
   readonly createStepBatchError?: (req: StepBatchRequest) => Error | undefined;
+  /** When it returns an Error for a direct request, sendDirect throws it and bills nothing. */
+  readonly sendDirectError?: (req: StepRequest) => Error | undefined;
 }
 
 export type FakeCall =
@@ -84,6 +86,10 @@ export class FakeModelClient implements ModelClient {
 
   async sendDirect(req: StepRequest): Promise<RunOutcome> {
     this.calls.push({ kind: 'sendDirect', request: req });
+    const error = this.#script.sendDirectError?.(req);
+    if (error !== undefined) {
+      throw error;
+    }
     return this.#next(req.requestId);
   }
 

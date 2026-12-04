@@ -142,6 +142,16 @@ export class DatabaseBusyError extends RunnerError {
   }
 }
 
+/**
+ * A paid call may have been accepted, but the runner never saw the answer. The state file says
+ * "unknown, needs reconciliation", every reservation stays open and nothing is sent again.
+ */
+export class ReconciliationRequiredError extends RunnerError {
+  constructor(message = 'A paid call is unknown and needs reconciliation. Reservations stay open.') {
+    super('ReconciliationRequiredError', 31, message);
+  }
+}
+
 /** Every concrete error class, for tests and for the CLI's exit-code mapping. */
 export const RUNNER_ERROR_CLASSES: readonly (new (message?: string) => RunnerError)[] = [
   CliUsageError,
@@ -165,4 +175,5 @@ export const RUNNER_ERROR_CLASSES: readonly (new (message?: string) => RunnerErr
   StateFileInvalidError,
   StateMismatchError,
   DatabaseBusyError,
+  ReconciliationRequiredError,
 ];

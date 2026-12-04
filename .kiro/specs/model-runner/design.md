@@ -695,6 +695,22 @@ This is additive only: it does not touch `0118_grant_model_budget_cap.sql`, whic
 and unedited. **Flagged for the founder**: this migration must be reviewed with `dsql-lint` and
 applied in dev before any `run --live` can succeed, per the database steering rules.
 
+The table-wide grant above is narrowed by two further migrations, one statement each, because a
+migration holds one statement. `0156` is already applied and is not edited.
+
+```sql
+-- core/packages/db/drizzle/0162_revoke_model_budget_cap_update_round_op.sql
+REVOKE UPDATE ON model_budget_cap FROM poppy_round_operation;
+-- core/packages/db/drizzle/0163_grant_model_budget_cap_lock_column_round_op.sql
+GRANT UPDATE (created_at) ON model_budget_cap TO poppy_round_operation;
+```
+
+The round operation role keeps enough privilege for `SELECT ... FOR UPDATE` on the cap row and can
+no longer change `cap_micro_usd`. Settlement and release take the same cap row lock as admission,
+and admission reads spend, adjustments and open reservations in one SQL statement after the lock.
+**Flagged for the founder**: these two migrations are checked by `dsql-lint` and by unit tests only.
+Neither has been applied to a database.
+
 ## Data Models
 
 The runner writes to existing tables only; no new table or column is introduced.
@@ -743,7 +759,8 @@ connection string:
 | `UnpricedResponseError` | Rate_Table cannot price response (9.9) | record no run, report unpriced response, exit 1 for that entry |
 | `OutputIntegrityError` | stored object hash mismatch (13.6) | stop run, no overwrite, exit 1 |
 | `OutputDirUnsafeError` | `OUTPUT_DIR` relative or inside repo (13.8) | refuse to start, exit 1 |
-| `BatchCreateFailedError` | network/error on batch create (7.8) | release or settle every affected Run_Request under Requirement 11, exit 1, no retry of create |
+| `BatchCreateFailedError` | the provider confirmed it rejected a batch create (an HTTP 4xx other than 408 and 409) (7.8) | release or settle every affected Run_Request under Requirement 11, exit 1, no retry of create |
+| `ReconciliationRequiredError` | a batch create ended with no batch id, or a direct send ended with no recorded result, so the call may have billed | every Reservation stays open, the State_File records "needs reconciliation", nothing is sent again, exit 31 |
 | `BatchStillInProgressError` | Wait_Limit reached before a Step_Batch ends (7.7, 12.2) | exit with a distinct "still in progress" status, Reservations and State_File left as-is |
 | `UnknownBatchStateError` | State_File shows a batch create started with no Batch_Id recorded (7.9) | refuse to create a new batch for that Step, exit 1 |
 | `StateFileInvalidError` | State_File missing, unreadable or Zod-invalid (8.9) | exit 1, no Anthropic call |
@@ -753,6 +770,15 @@ connection string:
 `main()` in `cli.ts` is the single `catch` boundary: every command module throws one of the above
 or returns normally; `main` converts the error to an exit code and a one-line, secret-free message,
 and nothing else in the codebase calls `process.exit` directly.
+
+## Known limits
+
+These are accepted for a single operator. Each is a limit of this version, not a guarantee.
+
+- Two `collect` processes on one State_File at the same time are not guarded against; only one operator runs at a time.
+- The directory output store can leave a partial file after a crash during a write; this affects tests only, because live runs use the S3 store.
+- An output written to one store is not found after the runner switches to the other store, so a resume after a store switch can miss that output.
+- There is no reconcile command yet: a State_File marked "needs reconciliation" is refused until an operator checks the provider by hand (PLANNED).
 
 ## Correctness Properties
 
@@ -828,8 +854,9 @@ Rounding happens once, at the end. No price is read from the network or invented
 
 The Step_Worst_Case input bound (`src/pricing/worst-case.ts`) is the counted tokens returned by
 `ModelClient.countTokens` for the Step's rendered request with every `{{previous}}` occurrence
-replaced by the empty string, plus the Envelope's `max_tokens` added once as the allowance for
-`{{previous}}` (a previous reply can never exceed `max_tokens` output tokens). This bound is never
+replaced by the empty string, plus, for every `{{previous}}` occurrence in that Step's user text, the
+previous Step's `max_tokens` (a previous reply can never exceed `max_tokens` output tokens). Step 0
+has no `{{previous}}` and adds nothing. This bound is never
 a UTF-8 byte count: `countTokens` is a free Anthropic API call, so it needs an available API key
 even in Plan_Mode (Requirement 5.9), but it books no spend and writes nothing.
 

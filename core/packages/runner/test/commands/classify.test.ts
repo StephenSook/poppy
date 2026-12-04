@@ -12,13 +12,23 @@ const ZERO = { inputTokens: 0, outputTokens: 0, cacheWriteTokens: 0, cacheReadTo
 const BILLED = { inputTokens: 10, outputTokens: 5, cacheWriteTokens: 0, cacheReadTokens: 0 };
 
 function step(stepIndex: number, overrides: Partial<StepResult> = {}): StepResult {
-  return { stepIndex, outcome: 'ok', reply: `reply ${stepIndex}`, usage: BILLED, elapsedSeconds: 1, ...overrides };
+  return {
+    stepIndex,
+    mode: 'batch',
+    outcome: 'ok',
+    reply: `reply ${stepIndex}`,
+    usage: BILLED,
+    elapsedSeconds: 1,
+    ...overrides,
+  };
 }
 
 function run(stepCount: number, steps: StepResult[]): RunRequestState {
   return {
     runId: '00000000-0000-4000-8000-000000000001',
     reservationId: '00000000-0000-4000-8000-000000000002',
+    taskCommitment: 'c'.repeat(64),
+    harnessRef: 'd'.repeat(64),
     stepCount,
     steps,
   };

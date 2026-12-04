@@ -192,9 +192,12 @@ describe('collect --state', () => {
           runRequests.push({
             runId: runId(r),
             reservationId,
+            taskCommitment: sha256Hex(`task text ${r}`),
+            harnessRef: computeHarnessRef(definition),
             stepCount: scenario.stepCount,
             steps: Array.from({ length: scenario.interruptAt }, (_, s) => ({
               stepIndex: s,
+              mode: 'batch' as const,
               outcome: 'ok' as const,
               reply: scenario.replies[r]?.[s] as string,
               usage: scenario.usages[r]?.[s] as TokenUsage,
