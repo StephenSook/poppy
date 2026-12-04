@@ -116,6 +116,7 @@ The Runner never prints or stores a task body, a key or a database URL in the re
 6. IF a Workflow_Definition (or the Baseline) has no `workflow_versions` row, or a task has no `tasks` row, THEN THE Runner SHALL refuse the run and report every such item by file name and hash (the Baseline by the label `(baseline)`), and SHALL print no task text. IF a hash matches more than one row, THEN THE Runner SHALL refuse the run and report the file name, the hash and the row count.
 7. THE Runner SHALL include no task text and no definition text in any error or log line.
 8. THE Runner SHALL record the verified Harness_Ref in `runs.harness_ref` for every run it records.
+9. THE Runner SHALL resolve workflow versions by `harness_ref` within the Envelope's `arena_kind` (via `workflows.arena_kind`) and tasks by `commitment` within that `arena_kind` (via `task_sets.arena_kind`), and two matches inside one arena SHALL still refuse the run.
 
 ### Requirement 4: The ref command
 

@@ -309,11 +309,12 @@ export interface ValidatedRunRequest {
  * by `harness_ref` and each task by `commitment` (3.5), and returns one request per definition
  * per task. Every definition or task with no row, and every hash that matches more than one row,
  * is reported in one MissingReferenceError by file name and hash, never by body (3.6, 3.7).
+ * Workflow versions are resolved by harness_ref within the envelope's arena_kind (via workflows.arena_kind) and tasks by commitment within that arena_kind (via task_sets.arena_kind); two matches inside one arena still refuse.
  */
 export async function resolveRunPlan(
   db: RunPlanDb,
   manifest: Manifest,
-  options?: { readonly includeBaseline?: boolean },
+  options: { readonly arenaKind: string; readonly includeBaseline?: boolean },
 ): Promise<readonly ValidatedRunRequest[]>;
 ```
 
