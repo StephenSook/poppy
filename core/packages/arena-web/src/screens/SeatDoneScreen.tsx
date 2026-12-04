@@ -1,9 +1,13 @@
-import { useGetV1RoundsRoundIdSeatReveal } from '@poppy/api-client';
+import {
+  getGetV1RoundsRoundIdSeatRevealQueryKey,
+  getV1RoundsRoundIdSeatReveal,
+} from '@poppy/api-client';
 import { textTokenPairClass } from '@poppy/ui';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ErrorPanel } from '../components/ErrorPanel.tsx';
 import { unwrap } from '../lib/unwrap.ts';
-import { authHeader } from '../session.ts';
+import { authHeader, getSessionToken, sessionKeyTag } from '../session.ts';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRevealContext } from '../hooks/useRevealContext.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
@@ -22,13 +26,21 @@ export function SeatDoneScreen({ roundId }: { readonly roundId: string }) {
   const headingRef = useHeadingFocus();
   const searchStr = useRouterState({ select: (state) => state.location.searchStr });
   const opened = new URLSearchParams(searchStr).get('reveal') === '1';
-  const reveal = useGetV1RoundsRoundIdSeatReveal(roundId, {
-    request: { headers: authHeader() },
-    query: { select: unwrap, enabled: opened },
+  // The voter session is part of the key, as a tag, never as the token. Each cached answer
+  // carries the tag of the session that fetched it.
+  const sessionTag = sessionKeyTag(getSessionToken());
+  const reveal = useQuery({
+    queryKey: [...getGetV1RoundsRoundIdSeatRevealQueryKey(roundId), { session: sessionTag }],
+    queryFn: async ({ signal }) => ({
+      sessionTag,
+      body: unwrap(await getV1RoundsRoundIdSeatReveal(roundId, { signal, headers: authHeader() })),
+    }),
+    enabled: opened,
   });
-  const context = useRevealContext(reveal.data);
+  // Rows render only from an answer fetched for the session now in this tab.
+  const revealData = reveal.data?.sessionTag === sessionTag ? reveal.data.body : undefined;
+  const context = useRevealContext(revealData);
   const revealState = transition('seat-done', { type: 'OPEN_REVEAL_LINK', context });
-  const revealData = reveal.data;
 
   return (
     <section data-round-id={roundId} className={`flex flex-col gap-6 ${body.className}`}>

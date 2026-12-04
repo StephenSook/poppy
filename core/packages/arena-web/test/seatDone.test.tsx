@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
@@ -7,6 +8,7 @@ import {
   SEAT_DONE_TEXT,
   clearSessionToken,
   revealAvailabilityFrom,
+  sessionKeyTag,
   setSessionToken,
 } from '../src/index.ts';
 import { buildProblem } from './fixtures/problems.ts';
@@ -103,5 +105,39 @@ describe('Seat_Done_Screen', () => {
     await waitFor(() => expect(container.querySelector(`[data-testid="${ERROR_PANEL_TEST_IDS.panel}"]`)).not.toBeNull(), WAIT);
     expect(container.querySelector(`[data-testid="${ERROR_PANEL_TEST_IDS.retry}"]`)).not.toBeNull();
     expect(container.textContent).not.toContain(REVEAL_PENDING_TEXT);
+  });
+
+  it('never shows the previous voter rows while a new session request is pending', async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
+    });
+    const address = `/seat-done/${SEAT_DONE_ROUND_ID}?reveal=1`;
+    setSessionToken('voter-token-first-aaaaaaaa');
+    const first = renderSeatDone(
+      address,
+      revealBody({ available: true, ballots: [{ choice: 'left', pairId: 'pair-a', workflowOutputId: 'wf-first' }] }),
+      { client },
+    );
+    await waitFor(() => expect(first.container.querySelectorAll('[data-testid="reveal-row"]')).toHaveLength(1), WAIT);
+    cleanup();
+
+    setSessionToken('voter-token-second-bbbbbbb');
+    const second = renderSeatDone(address, revealBody({ available: false }), { client, hold: true });
+    await waitFor(() => expect(revealCalls).toHaveLength(1), WAIT);
+    expect(revealCalls[0]?.headers['authorization']).toBe('Bearer voter-token-second-bbbbbbb');
+    expect(second.container.querySelectorAll('[data-testid="reveal-row"]')).toHaveLength(0);
+    expect(second.container.textContent).not.toContain('wf-first');
+    expect(second.container.querySelector('[data-testid="reveal-view"]')?.getAttribute('data-state')).toBe(
+      'reveal-pending',
+    );
+
+    const keys = client.getQueryCache().getAll().map((query) => JSON.stringify(query.queryKey));
+    expect(keys).toHaveLength(2);
+    expect(keys).toContain(JSON.stringify([`/v1/rounds/${SEAT_DONE_ROUND_ID}/seat/reveal`, { session: sessionKeyTag('voter-token-first-aaaaaaaa') }]));
+    for (const key of keys) {
+      expect(key).not.toContain('voter-token-first');
+      expect(key).not.toContain('voter-token-second');
+    }
+    clearSessionToken();
   });
 });
