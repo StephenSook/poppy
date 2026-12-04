@@ -505,6 +505,8 @@ first data-model draft. The Nov 30 data-model spec fixes came from the Kiro IDE.
 
 | Commit | Subject | Written by |
 |---|---|---|
+| fe4b9a7 | docs(kiro): list every commit on main in the authorship ledger | other (Claude Code, Stephen's session) |
+| f3f4d27 | docs: state the measured Kiro and Claude Code split in the README | other (Claude Code, Stephen's session) |
 | 15c0649 | docs(spec): mark vote-ui tasks 1 to 4 done | Kiro CLI (ACP, driven by Claude Code) (Kiro's task runner set the marks) |
 | bfeacd6 | docs(spec): add the vote-ui Kiro spec metadata | Kiro CLI (ACP, driven by Claude Code) |
 | 74715e3 | docs(spec): mark vote-ui tasks 5 to 13 done | Kiro CLI (ACP, driven by Claude Code) (Kiro's task runner set the marks) |
