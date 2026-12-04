@@ -27,14 +27,14 @@ them as open and the Fast Task workflow has no separate clarification step after
    canonical serialized `RatingVerdict` (compact, key-ordered UTF-8 JSON produced by
    `serializeRatingVerdict`). A `RatingVerdict` holds `workflows[].listed`, `workflows[].lower` /
    `.upper` (the interval, as a `WinShare` numerator/denominator pair), and `plan` (which holds
-   `countedBallotsPerTaskPerWorkflow` and `tasksPerWorkflow`, from which n — the count of counted
-   ballots — is `2 * countedBallotsPerTaskPerWorkflow * tasksPerWorkflow`, the same formula
+   `countedBallotsPerTaskPerWorkflow` and `tasksPerWorkflow`, from which n - the count of counted
+   ballots - is `2 * countedBallotsPerTaskPerWorkflow * tasksPerWorkflow`, the same formula
    `serialize.ts`'s `checkWriterRules` uses as the shared `denominator`). **It holds no as-of
-   date.** `VerdictResponse` (the HTTP envelope) also carries no separate as-of field — only
+   date.** `VerdictResponse` (the HTTP envelope) also carries no separate as-of field - only
    `arenaId`, `ratingVerdictText`, `recompute`, `requestId`, `roundId`, `roundStatus`.
    Decision: the Verdict_Screen computes `n` and the interval from the parsed `ratingVerdictText`
    (via `parseRatingVerdict`), and **does not show an as-of date**, because the contract has none
-   and `/v1` is additive-only — inventing one client-side would violate the evidence rule that
+   and `/v1` is additive-only - inventing one client-side would violate the evidence rule that
    every number comes from the API. The additive contract gap (an `asOfTime` field on `VerdictResponse`, filled from the
    round's completion timestamp) is a follow-up spec item against `core/packages/contract`,
    listed under Follow-ups in tasks.md, not work done inside `vote-ui`. Requirement 6.3's as-of
@@ -66,7 +66,7 @@ them as open and the Fast Task workflow has no separate clarification step after
    available in every supported browser and Node 24, no new dependency) and reused unchanged for
    every retry of that same claim. A new key is generated only when the voter is claiming a
    *different* seat (new `roundId`/session). Stored in the Vote_Screen's local state (not
-   persisted), so a page reload starts a fresh claim with a fresh key — acceptable because the
+   persisted), so a page reload starts a fresh claim with a fresh key - acceptable because the
    server's own `ProblemIdempotencyKeyReused` with `reason: 'in-flight'` or
    `'different-body'` is surfaced through the Error_Panel either way.
 
@@ -76,7 +76,7 @@ them as open and the Fast Task workflow has no separate clarification step after
    `localStorage`, a cookie, or a URL. `configureApiClient` (from the existing mutator) only
    configures the base URL; the bearer token is attached per-request by a second, new
    `authHeader()` helper in `arena-web` that reads `sessionStorage` at call time and is passed as
-   `options.headers` into the generated hooks — this keeps `@poppy/api-client` itself ignorant of
+   `options.headers` into the generated hooks - this keeps `@poppy/api-client` itself ignorant of
    where tokens live, matching its existing "no import from `@poppy/contract`" isolation.
 
 7. **Routes shared via a core router helper.** A new `createArenaRouteTree()` function is added
@@ -177,7 +177,7 @@ router's search params; if present, seeds the field and calls `router.navigate({
 to strip it (Requirement 3.2) without a page reload. Submit calls `useRedeem().mutate({
 invitationCode })`; on success writes the token via `session.setSessionToken()` and navigates to
 `/vote/$roundId`. On failure renders `ErrorPanel`, field stays editable. The code field and any
-rendered error text are passed through a redaction check in tests (Requirement 3.5) — the
+rendered error text are passed through a redaction check in tests (Requirement 3.5) - the
 component itself never logs the code or token (no `console.*` call touches either variable).
 
 ### VoteScreen
@@ -192,7 +192,7 @@ State machine driven by `ArenaState` from `testids.ts`, starting at `'loading'`.
 3. Renders `OutputPane` twice, labelled "Option A" / "Option B" (never any field name from
    `PairView` beyond `leftOutput`/`rightOutput`), side by side at `>=768px` and stacked at `390px`
    via the `layout.ts` pure function feeding a CSS attribute (`data-layout="stacked"` /
-   `"side-by-side"`), not a JS-measured breakpoint — implemented with a CSS container query using
+   `"side-by-side"`), not a JS-measured breakpoint - implemented with a CSS container query using
    the existing `--breakpoint-desktop: 768px` token, so there is no layout-thrash risk and no new
    dependency.
 4. Buttons "Option A", "Option B", "Tie", plus a `keydown` listener (document-level, removed on
@@ -200,7 +200,7 @@ State machine driven by `ArenaState` from `testids.ts`, starting at `'loading'`.
    `document.activeElement` is an `<input>`, `<textarea>` or any element with `contenteditable`.
 5. On choice: `transition('pair-ready', {type:'SUBMIT'})` → `'submitting'`; ignore further
    choice events while in `'submitting'`. POST ballot with body `{ pairId, ballotToken, choice }`
-   and no `Idempotency-Key` header (the ballot route takes none — Requirement 4.10, confirmed:
+   and no `Idempotency-Key` header (the ballot route takes none - Requirement 4.10, confirmed:
    `postV1RoundsRoundIdBallots` in the generated client takes no idempotency param). On
    `recorded: true` → `'recorded'`, then GET progress and render
    `<span data-testid="seat-progress-count">{castCount} of {ballotCount}</span>`. On failure →
@@ -225,7 +225,7 @@ exactly when `nextCursor !== null`, which calls the hook again with that cursor.
 Detail mode: `useVerdict(roundId)`.
 - On success: parse `ratingVerdictText` with `parseRatingVerdict` (from `@poppy/engine/browser`).
   Render `verdict-block` containing `verdict-label` ("Listed"/"Not listed", from
-  `workflows[0].listed` — a round's `RoundPlan.workflowsPerArena` may exceed 1, in which case the
+  `workflows[0].listed` - a round's `RoundPlan.workflowsPerArena` may exceed 1, in which case the
   block repeats per workflow entry, each with its own label/icon/interval), `verdict-icon` (an
   `lucide-react` icon already available through `@poppy/ui`, chosen by listed/not-listed, never
   color alone), the interval (`lower`/`upper` `WinShare`s rendered as a percentage range), n
@@ -234,7 +234,7 @@ Detail mode: `useVerdict(roundId)`.
   the same 404 not-found problem for "no such round" and "not complete", and the engine's gate
   message is never sent to clients, so no wording is matched. The seam returns false until the
   separate back-end contract spec adds an additive not-complete field. When it returns true,
-  render "not enough votes yet" as a state (not through `ErrorPanel`, since this is not an error —
+  render "not enough votes yet" as a state (not through `ErrorPanel`, since this is not an error -
   Requirement 6.9); otherwise render `ErrorPanel` with the problem's own title/detail and never
   "Not listed" or loss wording (Requirement 6.8).
 - Verify button: calls `recomputeRatingVerdict(mapRecomputeToRatingInput(verdict.recompute))`
@@ -244,7 +244,7 @@ Detail mode: `useVerdict(roundId)`.
   `lib/diffBytes.ts`.
 
   `VerdictResponse.recompute` supplies `plan`, `resampleCount`, `seed`, `seedCommitment`,
-  `taskIds`, `workflowIds`, `attempts`, `records` — every field `RatingInput` needs except `hash`.
+  `taskIds`, `workflowIds`, `attempts`, `records` - every field `RatingInput` needs except `hash`.
   `RatingInput.hash` is a pure function of text with no server dependency
   (`core/packages/engine/src/rating/types.ts`: `RatingHashFn = (text: string) => string`). The
   hash comes from `@noble/hashes` 2.4.0 (exact pin, owned by arena-web) and is passed into the
@@ -262,7 +262,7 @@ Props: `{ error: ApiProblemError | ApiNonProblemError; onRetry?: () => void }`.
   `/v1/problems/validation-error`, additionally lists every `errors[].detail`. For
   `/v1/problems/rate-limited`, shows `retryAfterSeconds` in seconds. For
   `/v1/problems/conflict-round-state`, maps every value of `ProblemConflictRoundStateReason`
-  (from the generated client) to a message — the mapping is exhaustive and a unit test asserts
+  (from the generated client) to a message - the mapping is exhaustive and a unit test asserts
   every enum member has an entry, so a new reason added to the contract fails CI until mapped.
 - `ApiNonProblemError`: generic message + retry control, never fabricates a title/detail.
 - A small ghost illustration (SVG, from `@poppy/ui` if available there, else an inline SVG
@@ -305,7 +305,7 @@ export function firstDifference(a: Uint8Array, b: Uint8Array): ByteDiff | null;
 export type PaneLayout = 'stacked' | 'side-by-side';
 ```
 
-Verdict display values (n, interval, listed) are not new types — they are read directly off the
+Verdict display values (n, interval, listed) are not new types - they are read directly off the
 parsed `RatingVerdict`'s existing fields (`plan`, `workflows[].lower`/`.upper`/`.listed`), per gap
 #1, with no intermediate DTO that could drift from the engine's own shape.
 
@@ -324,7 +324,7 @@ export function authHeader(): Record<string, string> {
 ```
 Every hook that calls a `voterBearer`-secured route passes `{ headers: authHeader() }` as the
 generated client's request options. `configureApiClient(baseUrl)` is called once at app bootstrap
-(in each app's `main.tsx`, reading `import.meta.env.VITE_API_BASE_URL` — already the pattern
+(in each app's `main.tsx`, reading `import.meta.env.VITE_API_BASE_URL` - already the pattern
 implied by `parseBaseUrl`); it never touches the token.
 
 Hooks wrap the generated `use*`/`get*` functions one-to-one (no caching logic beyond what
@@ -370,7 +370,7 @@ export const CONFLICT_REASON_MESSAGE: Record<ProblemConflictRoundStateReason, st
 export function isNotCompleteProblem(problem: ClientProblem): boolean;
 ```
 `CONFLICT_REASON_MESSAGE` is declared with a `Record<ProblemConflictRoundStateReason, string>`
-type so TypeScript itself fails the build if the generated enum gains a member this map omits —
+type so TypeScript itself fails the build if the generated enum gains a member this map omits -
 belt-and-suspenders with the exhaustiveness unit test.
 
 ## Sandboxed iframe rules (OutputPane, `outputKind: 'html'`)
@@ -385,13 +385,13 @@ belt-and-suspenders with the exhaustiveness unit test.
 />
 ```
 The `sandbox` value is built by a pure function `buildSandboxAttr(): string` that returns a fixed,
-hardcoded empty string containing no caller-supplied token — so there is no path, for any `output`
+hardcoded empty string containing no caller-supplied token - so there is no path, for any `output`
 string, by which `allow-scripts` or `allow-same-origin` can appear (Requirement 4.6, Requirement
 9.3's sandbox property). No `allow-popups`, `allow-forms` or any other token is set, since outputs are read-only.
 (An earlier draft used `allow-popups-to-escape-sandbox`; it does nothing without `allow-popups`,
 so it was dropped.)
 
-For `outputKind: 'text'`, `OutputPane` renders `<pre>{output}</pre>` — React's default text-node
+For `outputKind: 'text'`, `OutputPane` renders `<pre>{output}</pre>` - React's default text-node
 escaping means no string can ever produce an element, satisfying Requirement 4.7 by construction;
 the property test for this (Requirement 9.3) asserts the rendered DOM subtree has exactly one
 child (a text node) for any input string, including ones containing `<script>`, `&lt;`, etc.
@@ -411,7 +411,7 @@ export function layoutFor(viewportWidthPx: number): 'stacked' | 'side-by-side' {
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of
-a system — a formal statement about what the system should do.*
+a system - a formal statement about what the system should do.*
 
 ### Property 1: outputKind validation is total and precise
 
@@ -485,7 +485,7 @@ tokens), the `sandbox` attribute rendered on the output `iframe` never contains 
 
 For any string used as a `text`-kind output (including strings containing HTML tags, entities, or
 script-like content), the rendered output subtree contains no element created from that string's
-content — only a single text node whose content equals the input string.
+content - only a single text node whose content equals the input string.
 
 **Validates: Requirements 4.7, 9.3**
 
@@ -540,7 +540,7 @@ equals the `ballotToken` in the original request body.
 
 For any value received from the API for availability (`true`, `false`, or absent/undefined), the
 `RevealContext.availability` passed into `transition()` is `true` exactly when the received value
-is strictly `true`, and `false` in every other case (including absent) — and the Seat_Done screen
+is strictly `true`, and `false` in every other case (including absent) - and the Seat_Done screen
 performs no other computation to derive it. When that value is `false`, the rendered reveal state
 shows exactly the text "pending" and renders no output content.
 
@@ -568,7 +568,7 @@ For any `RatingVerdict` value (generated with the engine's own arbitrary, so it 
 `checkWriterRules`), serialized into a `ratingVerdictText` and passed through the Verdict_Screen's
 rendering path, the rendered `verdict-block` contains, for each workflow entry: the text "Listed"
 or "Not listed" matching `listed`, a `verdict-icon` element, the interval derived from `lower`/
-`upper`, and the count n derived from `plan` — all equal to values computable from that same
+`upper`, and the count n derived from `plan` - all equal to values computable from that same
 `RatingVerdict`, and never equal to a value not derivable from it.
 
 **Validates: Requirements 6.3, 6.4, 6.10**
@@ -642,7 +642,7 @@ Home_Screen shows exactly the items for which it returns true.
   so testing them as one property (generating both equal and unequal pairs) is more faithful than
   three partial ones.
 - Requirements 7.1 and 7.2 (title/detail and requestId) are merged into Property 22 along with
-  7.3–7.5, since all five are different facets of "rendering one contract-valid problem body
+  7.3-7.5, since all five are different facets of "rendering one contract-valid problem body
   produces the right visible content" and a single generator over the union of problem schemas
   covers all of them without loss of precision.
 - Property 2 absorbs what could have been three separate properties (name/summary presence, join
@@ -657,7 +657,7 @@ Home_Screen shows exactly the items for which it returns true.
 
 All errors surface as either `ApiProblemError` (parsed, typed per the problem schemas) or
 `ApiNonProblemError` (opaque, status + content-type only) from the existing
-`core/packages/api-client` mutator — `vote-ui` adds no new error type, only the rendering
+`core/packages/api-client` mutator - `vote-ui` adds no new error type, only the rendering
 (`ErrorPanel`) and routing (`errorMapping.ts`) layers on top. `ApiConfigError` (missing/invalid
 base URL) is a startup-time fatal the app shells handle before rendering any screen (out of scope
 for `vote-ui` itself, same as today).
@@ -671,7 +671,7 @@ for `vote-ui` itself, same as today).
   update without a navigation.
 - All interactive elements are native `<button>`/`<a>`/`<input>` elements styled with
   `@poppy/ui`'s `Button`, which already carries the `focus-visible:outline-2
-  outline-offset-2 outline-poppy` treatment — poppy red (#C8143C) against paper (#FAFAF7) is
+  outline-offset-2 outline-poppy` treatment - poppy red (#C8143C) against paper (#FAFAF7) is
   verified >=3:1 by the existing `core/packages/ui/src/contrast` tooling, reused rather than
   re-derived here.
 - Side and verdict labels are always text + icon (lucide-react, already a `@poppy/ui` dependency),
@@ -687,7 +687,7 @@ for `vote-ui` itself, same as today).
 
 - **Unit tests (Vitest, `@testing-library/react`)**: one example-based test per screen for its
   static/structural requirements (presence of fields, specific empty-state text, specific
-  redirect-when-no-token behavior) — the cases marked "example" or "no" (procedural) in the
+  redirect-when-no-token behavior) - the cases marked "example" or "no" (procedural) in the
   prework. Component tests look elements up only by the Testid_Contract's ids/states.
 - **Property tests (fast-check, `numRuns: 100` minimum)**: one file per property above, each
   tagged exactly `"Feature: vote-ui, Property N"` in its `describe`/`it` title, per the tech
@@ -695,7 +695,7 @@ for `vote-ui` itself, same as today).
   `PairView`, `SeatProgress` and every `Problem*` shape are generated and then parsed with the
   contract's own Zod schemas (`core/packages/api-client`'s re-exported `generated/zod.ts`) before
   use, so no fixture can silently drift from the contract (Requirement 9.4). `RatingVerdict`
-  fixtures for Properties 19–20 reuse the engine's own arbitrary from
+  fixtures for Properties 19-20 reuse the engine's own arbitrary from
   `core/packages/engine/src/rating/serialize.property.test.ts` rather than inventing a new one.
 - **Playwright + axe** (`@playwright/test` 1.65.0 and `@axe-core/playwright` 4.14.0, exact pins):
   two flows per app (`apps/design-arena`, `apps/writing-arena`). The counted flow runs Home → Join
@@ -706,7 +706,7 @@ for `vote-ui` itself, same as today).
   "test:e2e": "node -e \"if(!process.env.E2E_BASE_URL){process.exit(1)}\" && playwright test"
   ```
   so an unset/empty `E2E_BASE_URL` fails the command with no pipe on its exit path (Requirements
-  9.6–9.8), and the command never silently skips.
+  9.6-9.8), and the command never silently skips.
 - **Known coupling point**: Property 21's not-complete branch goes through the one seam
   `isNotCompleteProblem(problem)` in `lib/errorMapping.ts`. It returns false today and matches no
   text, so there is no wording to drift. When the back-end contract spec adds an additive
