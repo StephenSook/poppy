@@ -10,13 +10,17 @@ Scope notes, checked against `core/packages/contract/openapi.json`:
 - `PairView` has no output kind. The kind comes from the app's arena config.
 - The contract has no reveal-availability field. Until the API adds one additively, the Seat done screen passes `availability: false` to `transition()` and shows "pending".
 - `VerdictResponse` has no separate n or as-of fields. The Verdict screen reads them from `ratingVerdictText` through `parseRatingVerdict`. Design must confirm that text holds listed state, interval, n and as-of date. If it does not, the gap goes back to the contract spec as an additive change.
-- Open risk: the Playwright flow against a deployed URL casts real ballots through a redeemed invitation. Seeding creates zero votes, so those ballots are the only votes on that deployment. The invitation used must be a practice invitation so no listing changes.
+- The Playwright counted flow (one ballot cast) runs only against a local API with a test database. The deployed-URL flow covers read-only screens and casts no counted ballot. `@playwright/test` 1.65.0 and `@axe-core/playwright` 4.14.0 are approved, exact pins.
+- The API is gaining an additive `arenaKind` on each `GET /v1/arenas` item. Until the generated client carries it, the Home_Screen filters through one helper that treats a missing `arenaKind` as a match.
 
 ## Glossary
 
 - **Arena_Web**: The package `core/packages/arena-web`, which holds the six screens and no app-specific words.
 - **App_Shell**: One of the two thin web apps that mount Arena_Web screens and supply an Arena_Config.
-- **Arena_Config**: The per-app `arena.config.ts` object. It adds `outputKind` (`html` or `text`) to the existing `heading` and `statusLine`.
+- **Arena_Config**: The per-app `arena.config.ts` object. It adds `outputKind` (`html` or `text`) and an optional `arenaKind` string to the existing `heading` and `statusLine`.
+- **Arena_Kind**: The optional `arenaKind` string on an Arena_Config, and the additive `arenaKind` field on each `GET /v1/arenas` item. Its values live only in the app configs.
+- **Arena_Filter**: The function `arenaMatchesConfig(item, config)` in `core/packages/arena-web/src/lib/arenaFilter.ts`.
+- **Not_Complete_Seam**: The function `isNotCompleteProblem(problem)` exported from `core/packages/arena-web/src/lib/errorMapping.ts`. It returns false today and is the one place a future additive not-complete field plugs in. It matches no text.
 - **Home_Screen**: The screen that lists open rounds, links to past verdicts and offers "Have an invite code?".
 - **Join_Screen**: The screen that takes an invitation code and redeems it.
 - **Vote_Screen**: The screen that shows one blind pair and records one ballot.
@@ -43,7 +47,10 @@ Scope notes, checked against `core/packages/contract/openapi.json`:
 4. THE Arena_Config SHALL hold an `outputKind` field with the value `html` or `text`.
 5. WHERE `outputKind` is missing or has any other value, THE `validateArenaConfig` function SHALL throw an `ArenaConfigError` naming `outputKind`.
 6. THE design-arena Arena_Config SHALL set `outputKind` to `html`, and THE writing-arena Arena_Config SHALL set `outputKind` to `text`.
-7. THE Arena_Web SHALL add no dependency beyond those already pinned in the workspace.
+7. THE Arena_Web SHALL add no dependency beyond those already pinned in the workspace, except `@noble/hashes` 2.4.0 (exact pin, owned by arena-web) for the Verify_Check hash.
+8. WHERE `arenaKind` is present on an Arena_Config, THE `validateArenaConfig` function SHALL accept it only when it is a non-empty string equal to its trimmed form, and SHALL otherwise throw an `ArenaConfigError` naming `arenaKind`.
+9. WHERE `arenaKind` is absent from an Arena_Config, THE `validateArenaConfig` function SHALL accept the config.
+10. THE design-arena Arena_Config SHALL set `arenaKind` to "design", and THE writing-arena Arena_Config SHALL set `arenaKind` to "writing".
 
 ### Requirement 2: Home
 
@@ -57,6 +64,8 @@ Scope notes, checked against `core/packages/contract/openapi.json`:
 4. WHEN the API returns no arenas, THE Home_Screen SHALL show a text message that no round is open.
 5. THE Home_Screen SHALL link to the Verdict_Screen list and SHALL show the link text "Have an invite code?" that opens the Join_Screen.
 6. IF the arena request fails, THEN THE Home_Screen SHALL render the Error_Panel with a retry control.
+7. THE Home_Screen SHALL show an arena item exactly when the Arena_Filter returns true for that item and the Arena_Config.
+8. THE Arena_Filter SHALL return true exactly when the item has no `arenaKind` or the item's `arenaKind` equals the Arena_Config's `arenaKind`.
 
 ### Requirement 3: Join
 
@@ -119,7 +128,7 @@ Scope notes, checked against `core/packages/contract/openapi.json`:
 6. WHEN the serialized result equals `ratingVerdictText` byte for byte, THE Verdict_Screen SHALL show "same bytes".
 7. IF the serialized result differs, THEN THE Verdict_Screen SHALL show "different" and the first position and both values at which they differ.
 8. IF the verdict request returns 404, THEN THE Verdict_Screen SHALL show the API's problem title and detail and SHALL NOT show "Not listed" or any loss wording.
-9. WHEN a round is not complete, THE Verdict_Screen SHALL show "not enough votes yet" as a state and not as a loss.
+9. WHEN the Not_Complete_Seam returns true for a 404 problem, THE Verdict_Screen SHALL show "not enough votes yet" as a state and not as a loss.
 10. THE Verdict_Screen SHALL show no number that does not come from an API response.
 
 ### Requirement 7: Errors
@@ -163,9 +172,10 @@ Scope notes, checked against `core/packages/contract/openapi.json`:
 2. THE Arena_Web SHALL have fast-check property tests with `numRuns` of at least 100, each tagged "Feature: vote-ui, Property N".
 3. THE property tests SHALL cover: the sandbox value never holds `allow-scripts` or `allow-same-origin` for any output string; text output never creates elements for any string; key handling maps only 1, 2 and T to choices; the progress label equals "{castCount} of {ballotCount}" for any valid pair; the Error_Panel renders without throwing for any problem that parses with the contract schemas; and the Verify_Check shows "same bytes" exactly when the strings are equal.
 4. THE test fixtures SHALL parse with the contract's Zod schemas.
-5. THE repo SHALL have one Playwright flow per app that runs Home, Join, Vote through one ballot, progress and the Verdict list, with an axe scan on each screen.
+5. THE repo SHALL have, per app, one Playwright counted flow that runs Home, Join, Vote through one ballot, progress and the Verdict list against a local API with a test database, and one deployed-URL flow that visits read-only screens only, with an axe scan on each screen. `@playwright/test` 1.65.0 and `@axe-core/playwright` 4.14.0 SHALL be exact pins.
 6. THE Playwright flows SHALL read the base URL from `E2E_BASE_URL`.
 7. THE `test:e2e` script SHALL exit with a failure when `E2E_BASE_URL` is unset or empty, and SHALL NOT skip.
 8. THE `test:e2e` script SHALL have no pipe on its exit path.
-9. THE Playwright flows SHALL use a practice invitation so that no cast ballot changes a listing.
+9. THE Playwright flow that runs against a deployed URL SHALL cast no counted ballot, and THE counted flow SHALL run only against a local API with a test database.
 10. THE test code and fixtures SHALL contain no invented vote, user or result presented as real data.
+11. THE Arena_Web SHALL have a test showing that the Verify_Check hash `(s) => bytesToHex(sha256(utf8ToBytes(s)))` equals Node crypto SHA-256 hex for several inputs, including non-ASCII text.

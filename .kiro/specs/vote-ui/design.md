@@ -7,7 +7,9 @@ Error_Panel) plus the `outputKind` field on `ArenaConfig`. Both `apps/design-are
 `apps/writing-arena` mount the same screens through a shared router helper; the only per-app
 code is `arena.config.ts` and a one-line route-tree wire-up.
 
-No new dependency is added anywhere in this design. `@tanstack/react-router`,
+No new dependency is added anywhere in this design except three approved exact pins:
+`@noble/hashes` 2.4.0 (owned by arena-web), `@playwright/test` 1.65.0 and
+`@axe-core/playwright` 4.14.0. `@tanstack/react-router`,
 `@tanstack/react-query`, `react`, `@poppy/ui`, `@poppy/api-client`, `@poppy/engine/browser`,
 `zod` (already a transitive need through the generated client), `fast-check` and
 `@testing-library/react` are all already pinned in the workspace (see `package.json` files read
@@ -164,7 +166,9 @@ test/
 Calls `useArenas()`. Renders a list item per arena: name, summary, "seeded" text label when
 `seeded === true`, and a Join link when `currentRoundId !== null`. Empty list renders "No round is
 open right now." Always renders a "Have an invite code?" link to Join, and a link to the verdict
-list. A failed query renders `<ErrorPanel error={...} onRetry={refetch} />`.
+list. A failed query renders `<ErrorPanel error={...} onRetry={refetch} />`. Items are filtered
+through `arenaMatchesConfig(item, config)` (see Arena Kind Filter). The empty and error states may
+carry the words "Lights out" as a small Halloween touch.
 
 ### JoinScreen
 
@@ -242,10 +246,12 @@ Detail mode: `useVerdict(roundId)`.
   `VerdictResponse.recompute` supplies `plan`, `resampleCount`, `seed`, `seedCommitment`,
   `taskIds`, `workflowIds`, `attempts`, `records` — every field `RatingInput` needs except `hash`.
   `RatingInput.hash` is a pure function of text with no server dependency
-  (`core/packages/engine/src/rating/types.ts`: `RatingHashFn = (text: string) => string`); the
-  mapper uses the same hash implementation already shipped for client-safe use — if no such
-  browser-safe hash export exists yet, this becomes a task to add one (pure, no crypto import) to
-  `@poppy/engine/browser`, since recompute cannot run without it.
+  (`core/packages/engine/src/rating/types.ts`: `RatingHashFn = (text: string) => string`). The
+  hash comes from `@noble/hashes` 2.4.0 (exact pin, owned by arena-web) and is passed into the
+  engine recompute as `(s) => bytesToHex(sha256(utf8ToBytes(s)))`. A test shows it equals Node
+  crypto SHA-256 hex for several inputs, including non-ASCII text. No pure-JS hash is added to the
+  engine. If the `core/packages/checks` pinned-versions check rejects the dependency, a row is
+  added in `core/packages/checks/src/pinnedVersions.ts` with arena-web as owner.
 
 ### ErrorPanel
 
@@ -281,6 +287,7 @@ export interface ArenaConfig {
   readonly heading: string;
   readonly statusLine: string;
   readonly outputKind: OutputKind;
+  readonly arenaKind?: string;
 }
 
 // lib/errorMapping.ts
@@ -604,6 +611,15 @@ generic message plus a retry control.
 
 **Validates: Requirements 7.6**
 
+### Property 24: arenaMatchesConfig shows an item exactly when it has no arenaKind or its arenaKind equals the config's
+
+For any arena list item (with or without `arenaKind`, any string value) and any valid `ArenaConfig`
+(with or without `arenaKind`), `arenaMatchesConfig(item, config)` returns true if and only if the
+item has no `arenaKind` or the item's `arenaKind` equals the config's `arenaKind`, and the
+Home_Screen shows exactly the items for which it returns true.
+
+**Validates: Requirements 1.8, 1.9, 2.7, 2.8**
+
 ## Property Reflection
 
 - Properties 16 and 17 both concern the reveal path but test different things (pass-through
@@ -681,16 +697,53 @@ for `vote-ui` itself, same as today).
   use, so no fixture can silently drift from the contract (Requirement 9.4). `RatingVerdict`
   fixtures for Properties 19–20 reuse the engine's own arbitrary from
   `core/packages/engine/src/rating/serialize.property.test.ts` rather than inventing a new one.
-- **Playwright + axe**: one flow per app (`apps/design-arena`, `apps/writing-arena`), each running
-  Home → Join (practice invitation) → Vote (one ballot) → progress → Verdict list, with an axe
-  scan injected on every screen. The practice invitation means the cast ballot cannot change a
-  listing (Requirement 9.9). The flow does not visit the reveal. `test:e2e` reads `E2E_BASE_URL` and the script is:
+- **Playwright + axe** (`@playwright/test` 1.65.0 and `@axe-core/playwright` 4.14.0, exact pins):
+  two flows per app (`apps/design-arena`, `apps/writing-arena`). The counted flow runs Home → Join
+  → Vote (one ballot) → progress → Verdict list against a local API with a test database, with an
+  axe scan on every screen. The deployed-URL flow visits read-only screens only and casts no
+  counted ballot, ever (Requirement 9.9). Neither flow visits the reveal. `test:e2e` reads `E2E_BASE_URL` and the script is:
   ```json
   "test:e2e": "node -e \"if(!process.env.E2E_BASE_URL){process.exit(1)}\" && playwright test"
   ```
   so an unset/empty `E2E_BASE_URL` fails the command with no pipe on its exit path (Requirements
   9.6–9.8), and the command never silently skips.
-- **Known coupling risk**: Property 21's not-complete detection depends on matching the server's
-  `detail` wording for the verdict gate (gap #4). If that wording changes, the property's fixture
-  for the "not complete" branch must be updated from the server's actual message, not guessed —
-  flagged here rather than hidden, per the evidence rule against inventing behavior.
+- **Known coupling point**: Property 21's not-complete branch goes through the one seam
+  `isNotCompleteProblem(problem)` in `lib/errorMapping.ts`. It returns false today and matches no
+  text, so there is no wording to drift. When the back-end contract spec adds an additive
+  not-complete field, only the body of that function changes. Until then the "not enough votes
+  yet" branch is tested by stubbing the seam to return true.
+
+## Look and Copy (binding)
+
+- Paper background, ink text. Poppy red only for the one primary action and for focus.
+- Schibsted Grotesk for text. JetBrains Mono for numbers and codes.
+- The brand is always lowercase "poppy".
+- Few words, one job per screen.
+- Sides and verdicts are never shown by color alone.
+- Focus is always visible. `prefers-reduced-motion` is respected.
+- A small Halloween touch appears only in empty and error states, for example "Lights out" for an
+  empty list and "Trick or treat?" above the invitation code box. It is never used where it costs
+  clarity.
+- Every number comes from the API. No placeholder number is ever shown.
+
+## Arena Kind Filter
+
+`ArenaConfig` gains an optional `arenaKind?: string`. `validateArenaConfig` accepts it when absent,
+and when present requires a non-empty string equal to its trimmed form, else throws
+`ArenaConfigError('arenaKind', ...)`. The values `"design"` and `"writing"` live only in
+`apps/design-arena/arena.config.ts` and `apps/writing-arena/arena.config.ts`; `core/` names no app.
+
+The API is gaining an additive `arenaKind` on each `GET /v1/arenas` item. Until the generated
+client has it, `lib/arenaFilter.ts` exports the one helper the Home_Screen uses:
+
+```ts
+export function arenaMatchesConfig(
+  item: { readonly arenaKind?: string },
+  config: ArenaConfig,
+): boolean {
+  return item.arenaKind === undefined || item.arenaKind === config.arenaKind;
+}
+```
+
+An item with no `arenaKind` is shown; an item with one is shown only when it equals the config's.
+When the generated type gains the field, only the parameter type changes.
