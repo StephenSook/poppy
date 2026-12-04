@@ -4,8 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const BANNED = /[–—‘’“”]/;
-const NAMES = { '–': 'en dash', '—': 'em dash', '‘': 'curly quote', '’': 'curly quote', '“': 'curly quote', '”': 'curly quote' };
+const BANNED = /[\u2013\u2014\u2018\u2019\u201C\u201D]/;
+const NAMES = { '\u2013': 'en dash', '\u2014': 'em dash', '\u2018': 'curly quote', '\u2019': 'curly quote', '\u201C': 'curly quote', '\u201D': 'curly quote' };
 
 const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
 let hits = 0;
