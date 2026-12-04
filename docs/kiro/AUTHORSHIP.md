@@ -82,6 +82,13 @@ Kiro CLI over ACP in the Nov 24 session. Commits from the vote-ui spec onward:
 | 2d6c2d5 | docs(spec): replace em dashes, en dashes and curly quotes in the web-foundation and vote-ui specs | other (Claude Code, Stephen's session) |
 | 3105de7 | fix(ui): let Tailwind scan the shared UI kit and arena screens | other (Claude Code, Stephen's session) |
 
+## infra follow-ups (PR 16)
+
+| Commit | Subject | Written by |
+|---|---|---|
+| f2db970 | fix(infra): run the API Lambda at 512 MB, the new account's limit | other (Claude Code, Stephen's session) |
+| 2885bf8 | fix(infra): key CloudFront site resources by app folder, not list position | other (Claude Code, Stephen's session) |
+
 This file itself: other (Claude Code).
 
 What the Kiro IDE also wrote on these branches before they were cut: the data-model spec fixes
