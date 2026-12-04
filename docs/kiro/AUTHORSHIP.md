@@ -167,6 +167,7 @@ PR 15's last two commits came after its section above was written.
 | afda54f | Merge main into docs/preflight (.env.example resolved) | other (Claude Code, Stephen's session) |
 | 66483c0 | feat(api): add seed-invitations to create spare single-use voter codes | other (Claude Code, Stephen's session) |
 | 35779d8 | docs: say at the top of the plan files that their status marks were not kept up to date | other (Claude Code, Stephen's session) |
+| a90c74c | docs: fix the task-list status note; those lists carry no TODO marks | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
