@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROBLEMS } from '../problems.js';
 import { buildOpenApiDocument } from '../scripts/generate-openapi.js';
-import { CALLER_CLASSES, publicRoutes, registry, shippedRoutes, voterRoutes } from '../src/index.js';
+import { CALLER_CLASSES, practiceRoutes, publicRoutes, registry, shippedRoutes, voterRoutes } from '../src/index.js';
 
 const PUBLIC_EXPECTED = [
   'get /v1/health',
@@ -21,19 +21,25 @@ const VOTER_EXPECTED = [
   'get /v1/rounds/{roundId}/seat/next-pair',
   'post /v1/rounds/{roundId}/ballots',
   'get /v1/rounds/{roundId}/seat/progress',
+  'get /v1/rounds/{roundId}/seat/reveal',
+];
+const JUDGE_EXPECTED = [
+  'get /v1/rounds/{roundId}/practice/next-pair',
+  'post /v1/rounds/{roundId}/practice/ballots',
 ];
 
 describe('route registry', () => {
-  it('ships exactly the public and voter groups', () => {
-    expect(registry.shippedGroups.map((g) => g.name)).toEqual(['public', 'voter']);
+  it('ships exactly the public, voter and judge groups', () => {
+    expect(registry.shippedGroups.map((g) => g.name)).toEqual(['public', 'voter', 'judge']);
   });
 
-  it('ships exactly the ten public routes and five voter routes', () => {
-    const [pub, voter] = registry.shippedGroups;
+  it('ships exactly the ten public routes, six voter routes and two judge routes', () => {
+    const [pub, voter, judge] = registry.shippedGroups;
     expect(pub?.routes.map((r) => r.id).sort()).toEqual([...PUBLIC_EXPECTED].sort());
     expect(voter?.routes.map((r) => r.id).sort()).toEqual([...VOTER_EXPECTED].sort());
-    expect(shippedRoutes).toHaveLength(publicRoutes.length + voterRoutes.length);
-    expect(shippedRoutes).toHaveLength(15);
+    expect(judge?.routes.map((r) => r.id).sort()).toEqual([...JUDGE_EXPECTED].sort());
+    expect(shippedRoutes).toHaveLength(publicRoutes.length + voterRoutes.length + practiceRoutes.length);
+    expect(shippedRoutes).toHaveLength(18);
   });
 
   it('puts every route path under /v1', () => {
@@ -47,14 +53,18 @@ describe('route registry', () => {
     }
     expect(registry.shippedGroups.flatMap((g) => g.routes.map((r) => r.callerClass))).toEqual([
       ...Array<string>(10).fill('public'),
-      ...Array<string>(5).fill('voter'),
+      ...Array<string>(6).fill('voter'),
+      ...Array<string>(2).fill('judge'),
     ]);
   });
 
-  it('holds no PLANNED route (P5, P12, practice, creator, buyer, webhook)', () => {
-    const planned = /\/(docs|task-commitments|practice|creator|creators|buyer|buyers|webhooks?|stripe)(\/|$)/i;
+  it('holds no PLANNED route (P5, P12, creator, buyer, webhook), and practice paths are judge-only', () => {
+    const planned = /\/(docs|task-commitments|creator|creators|buyer|buyers|webhooks?|stripe)(\/|$)/i;
     for (const r of shippedRoutes) expect(planned.test(r.path), r.id).toBe(false);
-    expect(CALLER_CLASSES).toEqual(['public', 'voter']);
+    for (const r of shippedRoutes) {
+      if (/\/practice(\/|$)/.test(r.path)) expect(r.callerClass, r.id).toBe('judge');
+    }
+    expect(CALLER_CLASSES).toEqual(['public', 'voter', 'judge']);
     expect(Object.keys(registry)).toEqual(['shippedGroups']);
   });
 });

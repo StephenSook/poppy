@@ -69,6 +69,7 @@ export const ArenaListResponse = response({
   arenas: z.array(
     z.object({
       arenaId: IdSchema,
+      arenaKind: z.string().min(1),
       name: z.string().min(1),
       summary: z.string(),
       currentRoundId: IdSchema.nullable(),

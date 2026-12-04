@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { problemResponses, type ProblemName } from '../../problems.js';
 import { IdSchema, IdempotencyKeyHeaderSchema, IsoTimeSchema, request, voterResponse } from '../common.js';
-import { PairViewSchema, VoterBallotSubmissionSchema } from '../engine-aligned.js';
+import { ChoiceSchema, PairViewSchema, VoterBallotSubmissionSchema } from '../engine-aligned.js';
 
 /**
  * The voter route group: five routes, declarations only. V1 needs no token. V2 to V5 take the
@@ -15,6 +15,7 @@ export const VOTER_PATHS = {
   nextPair: '/v1/rounds/{roundId}/seat/next-pair',
   ballots: '/v1/rounds/{roundId}/ballots',
   progress: '/v1/rounds/{roundId}/seat/progress',
+  reveal: '/v1/rounds/{roundId}/seat/reveal',
 } as const;
 
 /** Name of the bearer security scheme for the voter class. The generator (task 21) registers it. */
@@ -39,7 +40,7 @@ export const RedeemBody = request({ invitationCode: z.string().min(1).max(256) }
 export const RedeemResponse = voterResponse({
   sessionToken: z.string().min(1),
   expiresAt: IsoTimeSchema,
-  role: z.literal('voter'),
+  role: z.enum(['voter', 'judge']),
 }).meta({ id: 'RedeemResponse' });
 
 /** One seat's own progress. Counts of this seat only, never a tally. */
@@ -70,6 +71,23 @@ export const NextPairResponse = z
 export const BallotRecordedResponse = voterResponse({ recorded: z.literal(true) }).meta({
   id: 'BallotRecordedResponse',
 });
+
+/** One of the caller's own counted ballots, with the output that was the workflow's. */
+export const RevealBallot = z
+  .strictObject({
+    pairId: IdSchema,
+    choice: ChoiceSchema,
+    workflowOutputId: IdSchema,
+  })
+  .meta({ id: 'RevealBallot' });
+
+/** V6 response: not available yet (no ballots member), or the caller's own ballots with the reveal. */
+export const RevealResponse = z
+  .discriminatedUnion('available', [
+    voterResponse({ available: z.literal(false) }),
+    voterResponse({ available: z.literal(true), ballots: z.array(RevealBallot) }),
+  ])
+  .meta({ id: 'RevealResponse' });
 
 // ----------------------------------------------------------------- routes
 
@@ -184,5 +202,32 @@ export const getSeatProgress = createRoute({
   },
 });
 
+/** V6 */
+export const getReveal = createRoute({
+  method: 'get',
+  path: VOTER_PATHS.reveal,
+  tags: ['voter'],
+  security: voterSecurity,
+  request: { params: RoundParams, query: NoQuery },
+  responses: {
+    200: { description: 'The reveal for this seat, or not available yet', content: json(RevealResponse) },
+    ...problems('get', VOTER_PATHS.reveal, [
+      'validation-error',
+      'unauthorized',
+      'forbidden',
+      'not-found',
+      'rate-limited',
+      'internal-error',
+    ]),
+  },
+});
+
 /** The voter group, in V-number order. */
-export const voterRoutes = [redeemInvitation, claimSeat, getNextPair, submitBallot, getSeatProgress] as const;
+export const voterRoutes = [
+  redeemInvitation,
+  claimSeat,
+  getNextPair,
+  submitBallot,
+  getSeatProgress,
+  getReveal,
+] as const;

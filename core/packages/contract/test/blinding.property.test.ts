@@ -79,10 +79,13 @@ describe(title, () => {
   });
 
   it(`${title} (only PracticeBallotResponse may hold workflowOutputId)`, () => {
-    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['reveal.workflowOutputId'] });
+    expect(KEY_EXCEPTIONS).toEqual({
+      PracticeBallotResponse: ['reveal.workflowOutputId'],
+      RevealResponse: ['ballots[].workflowOutputId'],
+    });
     expect(checkSchemaKeys(SYNTHETIC_PRACTICE, 'PracticeBallotResponse').ok).toBe(true);
     for (const [id, allow] of Object.entries(SCHEMA_ALLOWLISTS)) {
-      if (id !== 'PracticeBallotResponse') {
+      if (!Object.hasOwn(KEY_EXCEPTIONS, id)) {
         expect(
           allow.filter((p) => p.split('.').pop() === 'workflowOutputId'),
           id,
@@ -91,7 +94,7 @@ describe(title, () => {
     }
     fc.assert(
       fc.property(
-        fc.constantFrom(...Object.keys(SCHEMA_ALLOWLISTS).filter((id) => id !== 'PracticeBallotResponse')),
+        fc.constantFrom(...Object.keys(SCHEMA_ALLOWLISTS).filter((id) => !Object.hasOwn(KEY_EXCEPTIONS, id))),
         (id) => {
           const report = checkSchemaKeys(SYNTHETIC_PRACTICE, id);
           expect(report.ok).toBe(false);

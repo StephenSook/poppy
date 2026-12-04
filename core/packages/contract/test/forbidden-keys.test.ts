@@ -81,7 +81,10 @@ describe('checkSchemaKeys', () => {
   });
 
   it('applies the workflowOutputId exception to PracticeBallotResponse only', () => {
-    expect(KEY_EXCEPTIONS).toEqual({ PracticeBallotResponse: ['reveal.workflowOutputId'] });
+    expect(KEY_EXCEPTIONS).toEqual({
+      PracticeBallotResponse: ['reveal.workflowOutputId'],
+      RevealResponse: ['ballots[].workflowOutputId'],
+    });
     const practice = z.strictObject({
       requestId: z.string(),
       recorded: z.boolean(),
