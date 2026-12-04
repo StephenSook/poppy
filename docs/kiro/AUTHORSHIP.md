@@ -114,7 +114,7 @@ split the work into one commit per task and wrote the commit messages.
 | f2db970 | fix(infra): run the API Lambda at 512 MB, the new account's limit | other (Claude Code, Stephen's session) |
 | 2885bf8 | fix(infra): key CloudFront site resources by app folder, not list position | other (Claude Code, Stephen's session) |
 
-## Later on 2026-12-04 (PRs 15 to 21)
+## Later on 2026-12-04 (PRs 15 to 22)
 
 PR 15's last two commits came after its section above was written.
 
@@ -156,6 +156,15 @@ PR 15's last two commits came after its section above was written.
 | 56808b0 | docs: state the Kiro features, Claude glue rule as it was actually applied | other (Claude Code, Stephen's session) |
 | 115f77e | chore: make .env.example list exactly the variables the code reads | other (Claude Code, Stephen's session) |
 | 4af7da8 | docs: record that the practice database tests ran and pass in CI, and what CI caught first | other (Claude Code, Stephen's session) |
+| c12e2c8 | feat(arena-web): read ?code= and ?round= from the raw query so a codeâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| e62011e | feat(arena-web): add the judge door: a judge code opens practice, andâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| ea698db | feat(arena-web): wire the seat reveal page to the reveal route: pendiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 87710b4 | feat(arena-web): add the practice screen with an instant, text-only râ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 45f0b28 | feat(arena-web): Finish after the last vote, Left/Right/Tie labels wiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| ac688ff | build(apps): add a dev script and a Vite /v1 proxy so local dev is saâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 82da2c1 | test(apps): add Playwright e2e that never casts a counted ballot agaiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 501e2de | docs(spec): add the judge-door spec with its tasks done | Kiro CLI (ACP, driven by Claude Code) |
+| afda54f | Merge main into docs/preflight (.env.example resolved) | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
