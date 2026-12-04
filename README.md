@@ -59,7 +59,7 @@ flowchart LR
 - **Specs** (`.kiro/specs/`, 10): data-model, api-contract, arena-core, rating-engine, web-foundation, vote-ui, ui-polish, model-runner, practice, judge-door. Each has requirements in EARS form, a design and commit-sized tasks.
 - **Steering** (`.kiro/steering/`, 8 files): product, evidence, design, tech, structure, API contract, database and git rules.
 - **Hooks** (`.kiro/hooks/`): `dsql-lint` checks every migration against the Aurora DSQL rules when it's saved.
-- **Kiro CLI over ACP:** Kiro's own agent wrote the product features, driven headless through the Agent Client Protocol. Claude Code wrote deploy glue, CI and seed scripts, and fixed some tests CI caught.
+- **Kiro CLI over ACP:** we drove Kiro's own agent headless through the Agent Client Protocol. Of the 484 commits on main (merges not counted), the Kiro CLI wrote 377 and the Kiro IDE 24; Claude Code wrote 82: the API's route layer, the migration runner, the seed and verdict commands, deploy, CI, guards and docs. By lines added (lockfile and generated files left out): Kiro 81,732, Claude Code 5,062.
 - **Property-based tests:** 280 fast-check property checks (`fc.assert`) across 89 test files; 84 of those files tag each property with its spec and property number.
 - **Authorship ledger:** `docs/kiro/AUTHORSHIP.md` lists who wrote every commit: Kiro IDE, Kiro CLI, a human, or another agent.
 
