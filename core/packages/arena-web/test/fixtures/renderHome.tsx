@@ -76,8 +76,9 @@ export function renderHome(config: ArenaConfig = TEST_CONFIG, client?: QueryClie
     path: '/verdicts',
     component: () => createElement('p', null, 'verdicts'),
   });
+  const judge = createRoute({ getParentRoute: () => root, path: '/judge', component: () => createElement('p', null, 'judge') });
   const router = createRouter({
-    routeTree: root.addChildren([home, join, verdicts]),
+    routeTree: root.addChildren([home, join, verdicts, judge]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
   const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
