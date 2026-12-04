@@ -12,7 +12,8 @@
     "test": "vitest run",
     "dev": "node --import ./scripts/register-ts.mjs src/local.ts",
     "seed": "node --import ./scripts/register-ts.mjs src/seed-cli.ts",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "verdict": "node --import ./scripts/register-ts.mjs src/verdict-cli.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",
