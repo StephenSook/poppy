@@ -3,13 +3,12 @@ import { Link } from '@tanstack/react-router';
 import type { ArenaConfig } from '../arenaConfig.ts';
 import { ErrorPanel } from '../components/ErrorPanel.tsx';
 import { GhostMark } from '../components/GhostMark.tsx';
+import { STATUS_BAND_TEST_IDS } from '../components/StatusBand.tsx';
 import { useArenas } from '../hooks/useArenas.ts';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
-import { useStatus } from '../hooks/useStatus.ts';
 import { arenaMatchesConfig } from '../lib/arenaFilter.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { rowLabel } from '../lib/rowLabel.ts';
-import { formatStatusLine } from '../lib/statusLine.ts';
 
 export const HOME_TEST_IDS = {
   screen: 'home-screen',
@@ -20,8 +19,8 @@ export const HOME_TEST_IDS = {
   empty: 'home-empty',
   inviteLink: 'home-invite-link',
   verdictsLink: 'home-verdicts-link',
-  band: 'home-band',
-  status: 'home-status',
+  band: STATUS_BAND_TEST_IDS.band,
+  status: STATUS_BAND_TEST_IDS.status,
   index: 'home-arena-index',
   emptyGhost: 'home-empty-ghost',
 } as const;
@@ -39,36 +38,8 @@ export function HomeScreen({ config }: { readonly config: ArenaConfig }) {
   const arenas = query.data?.arenas ?? null;
   const visible = arenas === null ? null : arenas.filter((item) => arenaMatchesConfig(item, config));
 
-  const status = useStatus();
-  const statusLine = status.data === undefined ? null : formatStatusLine(status.data);
-
   return (
     <section data-testid={HOME_TEST_IDS.screen} className={`flex flex-col gap-6 ${body.className}`}>
-      <div
-        data-testid={HOME_TEST_IDS.band}
-        className="sticky top-0 z-10 flex flex-wrap items-baseline gap-x-6 gap-y-1 border-b-[3px] border-ink bg-paper py-3"
-      >
-        <span className="heading text-body font-semibold lowercase">poppy</span>
-        {status.isError ? (
-          <ErrorPanel
-            error={status.error as Parameters<typeof ErrorPanel>[0]['error']}
-            onRetry={() => {
-              void status.refetch();
-            }}
-          />
-        ) : statusLine === null ? (
-          <p role="status" className={`text-body ${secondary.text}`}>
-            Loading
-          </p>
-        ) : (
-          <p role="status" data-testid={HOME_TEST_IDS.status} className={`text-body ${secondary.text}`}>
-            <span className={status.data?.modelBudget.usedUsd === null ? '' : 'font-mono'}>{statusLine.spendText}</span>
-            {' · '}
-            <span className={status.data?.runsCompleted.count === null ? '' : 'font-mono'}>{statusLine.runsText}</span>
-          </p>
-        )}
-      </div>
-
       <header className="flex flex-col gap-2">
         <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
           {config.heading}

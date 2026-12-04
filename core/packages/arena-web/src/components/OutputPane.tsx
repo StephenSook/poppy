@@ -15,8 +15,8 @@ export interface OutputPaneProps {
   /** The output text: a full html document for `html`, plain text for `text`. */
   readonly output: string;
   /** One of the ids listed in the Testid_Contract, for example `vote-option-a`. */
-  readonly testId: 'vote-option-a' | 'vote-option-b';
-  /** Visible text label such as "Left (1)". A position only, never identity. It is the side cue, so a side is never shown by color alone. */
+  readonly testId: 'vote-option-a' | 'vote-option-b' | 'practice-option-a' | 'practice-option-b';
+  /** Visible text label such as "Left". A position only, never identity. It is the side cue, so a side is never shown by color alone. */
   readonly label: string;
 }
 

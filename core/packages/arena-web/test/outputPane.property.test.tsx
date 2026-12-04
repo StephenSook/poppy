@@ -23,7 +23,7 @@ describe('Feature: vote-ui, Property 8: Sandbox attribute never grants scripts o
     fc.assert(
       fc.property(outputArb, fc.constantFrom('vote-option-a', 'vote-option-b'), (output, testId) => {
         const { container, unmount } = render(
-          <OutputPane kind="html" output={output} testId={testId} label="Left (1)" />,
+          <OutputPane kind="html" output={output} testId={testId} label="Left" />,
         );
         try {
           const frame = container.querySelector('iframe');
@@ -60,7 +60,7 @@ describe('Feature: vote-ui, Property 9: Text output is never interpreted as mark
     fc.assert(
       fc.property(markupish, (output) => {
         const { container, unmount } = render(
-          <OutputPane kind="text" output={output} testId="vote-option-b" label="Right (2)" />,
+          <OutputPane kind="text" output={output} testId="vote-option-b" label="Right" />,
         );
         try {
           const pre = container.querySelector('pre');
@@ -79,7 +79,7 @@ describe('Feature: vote-ui, Property 9: Text output is never interpreted as mark
   });
 
   it('Feature: vote-ui, Property 9: empty text renders an empty pre with no element', () => {
-    const { container } = render(<OutputPane kind="text" output="" testId="vote-option-a" label="Left (1)" />);
+    const { container } = render(<OutputPane kind="text" output="" testId="vote-option-a" label="Left" />);
     expect(container.querySelector('pre')?.children.length).toBe(0);
     expect(container.querySelector('pre')?.textContent).toBe('');
   });
