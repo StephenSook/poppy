@@ -32,7 +32,7 @@ Prefix `R/` below means `core/packages/runner/`.
 
 ## Tasks
 
-- [ ] 1. Scaffold the `@poppy/runner` package
+- [x] 1. Scaffold the `@poppy/runner` package
   - Commit: `feat(runner): scaffold runner package with pinned dependencies`
   - Stage: the files listed for task 1 in the table above.
   - [x] 1.1 Create the package files
@@ -53,7 +53,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - `test/logging.test.ts` asserts that the helpers reject a key-shaped string and a database-URL-shaped string.
     - _Requirements: 5.1, 5.2, 5.3, 1.5_
 
-- [ ] 2. Add the grant migration for the budget cap lock
+- [x] 2. Add the grant migration for the budget cap lock
   - Commit: `feat(db): grant update on model budget cap to round operation`
   - Stage: the files listed for task 2 in the table above.
   - [x] 2.1 Write the migration
@@ -67,7 +67,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Run the repo's DSQL lint on the new file before the commit, as the database rules require.
     - _Requirements: 10.2, 15.7_
 
-- [ ] 3. Add the hash helpers, the Harness_Ref function and the pin test
+- [x] 3. Add the hash helpers, the Harness_Ref function and the pin test
   - Commit: `feat(runner): add canonical json, sha256 and harness ref helpers`
   - Stage: the files listed for task 3 in the table above.
   - [x] 3.1 Implement `src/hash.ts` and `src/manifest/harness-ref.ts`
@@ -86,7 +86,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - For any generated JSON value and any generated Workflow_Definition, the runner's `canonicalJson`, `sha256Hex` and `computeHarnessRef` return what the API copies return. Tag: `Feature: model-runner, Property 7`. `numRuns` of at least 100.
     - **Validates: Requirements 3.4, 13.2, 16.11**
 
-- [ ] 4. Add the rate table, cost math and worst-case bound
+- [x] 4. Add the rate table, cost math and worst-case bound
   - Commit: `feat(runner): add rate table, micro-usd cost math and worst case`
   - Stage: the files listed for task 4 in the table above.
   - [x] 4.1 Implement the pricing modules
@@ -104,7 +104,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Tag: `Feature: model-runner, Property 1`. `numRuns` of at least 100.
     - **Validates: Requirements 9.2, 9.3, 9.4, 16.5**
 
-- [ ] 5. Add the ModelClient interface, the fake, the live adapter and key resolution
+- [x] 5. Add the ModelClient interface, the fake, the live adapter and key resolution
   - Commit: `feat(runner): add model client interface, fake client and anthropic adapter`
   - Stage: the files listed for task 5 in the table above.
   - [x] 5.1 Implement the client modules
@@ -119,7 +119,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Key resolution prefers the environment variable, falls back to a stubbed SSM call, and throws without echoing any value when neither source has a key.
     - _Requirements: 2.5, 2.6, 2.11, 5.5, 5.6, 5.7, 7.6_
 
-- [ ] 6. Add the path guard and the output stores
+- [x] 6. Add the path guard and the output stores
   - Commit: `feat(runner): add content-addressed output stores and path guard`
   - Stage: the files listed for task 6 in the table above.
   - [x] 6.1 Implement the path guard and stores
@@ -141,7 +141,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Tag: `Feature: model-runner, Property 5`. `numRuns` of at least 100.
     - **Validates: Requirements 13.1, 13.2, 13.3, 16.9**
 
-- [ ] 7. Add the ledger transactions and the budget command
+- [x] 7. Add the ledger transactions and the budget command
   - Commit: `feat(runner): add budget ledger transactions and budget report`
   - Stage: the files listed for task 7 in the table above.
   - [x] 7.1 Implement the ledger and transactions
@@ -172,7 +172,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - `test/budget/ledger.pg.test.ts` runs the same transitions against `TEST_DATABASE_URL` (the CI job already provides a Postgres service) to confirm that the in-memory model agrees with the real `FOR UPDATE` lock and unique index. It is skipped when `TEST_DATABASE_URL` is unset. It never connects to a production cluster.
     - _Requirements: 10.2, 10.7, 15.1, 16.12_
 
-- [ ] 8. Add manifest, envelope and request rendering, and the `ref` command
+- [x] 8. Add manifest, envelope and request rendering, and the `ref` command
   - Commit: `feat(runner): add manifest, envelope, request rendering and ref command`
   - Stage: the files listed for task 8 in the table above.
   - [x] 8.1 Implement the manifest, envelope and render modules
@@ -196,7 +196,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - For one fixed definition and task pair, the output is the expected Harness_Ref and Task_Commitment and nothing else. A path inside the repo is refused. An invalid definition reports pointers. The test asserts no database client, key lookup or network call is made, using injected stubs that fail if touched.
     - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6_
 
-- [ ] 9. Add the State_File store and resume point
+- [x] 9. Add the State_File store and resume point
   - Commit: `feat(runner): add atomic state file and resume point`
   - Stage: the files listed for task 9 in the table above.
   - [x] 9.1 Implement the state modules
@@ -210,7 +210,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - The resume point is the first Step with no reply for each Run_Request, and a fully recorded Run_Request has none.
     - _Requirements: 8.2, 8.4, 8.5, 8.6, 8.9, 3.2_
 
-- [ ] 10. Add the plan command and the multi-step run loop
+- [x] 10. Add the plan command and the multi-step run loop
   - Commit: `feat(runner): add plan and multi-step run loop with polling`
   - Stage: the files listed for task 10 in the table above.
   - [x] 10.1 Implement the classifier and the loop
@@ -234,7 +234,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Tag: `Feature: model-runner, Property 6`. `numRuns` of at least 100.
     - **Validates: Requirements 6.2, 6.3, 6.7, 16.10**
 
-- [ ] 11. Add the collect command
+- [x] 11. Add the collect command
   - Commit: `feat(runner): add collect command that resumes from the state file`
   - Stage: the files listed for task 11 in the table above.
   - [x] 11.1 Implement `collect.ts`
@@ -255,7 +255,7 @@ Prefix `R/` below means `core/packages/runner/`.
     - Tag: `Feature: model-runner, Property 4`. `numRuns` of at least 100.
     - **Validates: Requirements 8.5, 8.6, 12.3, 12.4, 12.8, 16.8**
 
-- [ ] 12. Add the CLI entry point, the bin and the barrel
+- [x] 12. Add the CLI entry point, the bin and the barrel
   - Commit: `feat(runner): add poppy-runner cli entry point and package barrel`
   - Stage: the files listed for task 12 in the table above.
   - [x] 12.1 Implement `cli.ts`, `bin.ts` and `index.ts`
