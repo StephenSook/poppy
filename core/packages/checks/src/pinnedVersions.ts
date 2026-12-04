@@ -8,16 +8,17 @@ export interface PinnedRow {
 const APPS = [`apps/${'design'}-arena/package.json`, `apps/${'writing'}-arena/package.json`] as const;
 const UI = 'core/packages/ui/package.json';
 const API_CLIENT = 'core/packages/api-client/package.json';
+const ARENA_WEB = 'core/packages/arena-web/package.json';
 
-const DOM_TEST_OWNERS = [UI, ...APPS] as const;
+const DOM_TEST_OWNERS = [UI, ARENA_WEB, ...APPS] as const;
 
 export const PINNED_VERSIONS: readonly PinnedRow[] = [
   { name: 'vite', version: '8.3.7', manifests: APPS },
-  { name: 'react', version: '19.3.1', manifests: [UI, ...APPS] },
-  { name: 'react-dom', version: '19.3.1', manifests: [UI, ...APPS] },
+  { name: 'react', version: '19.3.1', manifests: [UI, ARENA_WEB, ...APPS] },
+  { name: 'react-dom', version: '19.3.1', manifests: [UI, ARENA_WEB, ...APPS] },
   { name: '@vitejs/plugin-react', version: '6.3.0', manifests: APPS },
-  { name: '@tanstack/react-router', version: '1.170.46', manifests: APPS },
-  { name: '@tanstack/react-query', version: '5.107.1', manifests: [API_CLIENT, ...APPS] },
+  { name: '@tanstack/react-router', version: '1.170.46', manifests: [ARENA_WEB, ...APPS] },
+  { name: '@tanstack/react-query', version: '5.107.1', manifests: [API_CLIENT, ARENA_WEB, ...APPS] },
   { name: 'tailwindcss', version: '4.3.5', manifests: [UI] },
   { name: '@tailwindcss/vite', version: '4.3.5', manifests: APPS },
   { name: 'lucide-react', version: '1.71.0', manifests: [UI] },
