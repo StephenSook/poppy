@@ -61,6 +61,18 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* Page background: the paper token fills the whole viewport, even under short content. */
+@layer base {
+  html,
+  body {
+    background-color: var(--color-paper);
+    min-height: 100%;
+  }
+  html {
+    height: 100%;
+  }
+}
+
 /* Headings: Schibsted Grotesk, uppercase, tight tracking (Requirement 2.3). */
 @utility heading {
   font-family: var(--font-heading);
