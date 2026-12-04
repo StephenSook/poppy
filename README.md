@@ -17,10 +17,10 @@ Real people see two outputs for the same task. One came from an AI workflow. The
 
 ## What's real
 
-Numbers as of 2026-12-04 03:45 ET. Every number on the site comes from the API, never from the page.
+Numbers as of 2026-12-04 05:00 ET. Every number on the site comes from the API, never from the page.
 
-- 26 stored model outputs from `claude-sonnet-5-5`: 12 landing pages and 14 launch posts. 24 ran through the Anthropic Message Batches API and 2 were direct smoke-test calls. Each output is stored once in S3 and checked against its SHA-256 hash every time it's served.
-- Model spend: $0.28 of a hard $50 cap. The runner reserves the worst case before every call and refuses anything that would pass the cap.
+- 74 stored model outputs from `claude-sonnet-5-5`: 26 for the two counted rounds (12 landing pages, 14 launch posts) and 48 for the judges' practice pairs (8 practice tasks per arena, each run by both workflows and the plain model). 72 ran through the Anthropic Message Batches API and 2 were direct smoke-test calls. Each output is stored once in S3 and checked against its SHA-256 hash every time it's served.
+- Model spend: $0.80 of a hard $50 cap. The runner reserves the worst case before every call and refuses anything that would pass the cap.
 - 0 counted votes so far. A verdict shows only when a round fills up; until then the site says so.
 - Seeded rounds are labeled "seeded" on the site. Seeding creates rounds and codes. It never creates a vote.
 
