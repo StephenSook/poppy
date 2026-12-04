@@ -2,6 +2,9 @@ import { DsqlSigner } from '@aws-sdk/dsql-signer';
 import pg from 'pg';
 import { withSerializationRetry } from '@poppy/db';
 
+/** Idle clients close after this long, so most close before a long idle gap. */
+const IDLE_TIMEOUT_MS = 10_000;
+
 export type Queryable = Pick<pg.PoolClient, 'query'>;
 
 /**
@@ -100,13 +103,30 @@ export function dsqlPoolConfig(target: DsqlTarget, token: TokenSource = dsqlToke
     password: token,
     ssl: true,
     max: 5,
+    idleTimeoutMillis: IDLE_TIMEOUT_MS,
   };
 }
 
+/**
+ * The database can close idle connections (a suspended compute, a one-hour limit). pg-pool drops
+ * the broken client itself, but an 'error' event with no listener crashes the process. This
+ * listener only stops the crash. It logs the event name and SQLSTATE, never the message, which
+ * can hold a host or other connection details.
+ */
+function attachPoolErrorListener(pool: pg.Pool): pg.Pool {
+  pool.on('error', (error: unknown) => {
+    const code = sqlState(error) ?? 'unknown';
+    console.warn(`pg pool error event on idle client, code ${code}`);
+  });
+  return pool;
+}
+
 export function createPool(url: string): pg.Pool {
-  return new pg.Pool({ connectionString: url, max: 5 });
+  return attachPoolErrorListener(
+    new pg.Pool({ connectionString: url, max: 5, idleTimeoutMillis: IDLE_TIMEOUT_MS }),
+  );
 }
 
 export function createDsqlPool(target: DsqlTarget, token?: TokenSource): pg.Pool {
-  return new pg.Pool(dsqlPoolConfig(target, token));
+  return attachPoolErrorListener(new pg.Pool(dsqlPoolConfig(target, token)));
 }
