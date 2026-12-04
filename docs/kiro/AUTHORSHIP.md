@@ -563,3 +563,6 @@ merged in PR 9 (requirements, design and steering edits).
 | 53c0a77 | docs(kiro): add PR 34 and the later docs commits to the authorship ledger | other (Claude Code, Stephen's session) |
 | 4238aa0 | fix(arena-web): never retry 4xx API problems so a finished practice set answers at once | Kiro CLI (ACP, driven by Claude Code) |
 | 9603d0e | feat(arena-web): show a Continue voting link on Join when a voter session is stored | Kiro CLI (ACP, driven by Claude Code) |
+| c9e61e2 | docs(kiro): add the e13 Kiro commits and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
+| 8d4123e | docs: add the Devpost write-up images (real screens, how it works, architecture, Kiro, Verify, numbers) | other (Claude Code, Stephen's session; diagrams by a Claude Code subagent) |
+| cf9a414 | fix(app-design): drop the store claim from the design arena status line | Kiro CLI (ACP, driven by Claude Code) |
