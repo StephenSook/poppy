@@ -383,6 +383,34 @@ export async function seedPracticeForRound(deps: Deps, input: PracticeSeedInput)
   return seedJudgeInvitations(deps, input.roundId, input.judgeCodeCount, input.judgeCodeExpiresAt, at);
 }
 
+/** The most spare voter invitations one call may create. */
+export const MAX_SPARE_VOTER_INVITATIONS = 100;
+
+/**
+ * Creates spare single-use voter invitations, so a voter who leaves a seat can be replaced once the
+ * seat's hold ends. A voter invitation is not tied to a round: the round comes from the voter's link.
+ * It writes one participant and one invitation per code in one transaction, stores only the code
+ * hashes, and creates no round, no seat and no ballot. Returns the codes, shown once.
+ */
+export async function seedVoterInvitations(deps: Deps, count: number): Promise<readonly string[]> {
+  if (!Number.isInteger(count) || count < 1 || count > MAX_SPARE_VOTER_INVITATIONS) {
+    throw new SeedInputError(`count must be a whole number from 1 to ${String(MAX_SPARE_VOTER_INVITATIONS)}.`);
+  }
+  const at = iso(deps.clock());
+  const codes = Array.from({ length: count }, newInvitationCode);
+  await inTransaction(deps.pool, async (tx) => {
+    for (const code of codes) {
+      const participant = deps.newId();
+      await tx.query('INSERT INTO participants (id, created_at) VALUES ($1, $2)', [participant, at]);
+      await tx.query(
+        'INSERT INTO invitations (id, code_hash, participant_id, created_at) VALUES ($1, $2, $3, $4)',
+        [deps.newId(), sha256Hex(code), participant, at],
+      );
+    }
+  });
+  return codes;
+}
+
 /**
  * Creates the arena's one retired 'practice' task set, unless the arena already has one. Each step
  * is its own write transaction, and no transaction mixes DDL with DML (there is none here):
