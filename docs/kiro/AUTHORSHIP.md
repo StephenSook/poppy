@@ -43,6 +43,7 @@ on main are not yet listed.
 | 473d815 | fix(guards): write the no-dash patterns as escapes so the guard passes itself | other (Claude Code) |
 | d3f8caf | fix(db): record an existing CREATE ROLE as applied on plain PostgreSQL, where roles are server-wide | other (Claude Code) |
 | 670fdd0 | test(api): write test rows only to TEST_DATABASE_URL, never the dev database | other (Claude Code) |
+| 5ba7428 | docs: add the back-end run guide with what ran and what is planned | other (Claude Code) |
 
 This file itself: other (Claude Code).
 
