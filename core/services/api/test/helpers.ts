@@ -111,3 +111,34 @@ export async function countRows(world: TestWorld, table: string, roundId: string
   ]);
   return Number(result.rows[0]?.n ?? '0');
 }
+
+/** Redeems one invitation, claims the seat and records one ballot per pair with the given choices. */
+export async function voteWholeSeat(
+  world: TestWorld,
+  roundId: string,
+  invitationCode: string,
+  choices: readonly ('left' | 'right' | 'tie')[],
+): Promise<string> {
+  const redeemed = await call(world, 'POST', '/v1/invitations/redeem', { body: { invitationCode } });
+  const token = String(redeemed.body['sessionToken']);
+  const roundPath = `/v1/rounds/${roundId}`;
+  const claimed = await call(world, 'POST', `${roundPath}/seat`, { token, headers: { 'idempotency-key': `claim-${token.slice(0, 8)}` } });
+  if (claimed.status !== 200) {
+    throw new Error(`claim failed with ${claimed.status}`);
+  }
+  for (const choice of choices) {
+    const next = await call(world, 'GET', `${roundPath}/seat/next-pair`, { token });
+    const pair = next.body['pair'] as { pairId: string } | undefined;
+    if (pair === undefined) {
+      throw new Error('expected a pair');
+    }
+    const ballot = await call(world, 'POST', `${roundPath}/ballots`, {
+      token,
+      body: { pairId: pair.pairId, ballotToken: next.body['ballotToken'], choice },
+    });
+    if (ballot.status !== 200) {
+      throw new Error(`ballot failed with ${ballot.status}`);
+    }
+  }
+  return token;
+}
