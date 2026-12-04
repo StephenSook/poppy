@@ -4,6 +4,7 @@ import {
   type VoterBallotSubmissionChoice,
 } from '@poppy/api-client';
 import { useMutation } from '@tanstack/react-query';
+import { unwrap } from '../lib/unwrap.ts';
 import { authHeader } from '../session.ts';
 
 export interface BallotInput {
@@ -28,14 +29,15 @@ export function submitBallotRequest(
 export function useBallot() {
   return useMutation({
     mutationKey: ['ballot'],
-    mutationFn: (vars: { roundId: string; ballot: BallotInput }) =>
-      submitBallotRequest(vars.roundId, vars.ballot),
+    mutationFn: async (vars: { roundId: string; ballot: BallotInput }) =>
+      unwrap(await submitBallotRequest(vars.roundId, vars.ballot)),
   });
 }
 
 /** GET /v1/rounds/{roundId}/seat/progress with the voter token. */
-export function useSeatProgress(roundId: string) {
+export function useSeatProgress(roundId: string, options: { readonly enabled?: boolean } = {}) {
   return useGetV1RoundsRoundIdSeatProgress(roundId, {
     request: { headers: authHeader() },
+    query: { select: unwrap, enabled: options.enabled ?? true },
   });
 }
