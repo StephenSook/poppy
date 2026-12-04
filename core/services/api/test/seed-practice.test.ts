@@ -12,7 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { isRetired } from '@poppy/engine';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/deps.ts';
-import { SeedInputError, seedRound } from '../src/seed.ts';
+import { SeedInputError, seedPracticeForRound, seedRound } from '../src/seed.ts';
 import { call, HAS_DB, makeWorld, seedInput, type TestWorld } from './helpers.ts';
 
 const FIXTURE_LABEL = 'TEST FIXTURE, not a real task';
@@ -109,6 +109,47 @@ describe.skipIf(!HAS_DB)('seeding a practice set and judge invitations', () => {
       retirement: { taskSetId: set.id, revealed: stored.rows.map((r) => ({ taskId: r.task_id, body: r.body })) },
     };
     expect(isRetired(retirable, sha256Hex)).toBe(true);
+  });
+
+  it('seedPracticeForRound adds a practice set and judge codes to an existing round, and no round or seat', async () => {
+    const input = seedInput(world.clock.now);
+    const seeded = await seedRound(world.deps, input);
+    const counts = async () => {
+      const r = await world.deps.pool.query<{ rounds: string; seats: string }>(
+        `SELECT (SELECT COUNT(*) FROM rounds r JOIN arenas a ON a.id = r.arena_id WHERE a.arena_kind = $1)::text AS rounds,
+                (SELECT COUNT(*) FROM seats WHERE round_id = $2)::text AS seats`,
+        [input.arena.kind, seeded.roundId],
+      );
+      return r.rows[0];
+    };
+    const before = await counts();
+
+    const bodies = fixtureBodies(2);
+    const codes = await seedPracticeForRound(world.deps, {
+      arenaKind: input.arena.kind,
+      roundId: seeded.roundId,
+      practiceTaskBodies: bodies,
+      judgeCodeCount: 2,
+      judgeCodeExpiresAt: expiry(),
+    });
+
+    expect(codes).toHaveLength(2);
+    expect((await judgeRows(seeded.roundId)).map((r) => r.code_hash).sort()).toEqual(codes.map((c) => sha256Hex(c)).sort());
+    const sets = await practiceSets(input.arena.kind);
+    expect(sets).toHaveLength(1);
+    expect((sets[0] as { retired_at: unknown }).retired_at).not.toBeNull();
+    expect(await counts()).toEqual(before);
+    expect(await ballotCount(seeded.roundId)).toBe(0);
+
+    await expect(
+      seedPracticeForRound(world.deps, {
+        arenaKind: 'not-this-arena',
+        roundId: seeded.roundId,
+        practiceTaskBodies: bodies,
+        judgeCodeCount: 1,
+        judgeCodeExpiresAt: expiry(),
+      }),
+    ).rejects.toBeInstanceOf(SeedInputError);
   });
 
   it('creates N judge invitations that store only hashes of the returned codes', async () => {
