@@ -3,7 +3,7 @@
 ## Overview
 
 `@poppy/runner` is a new workspace package at `core/packages/runner`. It is a command-line tool
-(`poppy-runner`) with five commands — `plan`, `run`, `collect`, `budget`, `ref` — that executes
+(`poppy-runner`) with five commands - `plan`, `run`, `collect`, `budget`, `ref` - that executes
 enrolled workflows and the plain-model baseline on sealed tasks through the Anthropic Message
 Batches API, stores the final-step output of each run byte-for-byte, records one `runs` row per
 completed or failed-but-billed Run_Request, and enforces the single 50 USD lifetime model-spend cap
@@ -13,7 +13,7 @@ A workflow is an ordered list of Steps. One `run --live` invocation runs every S
 Run_Request in one process: it submits the Step_Batch for Step index 0, polls at a 20-second
 interval until the batch ends (or a configurable 90-minute Wait_Limit is reached), builds the
 request for the next Step from the Step_Replies just received, and repeats until the Final_Step of
-every Run_Request has ended. Only the Final_Step's reply becomes a `runs` row — intermediate
+every Run_Request has ended. Only the Final_Step's reply becomes a `runs` row - intermediate
 Step_Replies live only in memory and in a State_File kept outside the repo, so that `runsFor` in
 `core/services/api/src/routes/voter.ts` (which serves the earliest `status = 'ok'` run per workflow
 version and task) never sees an intermediate reply. `collect --state <file>` resumes a State_File
@@ -35,7 +35,7 @@ choices. Each is still flagged for the founder to confirm; nothing here is imple
 
 1. **Failed-run output fields (Requirement 11.2).** For the one `runs` row written on a billed failure
    (`status = 'upstream-error'`), `output_hash` and `output_s3_key` are populated from whatever
-   response bytes exist, following the same hash-then-store path as a successful run — see
+   response bytes exist, following the same hash-then-store path as a successful run - see
    [Failed Requests](#failed-requests-design) below. **Flagged for the founder**: confirm this
    treats a billed failure's partial/error text as a storable output like any other.
 2. **Lock privilege (Requirement 10.2).** The runner connects to the database as `poppy_round_operation`,
@@ -171,11 +171,11 @@ core/packages/runner/
       types.ts                      # OutputStore interface (write + read), mirrors api/outputs.ts
       s3-store.ts                    # S3 PutObject with IfNoneMatch: '*', integrity check on 409
       dir-store.ts                   # OUTPUT_DIR-backed store for tests and local smoke runs
-      key.ts                          # deriveOutputKey(hash) — content-addressed key scheme
+      key.ts                          # deriveOutputKey(hash) - content-addressed key scheme
     db/
       secrets.ts                      # API key resolution: env var, then SSM parameter
       transactions.ts                  # thin wrappers composing withSerializationRetry + inserts
-    hash.ts                            # canonicalJson, sha256Hex — runner-local, no api import
+    hash.ts                            # canonicalJson, sha256Hex - runner-local, no api import
     logging.ts                         # log helpers that refuse prompt/task/key/DSN-shaped strings
     errors.ts                          # RunnerError subclasses, one per refusal reason
   test/
@@ -235,7 +235,7 @@ export interface WorkflowStep {
   readonly user: string;
 }
 
-/** The exact object the Harness_Ref is computed over — no field added, removed or reordered. */
+/** The exact object the Harness_Ref is computed over - no field added, removed or reordered. */
 export interface WorkflowDefinition {
   readonly steps: readonly WorkflowStep[];   // at least one Step
 }
@@ -278,7 +278,7 @@ export async function loadManifest(
 ): Promise<Manifest>;
 
 /**
- * SHA-256 hex of canonicalJson({ steps: workflowDefinition.steps }) — the Harness_Ref (3.4).
+ * SHA-256 hex of canonicalJson({ steps: workflowDefinition.steps }) - the Harness_Ref (3.4).
  * Takes exactly the `{ "steps": [...] }` object as given; the Runner adds, removes and reorders
  * nothing. Shared by `loadManifest`, `resolveRunPlan` and the `ref` command (Requirement 4.1).
  */
@@ -442,7 +442,7 @@ export interface ModelClient {
 `AnthropicModelClient` wraps `@anthropic-ai/sdk` 1.11.0, passing `maxRetries: 0` on every batch
 create call (Requirement 7.6), and sends no sampling parameter (Requirement 2.6). `FakeModelClient`
 takes a script (a map from `requestId` to a `RunOutcome`, or a function of call order) and a
-scripted `countTokens` response per rendered request, and asserts nothing itself — assertions live
+scripted `countTokens` response per rendered request, and asserts nothing itself - assertions live
 in the tests that configure it.
 
 ### One-process multi-step loop (`src/commands/run.ts`, `src/commands/collect.ts`)
@@ -466,8 +466,8 @@ after every ended Step_Batch and before any database write:
  *      next Step or writing any database row (Requirement 8.3).
  *   4. When a Run_Request's Final_Step ends, classify its outcome (see Failed Requests, below)
  *      and record it: one `runs` row holding only the Final_Step reply, one ledger row of the
- *      summed Run_Cost over all billed Steps, and one `'settled'` settlement — or, if nothing
- *      was ever billed, one `'released'` settlement and no `runs` row — all in one transaction
+ *      summed Run_Cost over all billed Steps, and one `'settled'` settlement - or, if nothing
+ *      was ever billed, one `'released'` settlement and no `runs` row - all in one transaction
  *      per Run_Request (Requirement 10.5-10.7).
  *   5. If the Wait_Limit is reached before a batch ends: leave every open Reservation and the
  *      State_File as they are, and return a status telling the caller the work is still in
@@ -481,7 +481,7 @@ after every ended Step_Batch and before any database write:
 async function runLoop(ctx: RunContext): Promise<RunLoopStatus>;
 ```
 
-`--direct` (Requirement 7.11–7.14) bypasses the Message Batches API for a smoke run of at most 2
+`--direct` (Requirement 7.11-7.14) bypasses the Message Batches API for a smoke run of at most 2
 Run_Requests, pricing each Step at the Standard_Rate, and calls `sendDirect` synchronously in Step
 order instead of `createStepBatch`/`pollBatch`; it still runs in Plan_Mode unless `--live` is also
 given.
@@ -494,7 +494,7 @@ Three state transitions, each one `withSerializationRetry`-wrapped transaction:
 /**
  * Reservation (Requirement 10.1-10.4): one Reservation per Run_Request, amount equal to the
  * Run_Worst_Case summed over every Step of its workflow version (Requirement 9.7), inserted
- * before the first billable call of that Run_Request. In one transaction —
+ * before the first billable call of that Run_Request. In one transaction -
  *   1. SELECT ... FOR UPDATE on the single model_budget_cap row.
  *   2. Compute Spend (sum of ledger + adjustments) + sum of Open_Reservation amounts.
  *   3. If total + runWorstCaseMicroUsd > cap_micro_usd: throw BudgetExceededError, no insert.
@@ -510,7 +510,7 @@ export async function reserve(
  * Settlement on success or billed failure (Requirement 10.5, 11.2, 12.6): one `runs` row
  * (Final_Step reply only), one `model_budget_ledger` row (amount = Run_Cost, the sum of the
  * Step_Costs of every billed Step of the Run_Request, environment = RUNNER_ENVIRONMENT), and one
- * `model_budget_settlements` row (state = 'settled') — all three rows in one transaction, or
+ * `model_budget_settlements` row (state = 'settled') - all three rows in one transaction, or
  * none.
  */
 export async function settle(
@@ -530,7 +530,7 @@ export async function release(db: DbClient, reservationId: string): Promise<void
 
 `model_budget_settlements_reservation_uidx` (migration `0089`) is a unique index on
 `reservation_id`, so a second `settle` or `release` for the same reservation fails the unique
-constraint rather than silently duplicating — the database itself enforces Requirement 10.7 ("at
+constraint rather than silently duplicating - the database itself enforces Requirement 10.7 ("at
 most one Settlement per Reservation"), and the runner treats that constraint violation as "already
 settled, nothing to do" when it is reached via a re-run of `collect --state`.
 
@@ -538,8 +538,8 @@ settled, nothing to do" when it is reached via a re-run of `collect --state`.
 
 Requirement 11's branches are per Run_Request, not per Step: `runLoop` tracks, for each
 Run_Request, whether any Step so far reported billed tokens, and what the Run_Request's terminal
-condition is (Final_Step ended with text, Final_Step ended as a Refusal, or some Step — Final or
-not — ended as errored/expired/canceled/refused-before-Final/no-usable-text):
+condition is (Final_Step ended with text, Final_Step ended as a Refusal, or some Step - Final or
+not - ended as errored/expired/canceled/refused-before-Final/no-usable-text):
 
 ```ts
 interface RunRequestOutcome {
@@ -566,7 +566,7 @@ function classify(outcome: RunRequestOutcome): 'write-run-and-settle' | 'release
 - `'write-run-and-settle'` from a `failed-before-final` terminal state with `anyStepBilled` true
   (Requirement 11.2): one `runs` row is written with `status = 'upstream-error'`, `cost_usd_cents`
   from the real summed Run_Cost over every billed Step, and as stored output the last Step_Reply
-  the Run_Request has (an intermediate reply — the one exception to "intermediate replies are
+  the Run_Request has (an intermediate reply - the one exception to "intermediate replies are
   never stored", per the founder-flagged decision above) or the empty string if none exists. That
   text is hashed with `sha256Hex` and stored through the same `OutputStore.write` path as an `'ok'`
   row, so `runs.output_s3_key` always resolves through `OutputStore` to bytes matching
@@ -702,14 +702,14 @@ The runner writes to existing tables only; no new table or column is introduced.
 | Table | Runner writes | Runner reads |
 |---|---|---|
 | `runs` | `id, workflow_version_id, task_id, envelope_hash, model, effort, harness_ref, input_tokens, output_tokens, cost_usd_cents, wall_seconds, output_hash, output_s3_key, status, created_at` (INSERT only, one row per Run_Request, Final_Step reply only) | existing rows, so `collect --state` is idempotent (flagged decision 8: founder to confirm `runs` has no uniqueness rule blocking a re-run after an `'upstream-error'` row) |
-| `model_budget_cap` | — | `SELECT ... FOR UPDATE` (one row) |
+| `model_budget_cap` | - | `SELECT ... FOR UPDATE` (one row) |
 | `model_budget_reservations` | INSERT (one row per Run_Request, amount = Run_Worst_Case summed over all Steps) | SELECT (to sum Open_Reservation amounts) |
 | `model_budget_settlements` | INSERT (one row per Reservation) | SELECT (to find Open_Reservations: no settlement row) |
 | `model_budget_ledger` | INSERT (one row per settled Run_Request, amount = Run_Cost summed over all billed Steps) | SELECT (to sum Spend) |
-| `model_budget_adjustments` | — | SELECT (to sum Spend) |
-| `arena_envelopes` | — | SELECT by `envelope_hash` |
-| `workflow_versions` | — | SELECT `id` by `harness_ref` (no id comes from a file) |
-| `tasks` | — | SELECT `id` by `commitment` (no id comes from a file) |
+| `model_budget_adjustments` | - | SELECT (to sum Spend) |
+| `arena_envelopes` | - | SELECT by `envelope_hash` |
+| `workflow_versions` | - | SELECT `id` by `harness_ref` (no id comes from a file) |
+| `tasks` | - | SELECT `id` by `commitment` (no id comes from a file) |
 
 The State_File (outside the database, outside the repo) is the only place an intermediate
 Step_Reply is held once its Step_Batch has ended; it is never read by the API or by voters.
@@ -718,7 +718,7 @@ All inserts happen inside a single `withSerializationRetry`-wrapped transaction 
 Run_Request (Requirement 12.6), keeping every write transaction well under the 3,000-row DSQL
 limit (at most 3 rows: `runs` + `model_budget_ledger` + `model_budget_settlements`, or 1 row for a
 release). One DDL statement (the new grant migration) is applied outside any DML transaction, per
-the one-DDL-per-transaction rule — a `GRANT` runs as its own statement in its own migration step.
+the one-DDL-per-transaction rule - a `GRANT` runs as its own statement in its own migration step.
 
 ## Error Handling
 
@@ -757,7 +757,7 @@ and nothing else in the codebase calls `process.exit` directly.
 ## Correctness Properties
 
 *A property is a characteristic or behavior that should hold true across all valid executions of a
-system — essentially, a formal statement about what the system should do. Properties serve as the
+system - essentially, a formal statement about what the system should do. Properties serve as the
 bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: Cost rounding bounds
@@ -871,7 +871,7 @@ or a live Stripe key (Requirement 16.12); the package's model spend during tests
   mismatching-hash `OutputIntegrityError`.
 - `hash.pin.test.ts`: a handful of fixed example objects/strings asserting the runner's
   `canonicalJson`/`sha256Hex` match `core/services/api`'s versions byte-for-byte.
-- `commands/collect.test.ts`: the Requirement 12.8 crash-recovery case — output stored, transaction
+- `commands/collect.test.ts`: the Requirement 12.8 crash-recovery case - output stored, transaction
   not committed, next `collect --state` completes the row without a second charge.
 
 ### Property tests
@@ -879,13 +879,13 @@ or a live Stripe key (Requirement 16.12); the package's model spend during tests
 Each property test is tagged `Feature: model-runner, Property N` and run with `fast-check` at
 `numRuns: 100` or more, per the workspace tech rules:
 
-- `pricing/cost.property.test.ts` — **Feature: model-runner, Property 1**
-- `budget/ledger.property.test.ts` — **Feature: model-runner, Property 2**
-- `budget/ledger.property.test.ts` — **Feature: model-runner, Property 3**
-- `commands/collect.property.test.ts` — **Feature: model-runner, Property 4**
-- `output-store/output-store.property.test.ts` — **Feature: model-runner, Property 5**
-- `commands/plan.property.test.ts` — **Feature: model-runner, Property 6**
-- `hash.pin.test.ts` (generated cases) — **Feature: model-runner, Property 7**
+- `pricing/cost.property.test.ts` - **Feature: model-runner, Property 1**
+- `budget/ledger.property.test.ts` - **Feature: model-runner, Property 2**
+- `budget/ledger.property.test.ts` - **Feature: model-runner, Property 3**
+- `commands/collect.property.test.ts` - **Feature: model-runner, Property 4**
+- `output-store/output-store.property.test.ts` - **Feature: model-runner, Property 5**
+- `commands/plan.property.test.ts` - **Feature: model-runner, Property 6**
+- `hash.pin.test.ts` (generated cases) - **Feature: model-runner, Property 7**
 
 Property tests for ledger and collect behavior use an in-memory model of the three budget tables
 plus `runs`, built to the same constraints as the real schema (unique `reservation_id` on
