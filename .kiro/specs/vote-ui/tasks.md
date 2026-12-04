@@ -10,7 +10,7 @@ Task 4 creates the route tree with heading-only route components for the five sc
 
 ## Tasks
 
-- [ ] 1. Add `outputKind` to ArenaConfig
+- [x] 1. Add `outputKind` to ArenaConfig
   - Add `OutputKind = 'html' | 'text'` and a required `outputKind` field to `ArenaConfig` in `core/packages/arena-web/src/arenaConfig.ts`.
   - Make `validateArenaConfig` throw `ArenaConfigError('outputKind', ...)` for any value other than exactly `'html'` or `'text'`.
   - Set `outputKind: 'html'` in `apps/design-arena/arena.config.ts` and `outputKind: 'text'` in `apps/writing-arena/arena.config.ts`. Update existing tests that build configs.
@@ -21,7 +21,7 @@ Task 4 creates the route tree with heading-only route components for the five sc
   - _Requirements: 1.4, 1.5, 1.6_
   - _Properties: 1_
 
-- [ ] 2. Add session storage, auth header and request hooks
+- [x] 2. Add session storage, auth header and request hooks
   - Create `src/session.ts` with `setSessionToken`, `getSessionToken`, `clearSessionToken` and `authHeader`, using `sessionStorage` under the one key `poppy.sessionToken`.
   - Create `src/lib/idempotency.ts` with a claim-key helper that uses `crypto.randomUUID()` and returns the same key for retries of one claim.
   - Create `src/hooks/useArenas.ts`, `useRedeem.ts`, `useSeat.ts`, `useBallot.ts`, `useVerdictList.ts` and `useVerdict.ts`. Each wraps the matching generated client call one to one and passes `{ headers: authHeader() }` on voter routes.
@@ -37,7 +37,7 @@ Task 4 creates the route tree with heading-only route components for the five sc
   - _Requirements: 3.3, 3.4, 3.5, 4.1, 4.10_
   - _Properties: 4, 6, 11_
 
-- [ ] 3. Add Error_Panel and error mapping
+- [x] 3. Add Error_Panel and error mapping
   - Create `src/lib/errorMapping.ts` with `NEXT_STEP_BY_TYPE`, `CONFLICT_REASON_MESSAGE` typed as `Record<ProblemConflictRoundStateReason, string>`, and `NOT_COMPLETE_DETAIL_PATTERN`.
   - Create `src/components/ErrorPanel.tsx` for `ApiProblemError` and `ApiNonProblemError`. It shows title, detail, `requestId`, next step, validation `errors[].detail`, and `retryAfterSeconds` for rate limits. Non-problem errors show a generic message and a retry control.
   - Add the ghost illustration after the message text with `alt=""` and `aria-hidden="true"`. The message, next step and retry control sit in a sibling element that does not depend on the ghost.
@@ -50,7 +50,7 @@ Task 4 creates the route tree with heading-only route components for the five sc
   - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 9.3_
   - _Properties: 22, 23_
 
-- [ ] 4. Add shared route tree and thin apps
+- [x] 4. Add shared route tree and thin apps
   - Create `src/router.ts` exporting `createArenaRouteTree(config)` with routes for Home, Join, Vote (`/vote/$roundId`), Seat done (`/seat-done/$roundId`) and Verdict (list and `/verdicts/$roundId`). Each route renders a heading-only component from `src/screens/*.tsx` that later tasks fill in.
   - Add a `./router` export to `core/packages/arena-web/package.json`.
   - Add a redirect from the Vote route to Join when `getSessionToken()` is null.
