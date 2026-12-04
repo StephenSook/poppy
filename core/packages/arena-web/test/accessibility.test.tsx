@@ -140,7 +140,7 @@ describe('heading focus', () => {
     await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
     expect(activeHeading()?.textContent).toBe('Pick the better one');
 
-    fireEvent.click(within(container).getByRole('button', { name: new RegExp(VOTE_LABELS.left) }));
+    fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.left }));
     await waitFor(() => expect(stateOf(container)).toBe('recorded'), WAIT);
     expect(activeHeading()?.textContent).toBe('Pick the better one');
 
@@ -161,7 +161,7 @@ describe('live regions', () => {
       .install();
     const { container } = renderVoteWithSeatDone();
     await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
-    fireEvent.click(within(container).getByRole('button', { name: new RegExp(VOTE_LABELS.right) }));
+    fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.right }));
     await waitFor(() => expect(container.querySelector('[data-testid="seat-progress-count"]')).not.toBeNull(), WAIT);
     const count = container.querySelector('[data-testid="seat-progress-count"]');
     expect(count?.textContent).toBe('1 of 4');

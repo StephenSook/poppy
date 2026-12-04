@@ -18,15 +18,16 @@ import { useBallot, useSeatProgress, type BallotInput } from '../hooks/useBallot
 import { useChoiceKeys } from '../hooks/useChoiceKeys.ts';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useNextPair, useSeat } from '../hooks/useSeat.ts';
+import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { createClaimKey } from '../lib/idempotency.ts';
 import type { Choice } from '../lib/keys.ts';
 import { clearSessionToken } from '../session.ts';
 
 /** Visible labels. A side is always named in text, never shown by color alone. */
 export const VOTE_LABELS = {
-  left: 'Option A',
-  right: 'Option B',
-  tie: 'Tie',
+  left: 'Left (1)',
+  right: 'Right (2)',
+  tie: 'T',
   next: 'Next pair',
   join: 'Enter your invite code',
 } as const;
@@ -217,7 +218,7 @@ export function VoteScreen({ roundId, config }: { readonly roundId: string; read
 
   return (
     <section {...surfaceAttrs('vote-screen', state)} className={`flex flex-col gap-6 ${body.className}`}>
-      <h1 ref={headingRef} tabIndex={-1} className="heading text-h2">
+      <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
         Pick the better one
       </h1>
 
