@@ -137,8 +137,9 @@ export class PlatformStack extends Stack {
         ),
       });
 
-      builtApps().forEach((name, index) => {
-        const key = `Site${String(index)}`;
+      builtApps().forEach((name) => {
+        // Keyed by the folder name, so adding or removing an app never remaps another app's resources.
+        const key = `Site${name.replace(/(^|[^a-zA-Z0-9])([a-zA-Z0-9])/g, (_m, _sep, ch: string) => ch.toUpperCase())}`;
         const bucket = privateBucket(this, `${key}Bucket`);
         const distribution = new cloudfront.Distribution(this, `${key}Cdn`, {
           comment: `poppy ${name}`,
