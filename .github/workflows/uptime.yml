@@ -1,0 +1,27 @@
+name: uptime
+
+# Read-only checks of the deployed apps during judging. Retires itself after 2027-02-04.
+on:
+  schedule:
+    - cron: '17 13 * * *'
+    - cron: '47 1 * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Check only this URL (use a wrong URL once to prove the check can fail)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  uptime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deployed apps
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+        run: python3 scripts/uptime/check.py $BASE_URL
