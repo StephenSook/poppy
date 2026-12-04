@@ -7,8 +7,11 @@ import {
   PRACTICE_NEVER_COUNTS_TEXT,
   PRACTICE_SEEN_EVERY_PAIR_TEXT,
   choiceForKey,
+  getJudgeSessionToken,
   getSessionRole,
   getSessionToken,
+  setSessionRole,
+  setSessionToken,
 } from '../src/index.ts';
 import { buildProblem, practiceBallotProblemArb } from './fixtures/problems.ts';
 import {
@@ -238,6 +241,8 @@ describe('Practice_Screen properties', () => {
           const problem = buildProblem('unauthorized', requestId, {});
           const unauthorized = json(401, problem, 'application/problem+json');
           const server = new PracticeServer();
+          setSessionToken('voter-token-kept');
+          setSessionRole('voter');
           let container: HTMLElement;
           if (onBallot) {
             server.push('ballots', unauthorized);
@@ -255,8 +260,10 @@ describe('Practice_Screen properties', () => {
             ({ container } = renderPractice(practiceConfig('text')));
           }
           await waitFor(() => expect(byId(container, 'practice-door-link')).not.toBeNull(), PRACTICE_WAIT);
-          expect(getSessionToken()).toBeNull();
-          expect(getSessionRole()).toBeNull();
+          expect(getJudgeSessionToken()).toBeNull();
+          // A 401 on practice ends only the judge session; the voter session stays.
+          expect(getSessionToken()).toBe('voter-token-kept');
+          expect(getSessionRole()).toBe('voter');
         });
       }),
       RUNS,
