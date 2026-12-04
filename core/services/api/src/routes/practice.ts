@@ -98,6 +98,11 @@ export function orderPracticeTasks<T extends { readonly id: string }>(
  * Finds or builds the judge session's next practice pair. Every write is idempotent, so the
  * caller runs it inside the retry helper. Tasks come only from the arena's retired practice set.
  */
+/** The round's registered workflow version ids. Anything that is not a string is dropped. */
+function registeredVersions(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
 async function nextPracticePair(
   deps: Deps,
   tx: Queryable,
@@ -105,8 +110,13 @@ async function nextPracticePair(
   sessionId: string,
   now: number,
 ): Promise<NextPractice> {
-  const round = await tx.query<{ arena_id: string; arena_kind: string; baseline_version_id: string }>(
-    `SELECT r.arena_id, a.arena_kind, r.baseline_version_id
+  const round = await tx.query<{
+    arena_id: string;
+    arena_kind: string;
+    baseline_version_id: string;
+    workflow_version_ids: unknown;
+  }>(
+    `SELECT r.arena_id, a.arena_kind, r.baseline_version_id, r.workflow_version_ids
        FROM rounds r JOIN arenas a ON a.id = r.arena_id WHERE r.id = $1`,
     [roundId],
   );
@@ -153,25 +163,30 @@ async function nextPracticePair(
     return { status: 'pair', pair: await viewOf(deps, tx, existing), ballotToken: existing.ballot_token };
   }
 
-  // Runs: the round's baseline against one workflow version that has a stored run for this task.
+  // Runs: the round's baseline against one of the workflow versions registered for this round
+  // (rounds.workflow_version_ids, the list the counted pairs are planned from). A version that is
+  // not registered here, such as another round's baseline, is never a candidate. Both arms need
+  // an ok run for this task.
   const baseline = roundRow.baseline_version_id;
-  const versions = await tx.query<{ workflow_version_id: string }>(
-    `SELECT DISTINCT workflow_version_id FROM runs WHERE status = 'ok' AND task_id = $1`,
-    [next.id],
-  );
-  const workflowVersion = versions.rows
-    .map((row) => row.workflow_version_id)
-    .filter((id) => id !== baseline)
+  const registered = [...new Set(registeredVersions(roundRow.workflow_version_ids))].filter((id) => id !== baseline);
+  if (registered.length === 0) {
+    return { status: 'none' };
+  }
+  const runs = await runsFor(tx, [baseline, ...registered], [next.id]);
+  const baselineRun: RunRow | undefined = runs.get(`${baseline}/${next.id}`);
+  if (baselineRun === undefined) {
+    return { status: 'none' };
+  }
+  const workflowVersion = registered
+    .filter((id) => runs.has(`${id}/${next.id}`))
     .sort((a, b) =>
       compareCodeUnits(sha256Hex(JSON.stringify([next.key, a])), sha256Hex(JSON.stringify([next.key, b]))),
     )[0];
   if (workflowVersion === undefined) {
     return { status: 'none' };
   }
-  const runs = await runsFor(tx, [baseline, workflowVersion], [next.id]);
   const workflowRun: RunRow | undefined = runs.get(`${workflowVersion}/${next.id}`);
-  const baselineRun: RunRow | undefined = runs.get(`${baseline}/${next.id}`);
-  if (workflowRun === undefined || baselineRun === undefined) {
+  if (workflowRun === undefined) {
     return { status: 'none' };
   }
 
