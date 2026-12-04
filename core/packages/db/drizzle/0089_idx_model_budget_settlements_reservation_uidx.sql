@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX ASYNC model_budget_settlements_reservation_uidx ON model_budget_settlements (reservation_id);
