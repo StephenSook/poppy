@@ -107,7 +107,8 @@ export class PlatformStack extends Stack {
       architecture: lambda.Architecture.ARM_64,
       handler: 'lambda.handler',
       code: lambda.Code.fromAsset(apiDist),
-      memorySize: 1024,
+      // 512 MB is the most a new AWS account allows until its Lambda quotas are raised.
+      memorySize: 512,
       timeout: Duration.seconds(20),
       logGroup: apiLogs,
       environment,
@@ -136,8 +137,9 @@ export class PlatformStack extends Stack {
         ),
       });
 
-      builtApps().forEach((name, index) => {
-        const key = `Site${String(index)}`;
+      builtApps().forEach((name) => {
+        // Keyed by the folder name, so adding or removing an app never remaps another app's resources.
+        const key = `Site${name.replace(/(^|[^a-zA-Z0-9])([a-zA-Z0-9])/g, (_m, _sep, ch: string) => ch.toUpperCase())}`;
         const bucket = privateBucket(this, `${key}Bucket`);
         const distribution = new cloudfront.Distribution(this, `${key}Cdn`, {
           comment: `poppy ${name}`,

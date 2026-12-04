@@ -107,6 +107,12 @@ split the work into one commit per task and wrote the commit messages.
 | 1d54747 | docs(spec): mark model-runner tasks 1 to 12 done | Kiro CLI (ACP, driven by Claude Code) |
 | 42d4d4c | docs(spec): resolve runner workflow versions and tasks within the envelope's arena (3.9) | Kiro CLI (ACP, driven by Claude Code) |
 | 76c760e | fix(runner): resolve workflow versions and tasks within the envelope's arena | Kiro CLI (ACP, driven by Claude Code) |
+## infra follow-ups (PR 16)
+
+| Commit | Subject | Written by |
+|---|---|---|
+| f2db970 | fix(infra): run the API Lambda at 512 MB, the new account's limit | other (Claude Code, Stephen's session) |
+| 2885bf8 | fix(infra): key CloudFront site resources by app folder, not list position | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
