@@ -168,6 +168,8 @@ PR 15's last two commits came after its section above was written.
 | 657b8a3 | build(infra): pass the seatTtlMs context to the API as SEAT_TTL_MS | other (Claude Code, Stephen's session) |
 | bebc981 | build(infra): hold a voter's seat for 2 hours on the deployed API | other (Claude Code, Stephen's session) |
 | 66483c0 | feat(api): add seed-invitations to create spare single-use voter codes | other (Claude Code, Stephen's session) |
+| 35779d8 | docs: say at the top of the plan files that their status marks were not kept up to date | other (Claude Code, Stephen's session) |
+| a90c74c | docs: fix the task-list status note; those lists carry no TODO marks | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
