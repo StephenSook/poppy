@@ -1,5 +1,6 @@
 import { ApiProblemError, type ApiNonProblemError } from '@poppy/api-client';
-import { Button, THEME_TOKENS, textTokenPairClass } from '@poppy/ui';
+import { Button, textTokenPairClass } from '@poppy/ui';
+import { GhostMark } from './GhostMark.tsx';
 import {
   CONFLICT_REASON_MESSAGE,
   NEXT_STEP_BY_TYPE,
@@ -33,16 +34,6 @@ export interface ErrorPanelProps {
 const panelColors = textTokenPairClass('ErrorPanel', 'ink', 'paper');
 const secondaryColors = textTokenPairClass('ErrorPanel', 'ink-2', 'paper');
 const captionColors = textTokenPairClass('ErrorPanel', 'ink-3', 'paper');
-
-// A small decorative ghost. Colors come from the @poppy/ui tokens.
-const GHOST_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56">` +
-  `<path d="M4 24a20 20 0 0 1 40 0v28l-6.67-5-6.66 5L24 47l-6.67 5-6.66-5L4 52z" ` +
-  `fill="${THEME_TOKENS['--color-paper']}" stroke="${THEME_TOKENS['--color-ink-3']}" stroke-width="2.5" stroke-linejoin="round"/>` +
-  `<circle cx="17" cy="24" r="3" fill="${THEME_TOKENS['--color-ink-3']}"/>` +
-  `<circle cx="31" cy="24" r="3" fill="${THEME_TOKENS['--color-ink-3']}"/>` +
-  `</svg>`;
-const GHOST_SRC = `data:image/svg+xml,${encodeURIComponent(GHOST_SVG)}`;
 
 function reloadPage(): void {
   window.location.reload();
@@ -115,15 +106,7 @@ export function ErrorPanel({ error, onRetry }: ErrorPanelProps) {
           </p>
         )}
       </div>
-      <img
-        data-testid={ERROR_PANEL_TEST_IDS.ghost}
-        src={GHOST_SRC}
-        alt=""
-        aria-hidden="true"
-        width={40}
-        height={48}
-        className="shrink-0"
-      />
+      <GhostMark testId={ERROR_PANEL_TEST_IDS.ghost} />
     </section>
   );
 }

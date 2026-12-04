@@ -14,6 +14,14 @@ export {
 } from './session.ts';
 export { IDEMPOTENCY_KEY_HEADER, createClaimKey } from './lib/idempotency.ts';
 export { useArenas } from './hooks/useArenas.ts';
+export { useStatus } from './hooks/useStatus.ts';
+export {
+  RUNS_NOT_MEASURED_TEXT,
+  SPEND_NOT_MEASURED_TEXT,
+  formatStatusLine,
+} from './lib/statusLine.ts';
+export type { StatusLineText, StatusResponse } from './lib/statusLine.ts';
+export { rowLabel } from './lib/rowLabel.ts';
 export { redeemRequest, useRedeem } from './hooks/useRedeem.ts';
 export { claimSeatRequest, useNextPair, useSeat } from './hooks/useSeat.ts';
 export { submitBallotRequest, useBallot, useSeatProgress } from './hooks/useBallot.ts';
@@ -64,6 +72,8 @@ export {
   formatShare,
 } from './components/VerdictBlock.tsx';
 export type { VerdictBlockProps } from './components/VerdictBlock.tsx';
+export { INTERVAL_BAR_TEST_IDS, IntervalBar, shareToPercent } from './components/IntervalBar.tsx';
+export type { IntervalBarProps } from './components/IntervalBar.tsx';
 export { verdictAsOf } from './lib/verdictAsOf.ts';
 export {
   VERIFY_BUTTON_TEXT,
@@ -90,6 +100,7 @@ export {
 } from './lib/layout.ts';
 export type { PaneLayout } from './lib/layout.ts';
 export { ArenaRoot } from './components/ArenaRoot.tsx';
+export { BloomFooter } from './components/BloomFooter.tsx';
 export { useHeadingFocus } from './hooks/useHeadingFocus.ts';
 export {
   REDUCED_MOTION_CLASS,
@@ -101,6 +112,8 @@ export type { Choice } from './lib/keys.ts';
 export { useChoiceKeys } from './hooks/useChoiceKeys.ts';
 export { ERROR_PANEL_TEST_IDS, ErrorPanel } from './components/ErrorPanel.tsx';
 export type { ErrorPanelProps } from './components/ErrorPanel.tsx';
+export { GhostMark } from './components/GhostMark.tsx';
+export type { GhostMarkProps } from './components/GhostMark.tsx';
 export {
   JUDGE_DOOR_TEST_IDS,
   REVEAL_STATES,
