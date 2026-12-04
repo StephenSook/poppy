@@ -12,6 +12,10 @@
                   "minLength": 1,
                   "type": "string"
                 },
+                "arenaKind": {
+                  "minLength": 1,
+                  "type": "string"
+                },
                 "currentRoundId": {
                   "maxLength": 128,
                   "minLength": 1,
@@ -33,6 +37,7 @@
               },
               "required": [
                 "arenaId",
+                "arenaKind",
                 "name",
                 "summary",
                 "currentRoundId",
@@ -230,6 +235,27 @@
           }
         ]
       },
+      "NextPracticePairResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ballotToken": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "pair": {
+            "$ref": "#/components/schemas/PairView"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          }
+        },
+        "required": [
+          "requestId",
+          "pair",
+          "ballotToken"
+        ],
+        "type": "object"
+      },
       "PairView": {
         "additionalProperties": false,
         "properties": {
@@ -260,6 +286,39 @@
           "rightOutputId",
           "leftOutput",
           "rightOutput"
+        ],
+        "type": "object"
+      },
+      "PracticeBallotResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "recorded": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "requestId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "reveal": {
+            "additionalProperties": false,
+            "properties": {
+              "workflowOutputId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "workflowOutputId"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "requestId",
+          "recorded",
+          "reveal"
         ],
         "type": "object"
       },
@@ -743,7 +802,8 @@
           },
           "role": {
             "enum": [
-              "voter"
+              "voter",
+              "judge"
             ],
             "type": "string"
           },
@@ -764,6 +824,84 @@
         "maxLength": 128,
         "minLength": 1,
         "type": "string"
+      },
+      "RevealBallot": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "left",
+              "right",
+              "tie"
+            ],
+            "type": "string"
+          },
+          "pairId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "workflowOutputId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "pairId",
+          "choice",
+          "workflowOutputId"
+        ],
+        "type": "object"
+      },
+      "RevealResponse": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "available": {
+                "enum": [
+                  false
+                ],
+                "type": "boolean"
+              },
+              "requestId": {
+                "$ref": "#/components/schemas/RequestId"
+              }
+            },
+            "required": [
+              "requestId",
+              "available"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "available": {
+                "enum": [
+                  true
+                ],
+                "type": "boolean"
+              },
+              "ballots": {
+                "items": {
+                  "$ref": "#/components/schemas/RevealBallot"
+                },
+                "type": "array"
+              },
+              "requestId": {
+                "$ref": "#/components/schemas/RequestId"
+              }
+            },
+            "required": [
+              "requestId",
+              "available",
+              "ballots"
+            ],
+            "type": "object"
+          }
+        ]
       },
       "RoundCardResponse": {
         "properties": {
@@ -1217,6 +1355,11 @@
       }
     },
     "securitySchemes": {
+      "judgeBearer": {
+        "description": "Opaque judge session token.",
+        "scheme": "bearer",
+        "type": "http"
+      },
       "voterBearer": {
         "description": "Opaque voter session token from POST /v1/invitations/redeem.",
         "scheme": "bearer",
@@ -1909,6 +2052,250 @@
         ]
       }
     },
+    "/v1/rounds/{roundId}/practice/ballots": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoterBallotSubmission"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeBallotResponse"
+                }
+              }
+            },
+            "description": "The practice ballot is recorded, with its reveal"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_conflict-round-state"
+                }
+              }
+            },
+            "description": "Conflict with round state"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "judgeBearer": []
+          }
+        ],
+        "tags": [
+          "practice"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/practice/next-pair": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextPracticePairResponse"
+                }
+              }
+            },
+            "description": "The next practice pair, with its ballot token"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "judgeBearer": []
+          }
+        ],
+        "tags": [
+          "practice"
+        ]
+      }
+    },
     "/v1/rounds/{roundId}/seat": {
       "post": {
         "parameters": [
@@ -2202,6 +2589,118 @@
               }
             },
             "description": "This seat progress"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_unauthorized"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_forbidden"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_not-found"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_validation-error"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_rate-limited"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem_internal-error"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "voterBearer": []
+          }
+        ],
+        "tags": [
+          "voter"
+        ]
+      }
+    },
+    "/v1/rounds/{roundId}/seat/reveal": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "roundId",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevealResponse"
+                }
+              }
+            },
+            "description": "The reveal for this seat, or not available yet"
           },
           "401": {
             "content": {

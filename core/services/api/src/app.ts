@@ -9,6 +9,7 @@ import type { Deps } from './deps.ts';
 import type { AppEnv } from './env.ts';
 import { problemBody, problemFromError, sendProblem } from './problem.ts';
 import { registerPublicRoutes } from './routes/public.ts';
+import { registerPracticeRoutes } from './routes/practice.ts';
 import { registerVoterRoutes } from './routes/voter.ts';
 
 const TARGET_POINTER: Readonly<Record<string, string>> = {
@@ -67,5 +68,6 @@ export function createApp(deps: Deps): OpenAPIHono<AppEnv> {
 
   registerPublicRoutes(app, deps);
   registerVoterRoutes(app, deps);
+  registerPracticeRoutes(app, deps);
   return app;
 }

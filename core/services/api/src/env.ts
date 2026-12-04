@@ -7,5 +7,7 @@ export interface AppEnv {
     now: number;
     /** Set by voter authentication (V2 to V5). */
     participantId: string;
+    /** Set by judge authentication (X3, X4). */
+    judgeSessionId: string;
   };
 }

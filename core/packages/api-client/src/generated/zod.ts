@@ -16,6 +16,7 @@ export const GetV1Arenas200Response = zod.object({
   arenas: zod.array(
     zod.object({
       arenaId: zod.string().min(1).max(getV1Arenas200ResponseArenasItemArenaIdMax),
+      arenaKind: zod.string().min(1),
       currentRoundId: zod
         .string()
         .min(1)
@@ -454,7 +455,7 @@ export const postV1InvitationsRedeem200ResponseRequestIdMax = 128;
 export const PostV1InvitationsRedeem200Response = zod.object({
   expiresAt: zod.iso.datetime({ offset: true }),
   requestId: zod.string().min(1).max(postV1InvitationsRedeem200ResponseRequestIdMax),
-  role: zod.enum(['voter']),
+  role: zod.enum(['voter', 'judge']),
   sessionToken: zod.string().min(1),
 });
 
@@ -883,6 +884,318 @@ export const PostV1RoundsRoundIdBallots500Response = zod.object({
   requestId: zod.string().min(1).max(postV1RoundsRoundIdBallots500ResponseRequestIdMax),
   status: zod.literal(500),
   title: zod.string().min(1).max(postV1RoundsRoundIdBallots500ResponseTitleMax),
+  type: zod.enum(['/v1/problems/internal-error']),
+});
+
+export const postV1RoundsRoundIdPracticeBallotsPathRoundIdMax = 128;
+
+export const PostV1RoundsRoundIdPracticeBallotsParams = zod.object({
+  roundId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallotsPathRoundIdMax),
+});
+
+export const PostV1RoundsRoundIdPracticeBallotsBody = zod.object({
+  ballotToken: zod.string().min(1),
+  choice: zod.enum(['left', 'right', 'tie']),
+  pairId: zod.string().min(1),
+});
+
+export const postV1RoundsRoundIdPracticeBallots200ResponseRequestIdMax = 128;
+
+export const PostV1RoundsRoundIdPracticeBallots200Response = zod.object({
+  recorded: zod.literal(true),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots200ResponseRequestIdMax),
+  reveal: zod.object({
+    workflowOutputId: zod.string().min(1),
+  }),
+});
+
+export const postV1RoundsRoundIdPracticeBallots401ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots401ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots401ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots401ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots401Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots401ResponseDetailMax),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots401ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots401ResponseRequestIdMax),
+  status: zod.literal(401),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots401ResponseTitleMax),
+  type: zod.enum(['/v1/problems/unauthorized']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots403ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots403ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots403ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots403ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots403Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots403ResponseDetailMax),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots403ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots403ResponseRequestIdMax),
+  status: zod.literal(403),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots403ResponseTitleMax),
+  type: zod.enum(['/v1/problems/forbidden']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots404ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots404ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots404ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots404ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots404Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots404ResponseDetailMax),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots404ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots404ResponseRequestIdMax),
+  status: zod.literal(404),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots404ResponseTitleMax),
+  type: zod.enum(['/v1/problems/not-found']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots409ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots409ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots409ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots409ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots409Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots409ResponseDetailMax),
+  engineCode: zod.enum(['SeatError', 'ConflictError']),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots409ResponseInstanceMax),
+  reason: zod.enum([
+    'no-seat-available',
+    'seat-not-assigned',
+    'seat-not-open',
+    'seat-not-closed',
+    'workflow-cap-reached',
+    'task-already-shown',
+    'not-in-seat-schedule',
+    'round-complete',
+    'round-closed',
+    'identity-already-seated',
+    'token-recorded-with-different-choice',
+    'token-recorded-with-different-record',
+  ]),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots409ResponseRequestIdMax),
+  status: zod.literal(409),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots409ResponseTitleMax),
+  type: zod.enum(['/v1/problems/conflict-round-state']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseErrorsItemDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseErrorsItemPointerMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots422ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots422Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots422ResponseDetailMax),
+  errors: zod.array(
+    zod.object({
+      detail: zod.string().max(postV1RoundsRoundIdPracticeBallots422ResponseErrorsItemDetailMax),
+      pointer: zod.string().max(postV1RoundsRoundIdPracticeBallots422ResponseErrorsItemPointerMax),
+    }),
+  ),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots422ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots422ResponseRequestIdMax),
+  status: zod.literal(422),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots422ResponseTitleMax),
+  type: zod.enum(['/v1/problems/validation-error']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots429ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots429ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots429ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots429ResponseRetryAfterSecondsMin = 0;
+
+export const postV1RoundsRoundIdPracticeBallots429ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots429Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots429ResponseDetailMax),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots429ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots429ResponseRequestIdMax),
+  retryAfterSeconds: zod
+    .int()
+    .min(postV1RoundsRoundIdPracticeBallots429ResponseRetryAfterSecondsMin),
+  status: zod.literal(429),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots429ResponseTitleMax),
+  type: zod.enum(['/v1/problems/rate-limited']),
+});
+
+export const postV1RoundsRoundIdPracticeBallots500ResponseDetailMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots500ResponseInstanceMax = 2048;
+
+export const postV1RoundsRoundIdPracticeBallots500ResponseRequestIdMax = 128;
+
+export const postV1RoundsRoundIdPracticeBallots500ResponseTitleMax = 2048;
+
+export const PostV1RoundsRoundIdPracticeBallots500Response = zod.object({
+  detail: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots500ResponseDetailMax),
+  instance: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots500ResponseInstanceMax),
+  requestId: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots500ResponseRequestIdMax),
+  status: zod.literal(500),
+  title: zod.string().min(1).max(postV1RoundsRoundIdPracticeBallots500ResponseTitleMax),
+  type: zod.enum(['/v1/problems/internal-error']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPairPathRoundIdMax = 128;
+
+export const GetV1RoundsRoundIdPracticeNextPairParams = zod.object({
+  roundId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPairPathRoundIdMax),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair200ResponsePairLeftOutputMax = 262144;
+
+export const getV1RoundsRoundIdPracticeNextPair200ResponsePairRightOutputMax = 262144;
+
+export const getV1RoundsRoundIdPracticeNextPair200ResponseRequestIdMax = 128;
+
+export const GetV1RoundsRoundIdPracticeNextPair200Response = zod.object({
+  ballotToken: zod.string().min(1),
+  pair: zod.object({
+    leftOutput: zod.string().max(getV1RoundsRoundIdPracticeNextPair200ResponsePairLeftOutputMax),
+    leftOutputId: zod.string().min(1),
+    pairId: zod.string().min(1),
+    rightOutput: zod.string().max(getV1RoundsRoundIdPracticeNextPair200ResponsePairRightOutputMax),
+    rightOutputId: zod.string().min(1),
+  }),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair200ResponseRequestIdMax),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair401ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair401ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair401ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair401ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair401Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair401ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair401ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair401ResponseRequestIdMax),
+  status: zod.literal(401),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair401ResponseTitleMax),
+  type: zod.enum(['/v1/problems/unauthorized']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair403ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair403ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair403ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair403ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair403Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair403ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair403ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair403ResponseRequestIdMax),
+  status: zod.literal(403),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair403ResponseTitleMax),
+  type: zod.enum(['/v1/problems/forbidden']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair404ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair404ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair404ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair404ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair404Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair404ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair404ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair404ResponseRequestIdMax),
+  status: zod.literal(404),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair404ResponseTitleMax),
+  type: zod.enum(['/v1/problems/not-found']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseErrorsItemDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseErrorsItemPointerMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair422ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair422Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair422ResponseDetailMax),
+  errors: zod.array(
+    zod.object({
+      detail: zod.string().max(getV1RoundsRoundIdPracticeNextPair422ResponseErrorsItemDetailMax),
+      pointer: zod.string().max(getV1RoundsRoundIdPracticeNextPair422ResponseErrorsItemPointerMax),
+    }),
+  ),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair422ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair422ResponseRequestIdMax),
+  status: zod.literal(422),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair422ResponseTitleMax),
+  type: zod.enum(['/v1/problems/validation-error']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair429ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair429ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair429ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair429ResponseRetryAfterSecondsMin = 0;
+
+export const getV1RoundsRoundIdPracticeNextPair429ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair429Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair429ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair429ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair429ResponseRequestIdMax),
+  retryAfterSeconds: zod
+    .int()
+    .min(getV1RoundsRoundIdPracticeNextPair429ResponseRetryAfterSecondsMin),
+  status: zod.literal(429),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair429ResponseTitleMax),
+  type: zod.enum(['/v1/problems/rate-limited']),
+});
+
+export const getV1RoundsRoundIdPracticeNextPair500ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair500ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdPracticeNextPair500ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdPracticeNextPair500ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdPracticeNextPair500Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair500ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair500ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair500ResponseRequestIdMax),
+  status: zod.literal(500),
+  title: zod.string().min(1).max(getV1RoundsRoundIdPracticeNextPair500ResponseTitleMax),
   type: zod.enum(['/v1/problems/internal-error']),
 });
 
@@ -1402,6 +1715,159 @@ export const GetV1RoundsRoundIdSeatProgress500Response = zod.object({
   requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatProgress500ResponseRequestIdMax),
   status: zod.literal(500),
   title: zod.string().min(1).max(getV1RoundsRoundIdSeatProgress500ResponseTitleMax),
+  type: zod.enum(['/v1/problems/internal-error']),
+});
+
+export const getV1RoundsRoundIdSeatRevealPathRoundIdMax = 128;
+
+export const GetV1RoundsRoundIdSeatRevealParams = zod.object({
+  roundId: zod.string().min(1).max(getV1RoundsRoundIdSeatRevealPathRoundIdMax),
+});
+
+export const getV1RoundsRoundIdSeatReveal200ResponseOneRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal200ResponseTwoBallotsItemPairIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal200ResponseTwoBallotsItemWorkflowOutputIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal200ResponseTwoRequestIdMax = 128;
+
+export const GetV1RoundsRoundIdSeatReveal200Response = zod.union([
+  zod.object({
+    available: zod.literal(false),
+    requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal200ResponseOneRequestIdMax),
+  }),
+  zod.object({
+    available: zod.literal(true),
+    ballots: zod.array(
+      zod.object({
+        choice: zod.enum(['left', 'right', 'tie']),
+        pairId: zod
+          .string()
+          .min(1)
+          .max(getV1RoundsRoundIdSeatReveal200ResponseTwoBallotsItemPairIdMax),
+        workflowOutputId: zod
+          .string()
+          .min(1)
+          .max(getV1RoundsRoundIdSeatReveal200ResponseTwoBallotsItemWorkflowOutputIdMax),
+      }),
+    ),
+    requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal200ResponseTwoRequestIdMax),
+  }),
+]);
+
+export const getV1RoundsRoundIdSeatReveal401ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal401ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal401ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal401ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal401Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal401ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal401ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal401ResponseRequestIdMax),
+  status: zod.literal(401),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal401ResponseTitleMax),
+  type: zod.enum(['/v1/problems/unauthorized']),
+});
+
+export const getV1RoundsRoundIdSeatReveal403ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal403ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal403ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal403ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal403Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal403ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal403ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal403ResponseRequestIdMax),
+  status: zod.literal(403),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal403ResponseTitleMax),
+  type: zod.enum(['/v1/problems/forbidden']),
+});
+
+export const getV1RoundsRoundIdSeatReveal404ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal404ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal404ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal404ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal404Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal404ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal404ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal404ResponseRequestIdMax),
+  status: zod.literal(404),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal404ResponseTitleMax),
+  type: zod.enum(['/v1/problems/not-found']),
+});
+
+export const getV1RoundsRoundIdSeatReveal422ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal422ResponseErrorsItemDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal422ResponseErrorsItemPointerMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal422ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal422ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal422ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal422Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal422ResponseDetailMax),
+  errors: zod.array(
+    zod.object({
+      detail: zod.string().max(getV1RoundsRoundIdSeatReveal422ResponseErrorsItemDetailMax),
+      pointer: zod.string().max(getV1RoundsRoundIdSeatReveal422ResponseErrorsItemPointerMax),
+    }),
+  ),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal422ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal422ResponseRequestIdMax),
+  status: zod.literal(422),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal422ResponseTitleMax),
+  type: zod.enum(['/v1/problems/validation-error']),
+});
+
+export const getV1RoundsRoundIdSeatReveal429ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal429ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal429ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal429ResponseRetryAfterSecondsMin = 0;
+
+export const getV1RoundsRoundIdSeatReveal429ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal429Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal429ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal429ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal429ResponseRequestIdMax),
+  retryAfterSeconds: zod.int().min(getV1RoundsRoundIdSeatReveal429ResponseRetryAfterSecondsMin),
+  status: zod.literal(429),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal429ResponseTitleMax),
+  type: zod.enum(['/v1/problems/rate-limited']),
+});
+
+export const getV1RoundsRoundIdSeatReveal500ResponseDetailMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal500ResponseInstanceMax = 2048;
+
+export const getV1RoundsRoundIdSeatReveal500ResponseRequestIdMax = 128;
+
+export const getV1RoundsRoundIdSeatReveal500ResponseTitleMax = 2048;
+
+export const GetV1RoundsRoundIdSeatReveal500Response = zod.object({
+  detail: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal500ResponseDetailMax),
+  instance: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal500ResponseInstanceMax),
+  requestId: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal500ResponseRequestIdMax),
+  status: zod.literal(500),
+  title: zod.string().min(1).max(getV1RoundsRoundIdSeatReveal500ResponseTitleMax),
   type: zod.enum(['/v1/problems/internal-error']),
 });
 

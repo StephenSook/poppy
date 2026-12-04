@@ -39,12 +39,12 @@ describe('Home_Screen', () => {
     expect(container.textContent).not.toContain('Other');
   });
 
-  it('shows an arena without arenaKind and one that matches, and hides one that does not', async () => {
+  it('shows the arenas whose kind matches the config and hides one that does not', async () => {
     stubArenasResponse(
       200,
       JSON.stringify(
         arenasBody([
-          { arenaId: 'a1', currentRoundId: 'r1', name: 'No kind', seeded: true, summary: 'one' },
+          { arenaId: 'a1', currentRoundId: 'r1', name: 'First match', seeded: true, summary: 'one', arenaKind: 'design' },
           { arenaId: 'a2', currentRoundId: null, name: 'Same kind', seeded: false, summary: 'two', arenaKind: 'design' },
           { arenaId: 'a3', currentRoundId: 'r3', name: 'Other kind', seeded: false, summary: 'three', arenaKind: 'writing' },
         ]),

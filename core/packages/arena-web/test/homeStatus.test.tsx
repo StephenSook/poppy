@@ -47,6 +47,7 @@ function arenaItems(n: number) {
     name: `name${String(i)}`,
     seeded: false,
     summary: `summary${String(i)}`,
+    arenaKind: 'design',
   }));
 }
 

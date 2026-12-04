@@ -28,6 +28,8 @@ export type ArenaListResponseArenasItem = {
    * @maxLength 128
    */
   arenaId: string;
+  /** @minLength 1 */
+  arenaKind: string;
   /**
    * @minLength 1
    * @maxLength 128
@@ -155,6 +157,24 @@ export type NextPairResponse =
       requestId: RequestId;
       status: 'seat-done';
     };
+
+export interface NextPracticePairResponse {
+  /** @minLength 1 */
+  ballotToken: string;
+  pair: PairView;
+  requestId: RequestId;
+}
+
+export type PracticeBallotResponseReveal = {
+  /** @minLength 1 */
+  workflowOutputId: string;
+};
+
+export interface PracticeBallotResponse {
+  recorded: true;
+  requestId: RequestId;
+  reveal: PracticeBallotResponseReveal;
+}
 
 export type ProblemConflictRoundStateEngineCode =
   (typeof ProblemConflictRoundStateEngineCode)[keyof typeof ProblemConflictRoundStateEngineCode];
@@ -536,6 +556,7 @@ export type RedeemResponseRole = (typeof RedeemResponseRole)[keyof typeof Redeem
 
 export const RedeemResponseRole = {
   voter: 'voter',
+  judge: 'judge',
 } as const;
 
 export interface RedeemResponse {
@@ -545,6 +566,39 @@ export interface RedeemResponse {
   /** @minLength 1 */
   sessionToken: string;
 }
+
+export type RevealBallotChoice = (typeof RevealBallotChoice)[keyof typeof RevealBallotChoice];
+
+export const RevealBallotChoice = {
+  left: 'left',
+  right: 'right',
+  tie: 'tie',
+} as const;
+
+export interface RevealBallot {
+  choice: RevealBallotChoice;
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  pairId: string;
+  /**
+   * @minLength 1
+   * @maxLength 128
+   */
+  workflowOutputId: string;
+}
+
+export type RevealResponse =
+  | {
+      available: false;
+      requestId: RequestId;
+    }
+  | {
+      available: true;
+      ballots: RevealBallot[];
+      requestId: RequestId;
+    };
 
 export type RoundCardResponseState =
   (typeof RoundCardResponseState)[keyof typeof RoundCardResponseState];
@@ -2302,6 +2356,432 @@ export const usePostV1RoundsRoundIdBallots = <
   return useMutation(getPostV1RoundsRoundIdBallotsMutationOptions(options), queryClient);
 };
 
+export type postV1RoundsRoundIdPracticeBallotsResponse200 = {
+  data: PracticeBallotResponse;
+  status: 200;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse401 = {
+  data: ProblemUnauthorized;
+  status: 401;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse403 = {
+  data: ProblemForbidden;
+  status: 403;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse404 = {
+  data: ProblemNotFound;
+  status: 404;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse409 = {
+  data: ProblemConflictRoundState;
+  status: 409;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse422 = {
+  data: ProblemValidationError;
+  status: 422;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse429 = {
+  data: ProblemRateLimited;
+  status: 429;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse500 = {
+  data: ProblemInternalError;
+  status: 500;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponseSuccess =
+  postV1RoundsRoundIdPracticeBallotsResponse200 & {
+    headers: Headers;
+  };
+export type postV1RoundsRoundIdPracticeBallotsResponseError = (
+  | postV1RoundsRoundIdPracticeBallotsResponse401
+  | postV1RoundsRoundIdPracticeBallotsResponse403
+  | postV1RoundsRoundIdPracticeBallotsResponse404
+  | postV1RoundsRoundIdPracticeBallotsResponse409
+  | postV1RoundsRoundIdPracticeBallotsResponse422
+  | postV1RoundsRoundIdPracticeBallotsResponse429
+  | postV1RoundsRoundIdPracticeBallotsResponse500
+) & {
+  headers: Headers;
+};
+
+export type postV1RoundsRoundIdPracticeBallotsResponse =
+  | postV1RoundsRoundIdPracticeBallotsResponseSuccess
+  | postV1RoundsRoundIdPracticeBallotsResponseError;
+
+export const getPostV1RoundsRoundIdPracticeBallotsUrl = (roundId: string) => {
+  return `/v1/rounds/${roundId}/practice/ballots`;
+};
+
+export const postV1RoundsRoundIdPracticeBallots = async (
+  roundId: string,
+  voterBallotSubmission: VoterBallotSubmission,
+  options?: Parameters<typeof poppyFetch>[1],
+): Promise<postV1RoundsRoundIdPracticeBallotsResponse> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit['headers']>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return poppyFetch<postV1RoundsRoundIdPracticeBallotsResponse>(
+    getPostV1RoundsRoundIdPracticeBallotsUrl(roundId),
+    {
+      ...options,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+      body: JSON.stringify(voterBallotSubmission),
+    },
+  );
+};
+
+export const getPostV1RoundsRoundIdPracticeBallotsMutationKey = () =>
+  ['postV1RoundsRoundIdPracticeBallots'] as const;
+
+export const getPostV1RoundsRoundIdPracticeBallotsMutationOptions = <
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemConflictRoundState
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>,
+    TError,
+    PostV1RoundsRoundIdPracticeBallotsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof poppyFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>,
+  TError,
+  PostV1RoundsRoundIdPracticeBallotsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getPostV1RoundsRoundIdPracticeBallotsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>,
+    PostV1RoundsRoundIdPracticeBallotsMutationVariables
+  > = (props) => {
+    const { roundId, data } = props ?? {};
+
+    return postV1RoundsRoundIdPracticeBallots(roundId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PostV1RoundsRoundIdPracticeBallotsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>
+>;
+export type PostV1RoundsRoundIdPracticeBallotsMutationBody = VoterBallotSubmission;
+export type PostV1RoundsRoundIdPracticeBallotsMutationError = ErrorType<
+  | ProblemUnauthorized
+  | ProblemForbidden
+  | ProblemNotFound
+  | ProblemConflictRoundState
+  | ProblemValidationError
+  | ProblemRateLimited
+  | ProblemInternalError
+>;
+export type PostV1RoundsRoundIdPracticeBallotsMutationVariables = {
+  roundId: string;
+  data: VoterBallotSubmission;
+};
+
+export const usePostV1RoundsRoundIdPracticeBallots = <
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemConflictRoundState
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>,
+      TError,
+      PostV1RoundsRoundIdPracticeBallotsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof postV1RoundsRoundIdPracticeBallots>>,
+  TError,
+  PostV1RoundsRoundIdPracticeBallotsMutationVariables,
+  TContext
+> => {
+  return useMutation(getPostV1RoundsRoundIdPracticeBallotsMutationOptions(options), queryClient);
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse200 = {
+  data: NextPracticePairResponse;
+  status: 200;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse401 = {
+  data: ProblemUnauthorized;
+  status: 401;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse403 = {
+  data: ProblemForbidden;
+  status: 403;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse404 = {
+  data: ProblemNotFound;
+  status: 404;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse422 = {
+  data: ProblemValidationError;
+  status: 422;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse429 = {
+  data: ProblemRateLimited;
+  status: 429;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse500 = {
+  data: ProblemInternalError;
+  status: 500;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponseSuccess =
+  getV1RoundsRoundIdPracticeNextPairResponse200 & {
+    headers: Headers;
+  };
+export type getV1RoundsRoundIdPracticeNextPairResponseError = (
+  | getV1RoundsRoundIdPracticeNextPairResponse401
+  | getV1RoundsRoundIdPracticeNextPairResponse403
+  | getV1RoundsRoundIdPracticeNextPairResponse404
+  | getV1RoundsRoundIdPracticeNextPairResponse422
+  | getV1RoundsRoundIdPracticeNextPairResponse429
+  | getV1RoundsRoundIdPracticeNextPairResponse500
+) & {
+  headers: Headers;
+};
+
+export type getV1RoundsRoundIdPracticeNextPairResponse =
+  | getV1RoundsRoundIdPracticeNextPairResponseSuccess
+  | getV1RoundsRoundIdPracticeNextPairResponseError;
+
+export const getGetV1RoundsRoundIdPracticeNextPairUrl = (roundId: string) => {
+  return `/v1/rounds/${roundId}/practice/next-pair`;
+};
+
+export const getV1RoundsRoundIdPracticeNextPair = async (
+  roundId: string,
+  options?: Parameters<typeof poppyFetch>[1],
+): Promise<getV1RoundsRoundIdPracticeNextPairResponse> => {
+  return poppyFetch<getV1RoundsRoundIdPracticeNextPairResponse>(
+    getGetV1RoundsRoundIdPracticeNextPairUrl(roundId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  );
+};
+
+export const getGetV1RoundsRoundIdPracticeNextPairQueryKey = (roundId: string) => {
+  return [`/v1/rounds/${roundId}/practice/next-pair`] as const;
+};
+
+export const getGetV1RoundsRoundIdPracticeNextPairQueryOptions = <
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetV1RoundsRoundIdPracticeNextPairQueryKey(roundId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>> = ({
+    signal,
+  }) => getV1RoundsRoundIdPracticeNextPair(roundId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: roundId !== null && roundId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetV1RoundsRoundIdPracticeNextPairQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>
+>;
+export type GetV1RoundsRoundIdPracticeNextPairQueryError = ErrorType<
+  | ProblemUnauthorized
+  | ProblemForbidden
+  | ProblemNotFound
+  | ProblemValidationError
+  | ProblemRateLimited
+  | ProblemInternalError
+>;
+
+export function useGetV1RoundsRoundIdPracticeNextPair<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+          TError,
+          Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdPracticeNextPair<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+          TError,
+          Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdPracticeNextPair<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdPracticeNextPair<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdPracticeNextPair>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetV1RoundsRoundIdPracticeNextPairQueryOptions(roundId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
 export type postV1RoundsRoundIdSeatResponse200 = {
   data: SeatResponse;
   status: 200;
@@ -2955,6 +3435,234 @@ export function useGetV1RoundsRoundIdSeatProgress<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetV1RoundsRoundIdSeatProgressQueryOptions(roundId, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export type getV1RoundsRoundIdSeatRevealResponse200 = {
+  data: RevealResponse;
+  status: 200;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse401 = {
+  data: ProblemUnauthorized;
+  status: 401;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse403 = {
+  data: ProblemForbidden;
+  status: 403;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse404 = {
+  data: ProblemNotFound;
+  status: 404;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse422 = {
+  data: ProblemValidationError;
+  status: 422;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse429 = {
+  data: ProblemRateLimited;
+  status: 429;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse500 = {
+  data: ProblemInternalError;
+  status: 500;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponseSuccess =
+  getV1RoundsRoundIdSeatRevealResponse200 & {
+    headers: Headers;
+  };
+export type getV1RoundsRoundIdSeatRevealResponseError = (
+  | getV1RoundsRoundIdSeatRevealResponse401
+  | getV1RoundsRoundIdSeatRevealResponse403
+  | getV1RoundsRoundIdSeatRevealResponse404
+  | getV1RoundsRoundIdSeatRevealResponse422
+  | getV1RoundsRoundIdSeatRevealResponse429
+  | getV1RoundsRoundIdSeatRevealResponse500
+) & {
+  headers: Headers;
+};
+
+export type getV1RoundsRoundIdSeatRevealResponse =
+  getV1RoundsRoundIdSeatRevealResponseSuccess | getV1RoundsRoundIdSeatRevealResponseError;
+
+export const getGetV1RoundsRoundIdSeatRevealUrl = (roundId: string) => {
+  return `/v1/rounds/${roundId}/seat/reveal`;
+};
+
+export const getV1RoundsRoundIdSeatReveal = async (
+  roundId: string,
+  options?: Parameters<typeof poppyFetch>[1],
+): Promise<getV1RoundsRoundIdSeatRevealResponse> => {
+  return poppyFetch<getV1RoundsRoundIdSeatRevealResponse>(
+    getGetV1RoundsRoundIdSeatRevealUrl(roundId),
+    {
+      ...options,
+      method: 'GET',
+    },
+  );
+};
+
+export const getGetV1RoundsRoundIdSeatRevealQueryKey = (roundId: string) => {
+  return [`/v1/rounds/${roundId}/seat/reveal`] as const;
+};
+
+export const getGetV1RoundsRoundIdSeatRevealQueryOptions = <
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetV1RoundsRoundIdSeatRevealQueryKey(roundId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>> = ({
+    signal,
+  }) => getV1RoundsRoundIdSeatReveal(roundId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: roundId !== null && roundId !== undefined,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+};
+
+export type GetV1RoundsRoundIdSeatRevealQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>
+>;
+export type GetV1RoundsRoundIdSeatRevealQueryError = ErrorType<
+  | ProblemUnauthorized
+  | ProblemForbidden
+  | ProblemNotFound
+  | ProblemValidationError
+  | ProblemRateLimited
+  | ProblemInternalError
+>;
+
+export function useGetV1RoundsRoundIdSeatReveal<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options: {
+    query: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData>
+    > &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+          TError,
+          Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdSeatReveal<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData>
+    > &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+          TError,
+          Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>
+        >,
+        'initialData'
+      >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdSeatReveal<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetV1RoundsRoundIdSeatReveal<
+  TData = Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>,
+  TError = ErrorType<
+    | ProblemUnauthorized
+    | ProblemForbidden
+    | ProblemNotFound
+    | ProblemValidationError
+    | ProblemRateLimited
+    | ProblemInternalError
+  >,
+>(
+  roundId: string,
+  options?: {
+    query?: Partial<
+      UseQueryOptions<Awaited<ReturnType<typeof getV1RoundsRoundIdSeatReveal>>, TError, TData>
+    >;
+    request?: SecondParameter<typeof poppyFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetV1RoundsRoundIdSeatRevealQueryOptions(roundId, options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

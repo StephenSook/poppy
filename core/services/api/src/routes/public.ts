@@ -131,8 +131,8 @@ export function registerPublicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void
 
   /** P6: arenas, each with its latest ready round. */
   app.openapi(getArenas, async (c) => {
-    const arenas = await deps.pool.query<{ id: string; name: string; summary: string; seeded: boolean }>(
-      'SELECT id, name, summary, seeded FROM arenas',
+    const arenas = await deps.pool.query<{ id: string; arena_kind: string; name: string; summary: string; seeded: boolean }>(
+      'SELECT id, arena_kind, name, summary, seeded FROM arenas',
     );
     const rounds = await deps.pool.query<{ id: string; arena_id: string; created_at: Date }>(
       'SELECT id, arena_id, created_at FROM rounds WHERE ready_at IS NOT NULL',
@@ -149,6 +149,7 @@ export function registerPublicRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((arena) => ({
         arenaId: arena.id,
+        arenaKind: arena.arena_kind,
         name: arena.name,
         summary: arena.summary,
         currentRoundId: latest.get(arena.id)?.id ?? null,
