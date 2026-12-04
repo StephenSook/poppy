@@ -23,6 +23,25 @@ export const SEAT_PROGRESS_TEST_IDS = ['seat-progress', 'seat-progress-count'] a
 export const VERDICT_BLOCK_TEST_IDS = ['verdict-block', 'verdict-label', 'verdict-icon'] as const;
 export const JUDGE_DOOR_TEST_IDS = ['judge-door', 'judge-door-enter'] as const;
 
+export const PRACTICE_SCREEN_TEST_IDS = [
+  'practice-screen',
+  'practice-option-a',
+  'practice-option-b',
+  'practice-choice-left',
+  'practice-choice-right',
+  'practice-choice-tie',
+  'practice-next',
+] as const;
+export const PRACTICE_SCREEN_STATES = [
+  'loading',
+  'pair-ready',
+  'submitting',
+  'reveal-shown',
+  'error',
+] as const;
+
+export type PracticeScreenTestId = (typeof PRACTICE_SCREEN_TEST_IDS)[number];
+export type PracticeScreenState = (typeof PRACTICE_SCREEN_STATES)[number];
 export type VoteScreenTestId = (typeof VOTE_SCREEN_TEST_IDS)[number];
 export type VoteScreenState = (typeof VOTE_SCREEN_STATES)[number];
 export type RevealTestId = (typeof REVEAL_TEST_IDS)[number];
@@ -74,9 +93,17 @@ export function surfaceAttrs(
   surface: RevealTestId,
   state: RevealState,
 ): SurfaceAttrs<RevealTestId, RevealState>;
+export function surfaceAttrs(
+  surface: 'practice-screen',
+  state: PracticeScreenState,
+): SurfaceAttrs<'practice-screen', PracticeScreenState>;
 export function surfaceAttrs(surface: string, state: string): SurfaceAttrs<string, string> {
-  assertListed([...VOTE_SCREEN_TEST_IDS, ...REVEAL_TEST_IDS], surface, 'test id');
-  assertListed([...VOTE_SCREEN_STATES, ...REVEAL_STATES], state, 'state');
+  assertListed(
+    [...VOTE_SCREEN_TEST_IDS, ...REVEAL_TEST_IDS, ...PRACTICE_SCREEN_TEST_IDS],
+    surface,
+    'test id',
+  );
+  assertListed([...VOTE_SCREEN_STATES, ...REVEAL_STATES, ...PRACTICE_SCREEN_STATES], state, 'state');
   return { 'data-testid': surface, 'data-state': state };
 }
 

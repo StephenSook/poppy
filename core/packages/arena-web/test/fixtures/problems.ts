@@ -75,15 +75,37 @@ export function buildProblem(name: ProblemName, requestId: string, ext: Extensio
   return problemSchema(name).parse(body);
 }
 
+/** Any contract-valid problem body, for the given problem names (default: every name in the registry). */
+export function contractProblemArbFor(names: readonly ProblemName[]): fc.Arbitrary<unknown> {
+  return fc
+    .record({
+      name: fc.constantFrom(...names),
+      requestId: fc.string({ minLength: 1, maxLength: 128 }),
+    })
+    .chain(({ name, requestId }) =>
+      extensionArb(name).map(({ ext, reason }) => buildProblem(name, requestId, ext, reason)),
+    );
+}
+
 /** Any contract-valid problem body, for any problem name in the registry. */
-export const contractProblemArb: fc.Arbitrary<unknown> = fc
-  .record({
-    name: fc.constantFrom(...PROBLEM_NAMES),
-    requestId: fc.string({ minLength: 1, maxLength: 128 }),
-  })
-  .chain(({ name, requestId }) =>
-    extensionArb(name).map(({ ext, reason }) => buildProblem(name, requestId, ext, reason)),
-  );
+export const contractProblemArb: fc.Arbitrary<unknown> = contractProblemArbFor(PROBLEM_NAMES);
+
+/**
+ * The problem names the practice ballot operation (POST /v1/rounds/{roundId}/practice/ballots)
+ * documents in core/packages/contract/src/routes/practice.ts.
+ */
+export const PRACTICE_BALLOT_PROBLEM_NAMES = [
+  'validation-error',
+  'unauthorized',
+  'forbidden',
+  'not-found',
+  'conflict-round-state',
+  'rate-limited',
+  'internal-error',
+] as const satisfies readonly ProblemName[];
+
+/** Contract-valid problems the practice ballot route documents. */
+export const practiceBallotProblemArb: fc.Arbitrary<unknown> = contractProblemArbFor(PRACTICE_BALLOT_PROBLEM_NAMES);
 
 /** Stubs fetch to answer with `status` and `body`, then returns what the real client throws. */
 export async function clientErrorFor(
