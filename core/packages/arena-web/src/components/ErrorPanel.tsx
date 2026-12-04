@@ -104,7 +104,7 @@ export function ErrorPanel({ error, onRetry }: ErrorPanelProps) {
         )}
         {retry === undefined ? null : (
           <div>
-            <Button type="button" data-testid={ERROR_PANEL_TEST_IDS.retry} onClick={retry}>
+            <Button type="button" variant="secondary" data-testid={ERROR_PANEL_TEST_IDS.retry} onClick={retry}>
               Try again
             </Button>
           </div>

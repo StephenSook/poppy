@@ -1,6 +1,7 @@
-import { createRootRoute, createRoute, Outlet, redirect } from '@tanstack/react-router';
+import { createRootRoute, createRoute, redirect } from '@tanstack/react-router';
 import { createElement } from 'react';
 import type { ArenaConfig } from './arenaConfig.ts';
+import { ArenaRoot } from './components/ArenaRoot.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { JoinScreen } from './screens/JoinScreen.tsx';
 import { SeatDoneScreen } from './screens/SeatDoneScreen.tsx';
@@ -8,18 +9,9 @@ import { VerdictScreen } from './screens/VerdictScreen.tsx';
 import { VoteScreen } from './screens/VoteScreen.tsx';
 import { getSessionToken } from './session.ts';
 
-function RootLayout() {
-  return createElement(
-    'div',
-    null,
-    createElement('main', null, createElement(Outlet)),
-    createElement('footer', null, createElement('span', null, 'poppy')),
-  );
-}
-
 /** Builds the shared route tree: Home, Join, Vote, Seat done, Verdict list and Verdict detail. */
 export function createArenaRouteTree(config: ArenaConfig) {
-  const rootRoute = createRootRoute({ component: RootLayout });
+  const rootRoute = createRootRoute({ component: ArenaRoot });
 
   const homeRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -41,7 +33,8 @@ export function createArenaRouteTree(config: ArenaConfig) {
         throw redirect({ to: '/join' });
       }
     },
-    component: () => createElement(VoteScreen, { roundId: voteRoute.useParams().roundId }),
+    component: () =>
+      createElement(VoteScreen, { roundId: voteRoute.useParams().roundId, config }),
   });
 
   const seatDoneRoute = createRoute({

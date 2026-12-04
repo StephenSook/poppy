@@ -20,6 +20,9 @@ export { submitBallotRequest, useBallot, useSeatProgress } from './hooks/useBall
 export type { BallotInput } from './hooks/useBallot.ts';
 export { useVerdictList } from './hooks/useVerdictList.ts';
 export { useVerdict } from './hooks/useVerdict.ts';
+export { unwrap } from './lib/unwrap.ts';
+export type { SuccessBody } from './lib/unwrap.ts';
+export { BOOT_ERROR_TEST_ID, bootArenaClient, bootErrorMessage } from './boot.ts';
 export {
   CONFLICT_REASON_MESSAGE,
   NEXT_STEP_BY_TYPE,
@@ -27,6 +30,75 @@ export {
   isNotCompleteProblem,
 } from './lib/errorMapping.ts';
 export type { ClientProblem, ClientProblemType, NextStepMessage } from './lib/errorMapping.ts';
+export { arenaMatchesConfig } from './lib/arenaFilter.ts';
+export { HOME_EMPTY_TEXT, HOME_LIGHTS_OUT, HOME_TEST_IDS, HomeScreen } from './screens/HomeScreen.tsx';
+export {
+  JOIN_HALLOWEEN_TEXT,
+  JOIN_NO_ROUND_TEXT,
+  JOIN_TEST_IDS,
+  JoinScreen,
+} from './screens/JoinScreen.tsx';
+export { VOTE_LABELS, VoteScreen } from './screens/VoteScreen.tsx';
+export {
+  REVEAL_PENDING_TEXT,
+  SEAT_DONE_TEXT,
+  SeatDoneScreen,
+} from './screens/SeatDoneScreen.tsx';
+export { revealAvailabilityFrom, useRevealContext } from './hooks/useRevealContext.ts';
+export {
+  VERDICT_EMPTY_TEXT,
+  VERDICT_LIGHTS_OUT,
+  VERDICT_LOAD_MORE_TEXT,
+  VERDICT_NOT_COMPLETE_TEXT,
+  VERDICT_SCREEN_TEST_IDS,
+  VERDICT_UNREADABLE_TEXT,
+  VerdictScreen,
+} from './screens/VerdictScreen.tsx';
+export type { VerdictScreenProps } from './screens/VerdictScreen.tsx';
+export {
+  VERDICT_BLOCK_EXTRA_IDS,
+  VERDICT_LISTED_TEXT,
+  VERDICT_NOT_LISTED_TEXT,
+  VerdictBlock,
+  countedBallotsN,
+  formatShare,
+} from './components/VerdictBlock.tsx';
+export type { VerdictBlockProps } from './components/VerdictBlock.tsx';
+export { verdictAsOf } from './lib/verdictAsOf.ts';
+export {
+  VERIFY_BUTTON_TEXT,
+  VERIFY_DIFFERENT_TEXT,
+  VERIFY_FAILED_TEXT,
+  VERIFY_NO_BYTE_TEXT,
+  VERIFY_SAME_TEXT,
+  VERIFY_TEST_IDS,
+  VerifyCheck,
+} from './components/VerifyCheck.tsx';
+export { firstDifference } from './lib/diffBytes.ts';
+export type { ByteDiff } from './lib/diffBytes.ts';
+export { sha256Hex } from './lib/hash.ts';
+export { compareBytes, mapRecomputeToRatingInput, verifyVerdict } from './lib/verifyVerdict.ts';
+export type { VerifyOutcome } from './lib/verifyVerdict.ts';
+export { OutputPane, OutputPaneGroup, buildSandboxAttr } from './components/OutputPane.tsx';
+export type { OutputPaneProps } from './components/OutputPane.tsx';
+export {
+  DESKTOP_BREAKPOINT_PX,
+  PANE_GRID_CLASS,
+  PANE_GROUP_CLASS,
+  PANE_LAYOUT_CSS,
+  layoutFor,
+} from './lib/layout.ts';
+export type { PaneLayout } from './lib/layout.ts';
+export { ArenaRoot } from './components/ArenaRoot.tsx';
+export { useHeadingFocus } from './hooks/useHeadingFocus.ts';
+export {
+  REDUCED_MOTION_CLASS,
+  REDUCED_MOTION_CSS,
+  prefersReducedMotion,
+} from './lib/reducedMotion.ts';
+export { choiceForKey } from './lib/keys.ts';
+export type { Choice } from './lib/keys.ts';
+export { useChoiceKeys } from './hooks/useChoiceKeys.ts';
 export { ERROR_PANEL_TEST_IDS, ErrorPanel } from './components/ErrorPanel.tsx';
 export type { ErrorPanelProps } from './components/ErrorPanel.tsx';
 export {
