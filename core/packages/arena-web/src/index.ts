@@ -40,6 +40,7 @@ export type { BallotInput } from './hooks/useBallot.ts';
 export { useVerdictList } from './hooks/useVerdictList.ts';
 export { useVerdict } from './hooks/useVerdict.ts';
 export { unwrap } from './lib/unwrap.ts';
+export { createArenaQueryClient, shouldRetryQuery } from './lib/queryClient.ts';
 export type { SuccessBody } from './lib/unwrap.ts';
 export { BOOT_ERROR_TEST_ID, bootArenaClient, bootErrorMessage } from './boot.ts';
 export {

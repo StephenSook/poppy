@@ -116,6 +116,33 @@ describe('Join_Screen role routing', () => {
   });
 });
 
+describe('Join_Screen continue link', () => {
+  it('shows a Continue voting link to the round with a stored voter session and a round', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000041')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
+    const { container, findByLabelText } = renderJoin('?code=used-code&round=round-7');
+    await findByLabelText('Invitation code');
+    const link = byId(container, IDS.continueLink) as HTMLAnchorElement;
+    expect(link.textContent).toBe('Continue voting');
+    expect(link.getAttribute('href')).toBe('/vote/round-7');
+  });
+
+  it('links to the home page with a stored voter session and no round', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000042')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
+    const { container, findByLabelText } = renderJoin();
+    await findByLabelText('Invitation code');
+    expect(byId(container, IDS.continueLink)?.getAttribute('href')).toBe('/');
+  });
+
+  it('shows no link without a stored voter session', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000043')));
+    const { container, findByLabelText } = renderJoin('?code=abc-123&round=round-7');
+    await findByLabelText('Invitation code');
+    expect(byId(container, IDS.continueLink)).toBeNull();
+  });
+});
+
 describe('Join_Screen', () => {
   it('has a labelled code field, one submit control and the Halloween line above the field', async () => {
     stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
