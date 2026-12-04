@@ -5,10 +5,16 @@ import { assertFirstStepHasNoPrevious, baselineDefinition } from './render.js';
 
 /** Read access to `workflow_versions` and `tasks`, by hash. The real one wraps Drizzle. */
 export interface RunPlanDb {
-  /** The `workflow_versions.id` of every row with this `harness_ref`. Empty when none. */
-  findWorkflowVersionIdsByHarnessRef(harnessRef: string): Promise<readonly string[]>;
-  /** The `tasks.id` of every row with this `commitment`. Empty when none. */
-  findTaskIdsByCommitment(commitment: string): Promise<readonly string[]>;
+  /**
+   * The `workflow_versions.id` of every row with this `harness_ref` whose workflow has this
+   * `arena_kind`. Empty when none.
+   */
+  findWorkflowVersionIdsByHarnessRef(harnessRef: string, arenaKind: string): Promise<readonly string[]>;
+  /**
+   * The `tasks.id` of every row with this `commitment` whose task set has this `arena_kind`.
+   * Empty when none.
+   */
+  findTaskIdsByCommitment(commitment: string, arenaKind: string): Promise<readonly string[]>;
 }
 
 /** Label used in place of a file name for the plain-model baseline. */
@@ -31,6 +37,8 @@ export interface ValidatedRunRequest {
 }
 
 export interface ResolveOptions {
+  /** The envelope's `arena_kind`. Versions and tasks are looked up inside this arena only. */
+  readonly arenaKind: string;
   /** Add the plain-model baseline to every task. Default true. */
   readonly includeBaseline?: boolean;
 }
@@ -52,8 +60,9 @@ interface ResolvedDefinition {
 export async function resolveRunPlan(
   db: RunPlanDb,
   manifest: Manifest,
-  options: ResolveOptions = {},
+  options: ResolveOptions,
 ): Promise<readonly ValidatedRunRequest[]> {
+  const { arenaKind } = options;
   const includeBaseline = options.includeBaseline ?? true;
 
   const wanted: { file: string; definition: WorkflowDefinition; harnessRef: string; isBaseline: boolean }[] =
@@ -76,13 +85,15 @@ export async function resolveRunPlan(
 
   const definitions: ResolvedDefinition[] = [];
   for (const w of wanted) {
-    const ids = await db.findWorkflowVersionIdsByHarnessRef(w.harnessRef);
+    const ids = await db.findWorkflowVersionIdsByHarnessRef(w.harnessRef, arenaKind);
     const [id] = ids;
     if (id === undefined) {
-      problems.push(`Definition ${w.file}: no workflow_versions row for harness_ref ${w.harnessRef}.`);
+      problems.push(
+        `Definition ${w.file}: no workflow_versions row for harness_ref ${w.harnessRef} in arena ${arenaKind}.`,
+      );
     } else if (ids.length > 1) {
       problems.push(
-        `Definition ${w.file}: harness_ref ${w.harnessRef} matches ${ids.length} workflow_versions rows.`,
+        `Definition ${w.file}: harness_ref ${w.harnessRef} matches ${ids.length} workflow_versions rows in arena ${arenaKind}.`,
       );
     } else {
       definitions.push({ ...w, workflowVersionId: id });
@@ -91,12 +102,14 @@ export async function resolveRunPlan(
 
   const tasks: { file: string; text: string; commitment: string; taskId: string }[] = [];
   for (const t of manifest.tasks) {
-    const ids = await db.findTaskIdsByCommitment(t.commitment);
+    const ids = await db.findTaskIdsByCommitment(t.commitment, arenaKind);
     const [id] = ids;
     if (id === undefined) {
-      problems.push(`Task ${t.file}: no tasks row for commitment ${t.commitment}.`);
+      problems.push(`Task ${t.file}: no tasks row for commitment ${t.commitment} in arena ${arenaKind}.`);
     } else if (ids.length > 1) {
-      problems.push(`Task ${t.file}: commitment ${t.commitment} matches ${ids.length} tasks rows.`);
+      problems.push(
+        `Task ${t.file}: commitment ${t.commitment} matches ${ids.length} tasks rows in arena ${arenaKind}.`,
+      );
     } else {
       tasks.push({ file: t.file, text: t.text, commitment: t.commitment, taskId: id });
     }

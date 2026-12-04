@@ -38,7 +38,7 @@ const planDb: RunPlanDb = {
   findTaskIdsByCommitment: async (commitment) => [`task-${commitment.slice(0, 8)}`],
 };
 const envelopeDb: EnvelopeDb = {
-  findEnvelopeByHash: async (hash) => (hash === ENVELOPE_HASH ? envelope : undefined),
+  findEnvelopeByHash: async (hash) => (hash === ENVELOPE_HASH ? { envelope, arenaKind: 'arena-a' } : undefined),
 };
 
 /** Content-addressed store that records every write and any attempt to change an existing key. */

@@ -101,7 +101,10 @@ export async function collectCommand(deps: CollectDeps, input: CollectInput): Pr
   }
   requireEnvironment(deps.tx.env);
 
+  const { envelope, arenaKind } = await loadEnvelope(deps.envelopeDb, state.envelopeHash);
+
   const planned = await resolveRunPlan(deps.planDb, input.manifest, {
+    arenaKind,
     ...(input.includeBaseline === undefined ? {} : { includeBaseline: input.includeBaseline }),
   });
   if (planned.length !== state.runRequests.length) {
@@ -115,8 +118,6 @@ export async function collectCommand(deps: CollectDeps, input: CollectInput): Pr
     }
     requests.set(request.runId, spec);
   });
-
-  const { envelope } = await loadEnvelope(deps.envelopeDb, state.envelopeHash);
 
   // Only a run that needs a model call needs the credential.
   const needsModel = open.some((r) => !runHasEnded(r));

@@ -19,6 +19,7 @@ const CAP = '11111111-1111-4111-8111-111111111111';
 const RES = '22222222-2222-4222-8222-222222222222';
 const RUN = '33333333-3333-4333-8333-333333333333';
 const HASH = 'a'.repeat(64);
+const ARENA = 'arena-a';
 
 /** One statement as the Postgres driver receives it: text with $n placeholders, and the values. */
 interface Rendered {
@@ -126,6 +127,10 @@ describe('schema names', () => {
       });
       await tx.insertSettlement({ id: RES, reservation_id: RES, state: 'settled', created_at: new Date(0) });
     });
+    const planDb = createRunPlanDb(db);
+    await planDb.findWorkflowVersionIdsByHarnessRef(HASH, 'arena-a');
+    await planDb.findTaskIdsByCommitment(HASH, 'arena-a');
+    await createEnvelopeDb(db).findEnvelopeByHash(HASH);
     const tables = new Map<string, Set<string>>();
     for (const value of Object.values(schema) as unknown[]) {
       const record = value as Record<string | symbol, unknown> | null;
@@ -165,7 +170,7 @@ describe('bound parameters', () => {
     const budget = createBudgetDb(db);
     await reserve(budget, CAP, 100n, { newId: () => RES });
     await settle(budget, RES, runRow(), 7n, 'dev', { newId: () => '66666666-6666-4666-8666-666666666666' });
-    await createRunPlanDb(db).findTaskIdsByCommitment(HASH);
+    await createRunPlanDb(db).findTaskIdsByCommitment(HASH, 'arena-a');
     await createEnvelopeDb(db).findEnvelopeByHash(HASH);
     for (const statement of db.statements()) expectNoInlineValues(statement);
   });
@@ -343,22 +348,28 @@ describe('RunPlanDb and EnvelopeDb', () => {
   it('finds workflow versions by harness_ref and tasks by commitment', async () => {
     const db = new RecordingDb(() => ({ rows: [{ id: RUN }] }));
     const planDb = createRunPlanDb(db);
-    expect(await planDb.findWorkflowVersionIdsByHarnessRef(HASH)).toEqual([RUN]);
-    expect(await planDb.findTaskIdsByCommitment(HASH)).toEqual([RUN]);
+    expect(await planDb.findWorkflowVersionIdsByHarnessRef(HASH, ARENA)).toEqual([RUN]);
+    expect(await planDb.findTaskIdsByCommitment(HASH, ARENA)).toEqual([RUN]);
     expect(db.log).toEqual([
-      { sql: 'SELECT "id" AS id FROM "workflow_versions" WHERE "harness_ref" = $1', params: [HASH] },
-      { sql: 'SELECT "id" AS id FROM "tasks" WHERE "commitment" = $1', params: [HASH] },
+      {
+        sql: 'SELECT "workflow_versions"."id" AS id FROM "workflow_versions" JOIN "workflows" ON "workflows"."id" = "workflow_versions"."workflow_id" WHERE "workflow_versions"."harness_ref" = $1 AND "workflows"."arena_kind" = $2',
+        params: [HASH, ARENA],
+      },
+      {
+        sql: 'SELECT "tasks"."id" AS id FROM "tasks" JOIN "task_sets" ON "task_sets"."id" = "tasks"."task_set_id" WHERE "tasks"."commitment" = $1 AND "task_sets"."arena_kind" = $2',
+        params: [HASH, ARENA],
+      },
     ]);
   });
 
-  it('reads the envelope by envelope_hash, or undefined when none', async () => {
+  it('reads the envelope and its arena_kind by envelope_hash, or undefined when none', async () => {
     const envelope = { model: 'claude-sonnet-5-5' };
-    const found = createEnvelopeDb(new RecordingDb(() => ({ rows: [{ envelope }] })));
-    expect(await found.findEnvelopeByHash(HASH)).toEqual(envelope);
+    const found = createEnvelopeDb(new RecordingDb(() => ({ rows: [{ envelope, arena_kind: ARENA }] })));
+    expect(await found.findEnvelopeByHash(HASH)).toEqual({ envelope, arenaKind: ARENA });
     const db = new RecordingDb();
     expect(await createEnvelopeDb(db).findEnvelopeByHash(HASH)).toBeUndefined();
     expect(db.log[0]).toEqual({
-      sql: 'SELECT "envelope" AS envelope FROM "arena_envelopes" WHERE "envelope_hash" = $1 LIMIT 1',
+      sql: 'SELECT "envelope" AS envelope, "arena_kind" AS arena_kind FROM "arena_envelopes" WHERE "envelope_hash" = $1 LIMIT 1',
       params: [HASH],
     });
   });

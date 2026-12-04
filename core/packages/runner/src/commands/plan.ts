@@ -95,8 +95,9 @@ export async function resolvePlan(
   deps: Pick<PlanDeps, 'client' | 'planDb' | 'envelopeDb'>,
   input: Pick<PlanInput, 'manifest' | 'envelopeHash' | 'direct' | 'includeBaseline'>,
 ): Promise<ResolvedPlan> {
-  const { envelope } = await loadEnvelope(deps.envelopeDb, input.envelopeHash);
+  const { envelope, arenaKind } = await loadEnvelope(deps.envelopeDb, input.envelopeHash);
   const requests = await resolveRunPlan(deps.planDb, input.manifest, {
+    arenaKind,
     ...(input.includeBaseline === undefined ? {} : { includeBaseline: input.includeBaseline }),
   });
   if (input.direct === true && requests.length > MAX_DIRECT_REQUESTS) {

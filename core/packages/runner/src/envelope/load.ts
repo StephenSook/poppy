@@ -17,12 +17,20 @@ export type Envelope = z.infer<typeof envelopeSchema>;
 export interface LoadedEnvelope {
   readonly envelope: Envelope;
   readonly envelopeHash: string;
+  /** The row's `arena_kind`. Workflow versions and tasks are resolved inside this arena. */
+  readonly arenaKind: string;
+}
+
+/** The `envelope` jsonb and `arena_kind` of one `arena_envelopes` row. */
+export interface StoredEnvelope {
+  readonly envelope: unknown;
+  readonly arenaKind: string;
 }
 
 /** Read access to `arena_envelopes`. The real one wraps Drizzle. Tests inject a fake. */
 export interface EnvelopeDb {
-  /** The `envelope` jsonb of the row with this `envelope_hash`, or undefined when none. */
-  findEnvelopeByHash(envelopeHash: string): Promise<unknown | undefined>;
+  /** The `envelope` and `arena_kind` of the row with this `envelope_hash`, or undefined when none. */
+  findEnvelopeByHash(envelopeHash: string): Promise<StoredEnvelope | undefined>;
 }
 
 /**
@@ -31,10 +39,15 @@ export interface EnvelopeDb {
  * (2.3). Messages name field names and the model name only.
  */
 export async function loadEnvelope(db: EnvelopeDb, envelopeHash: string): Promise<LoadedEnvelope> {
-  const stored = await db.findEnvelopeByHash(envelopeHash);
-  if (stored === undefined || stored === null) throw new EnvelopeMissingError();
+  const row = await db.findEnvelopeByHash(envelopeHash);
+  if (row === undefined || row === null || row.envelope === undefined || row.envelope === null) {
+    throw new EnvelopeMissingError();
+  }
+  if (typeof row.arenaKind !== 'string' || row.arenaKind === '') {
+    throw new EnvelopeMismatchError('The envelope row has no arena_kind.');
+  }
 
-  const parsed = envelopeSchema.safeParse(stored);
+  const parsed = envelopeSchema.safeParse(row.envelope);
   if (!parsed.success) {
     const fields = new Set<string>();
     for (const issue of parsed.error.issues) {
@@ -50,5 +63,5 @@ export async function loadEnvelope(db: EnvelopeDb, envelopeHash: string): Promis
       `The envelope model "${parsed.data.model}" is not ${REQUIRED_MODEL}.`,
     );
   }
-  return { envelope: parsed.data, envelopeHash };
+  return { envelope: parsed.data, envelopeHash, arenaKind: row.arenaKind };
 }

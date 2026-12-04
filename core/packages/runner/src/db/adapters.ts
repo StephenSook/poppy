@@ -8,7 +8,9 @@ import {
   model_budget_settlements,
   runs,
   tasks,
+  task_sets,
   workflow_versions,
+  workflows,
 } from '@poppy/db';
 import { getTableName, sql, type SQL, type Table } from 'drizzle-orm';
 import type {
@@ -331,36 +333,39 @@ function idsOf(rows: readonly Row[]): readonly string[] {
   });
 }
 
-/** Read access to `workflow_versions` by `harness_ref` and `tasks` by `commitment`. */
+/** Read access to `workflow_versions` by `harness_ref` and `tasks` by `commitment`, per arena. */
 export function createRunPlanDb(db: DrizzleLike): RunPlanDb {
   return {
-    findWorkflowVersionIdsByHarnessRef: async (harnessRef) =>
+    findWorkflowVersionIdsByHarnessRef: async (harnessRef, arenaKind) =>
       idsOf(
         await run(
           db,
-          sql`SELECT ${col(workflow_versions.id)} AS id FROM ${tbl(workflow_versions)} WHERE ${col(workflow_versions.harness_ref)} = ${harnessRef}`,
+          sql`SELECT ${qcol(workflow_versions, workflow_versions.id)} AS id FROM ${tbl(workflow_versions)} JOIN ${tbl(workflows)} ON ${qcol(workflows, workflows.id)} = ${qcol(workflow_versions, workflow_versions.workflow_id)} WHERE ${qcol(workflow_versions, workflow_versions.harness_ref)} = ${harnessRef} AND ${qcol(workflows, workflows.arena_kind)} = ${arenaKind}`,
         ),
       ),
-    findTaskIdsByCommitment: async (commitment) =>
+    findTaskIdsByCommitment: async (commitment, arenaKind) =>
       idsOf(
         await run(
           db,
-          sql`SELECT ${col(tasks.id)} AS id FROM ${tbl(tasks)} WHERE ${col(tasks.commitment)} = ${commitment}`,
+          sql`SELECT ${qcol(tasks, tasks.id)} AS id FROM ${tbl(tasks)} JOIN ${tbl(task_sets)} ON ${qcol(task_sets, task_sets.id)} = ${qcol(tasks, tasks.task_set_id)} WHERE ${qcol(tasks, tasks.commitment)} = ${commitment} AND ${qcol(task_sets, task_sets.arena_kind)} = ${arenaKind}`,
         ),
       ),
   };
 }
 
-/** Read access to `arena_envelopes.envelope` by `envelope_hash`. */
+/** Read access to `arena_envelopes.envelope` and `arena_kind` by `envelope_hash`. */
 export function createEnvelopeDb(db: DrizzleLike): EnvelopeDb {
   return {
     findEnvelopeByHash: async (envelopeHash) => {
       const rows = await run(
         db,
-        sql`SELECT ${col(arena_envelopes.envelope)} AS envelope FROM ${tbl(arena_envelopes)} WHERE ${col(arena_envelopes.envelope_hash)} = ${envelopeHash} LIMIT 1`,
+        sql`SELECT ${col(arena_envelopes.envelope)} AS envelope, ${col(arena_envelopes.arena_kind)} AS arena_kind FROM ${tbl(arena_envelopes)} WHERE ${col(arena_envelopes.envelope_hash)} = ${envelopeHash} LIMIT 1`,
       );
       const first = rows[0];
-      return first === undefined ? undefined : first['envelope'];
+      if (first === undefined) return undefined;
+      const arenaKind = first['arena_kind'];
+      if (typeof arenaKind !== 'string') throw new TypeError('The database returned an arena_kind that is not text.');
+      return { envelope: first['envelope'], arenaKind };
     },
   };
 }
