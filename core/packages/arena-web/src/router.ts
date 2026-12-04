@@ -4,6 +4,8 @@ import type { ArenaConfig } from './arenaConfig.ts';
 import { ArenaRoot } from './components/ArenaRoot.tsx';
 import { HomeScreen } from './screens/HomeScreen.tsx';
 import { JoinScreen } from './screens/JoinScreen.tsx';
+import { JudgeDoorScreen } from './screens/JudgeDoorScreen.tsx';
+import { PracticeScreen } from './screens/PracticeScreen.tsx';
 import { SeatDoneScreen } from './screens/SeatDoneScreen.tsx';
 import { VerdictScreen } from './screens/VerdictScreen.tsx';
 import { VoteScreen } from './screens/VoteScreen.tsx';
@@ -25,6 +27,12 @@ export function createArenaRouteTree(config: ArenaConfig) {
     component: JoinScreen,
   });
 
+  const judgeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/judge',
+    component: JudgeDoorScreen,
+  });
+
   const voteRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/vote/$roundId',
@@ -35,6 +43,18 @@ export function createArenaRouteTree(config: ArenaConfig) {
     },
     component: () =>
       createElement(VoteScreen, { roundId: voteRoute.useParams().roundId, config }),
+  });
+
+  const practiceRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/practice/$roundId',
+    beforeLoad: () => {
+      if (getSessionToken() === null) {
+        throw redirect({ to: '/judge' });
+      }
+    },
+    component: () =>
+      createElement(PracticeScreen, { roundId: practiceRoute.useParams().roundId, config }),
   });
 
   const seatDoneRoute = createRoute({
@@ -59,7 +79,9 @@ export function createArenaRouteTree(config: ArenaConfig) {
   return rootRoute.addChildren([
     homeRoute,
     joinRoute,
+    judgeRoute,
     voteRoute,
+    practiceRoute,
     seatDoneRoute,
     verdictListRoute,
     verdictDetailRoute,

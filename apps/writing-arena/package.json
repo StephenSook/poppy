@@ -8,9 +8,11 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src test arena.config.ts vite.config.ts",
-    "test": "vitest run"
+    "lint": "eslint src test e2e arena.config.ts vite.config.ts playwright.config.ts",
+    "test": "vitest run",
+    "test:e2e": "node -e \"if (!(process.env.E2E_BASE_URL || '').trim()) { console.error('E2E_BASE_URL is required for test:e2e'); process.exit(1); }\" && playwright test"
   },
   "dependencies": {
     "@poppy/arena-web": "workspace:*",
@@ -21,6 +23,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.0",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",
     "@types/node": "^24.0.0",

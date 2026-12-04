@@ -1,16 +1,10 @@
 // @vitest-environment jsdom
 // ui-polish task 4: the bloom wordmark footer.
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
 import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { ArenaRoot, BloomFooter, REDUCED_MOTION_CLASS } from '../src/index.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BloomFooter, REDUCED_MOTION_CLASS } from '../src/index.ts';
+import { renderArenaRoot, stubStatusFetch } from './fixtures/renderRoot.tsx';
 
 describe('BloomFooter', () => {
   afterEach(cleanup);
@@ -38,9 +32,13 @@ describe('BloomFooter', () => {
 });
 
 describe('ArenaRoot bloom footer', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   async function renderRoot(reduced: boolean) {
+    stubStatusFetch();
     window.matchMedia = ((query: string) => ({
       matches: reduced,
       media: query,
@@ -51,13 +49,7 @@ describe('ArenaRoot bloom footer', () => {
       removeListener: () => undefined,
       dispatchEvent: () => false,
     })) as typeof window.matchMedia;
-    const root = createRootRoute({ component: ArenaRoot });
-    const index = createRoute({ getParentRoute: () => root, path: '/', component: () => createElement('p', null, 'x') });
-    const router = createRouter({
-      routeTree: root.addChildren([index]),
-      history: createMemoryHistory({ initialEntries: ['/'] }),
-    });
-    const view = render(createElement(RouterProvider, { router }));
+    const view = renderArenaRoot(['/']);
     const arenaRoot = await view.findByTestId('arena-root');
     return arenaRoot;
   }

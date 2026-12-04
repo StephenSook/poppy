@@ -1,20 +1,26 @@
 import type { RevealContext } from '../../testids.ts';
+import { getSessionRole } from '../session.ts';
 
 /**
- * The one seam where per-seat reveal availability enters the UI.
- *
- * No contract response carries an availability field or a voter kind today, so this returns
- * false for every response. The back-end contract spec will add the per-seat availability
- * field and the voter kind. When it does, only this function changes: it will return that
- * boolean unchanged and false when the field is absent. The UI never computes availability
- * from dates or round state.
+ * The one seam where reveal availability enters the UI. It is read from the response shape
+ * alone: true for `available === true` (seat reveal) or for a `reveal` object holding a
+ * non-empty string `workflowOutputId` (practice ballot). Every other value is false. The UI
+ * never computes availability from dates or round state.
  */
 export function revealAvailabilityFrom(response: unknown): boolean {
-  void response;
-  return false;
+  if (typeof response !== 'object' || response === null) return false;
+  const record = response as Record<string, unknown>;
+  if (record['available'] === true) return true;
+  const reveal = record['reveal'];
+  if (typeof reveal !== 'object' || reveal === null) return false;
+  const workflowOutputId = (reveal as Record<string, unknown>)['workflowOutputId'];
+  return typeof workflowOutputId === 'string' && workflowOutputId.length > 0;
 }
 
-/** Builds the context handed to transition(). Nothing here is computed from the UI. */
+/** Builds the context handed to transition(). Practice for a judge session, else counted. */
 export function useRevealContext(response?: unknown): RevealContext {
-  return { voterKind: 'counted', availability: revealAvailabilityFrom(response) };
+  return {
+    voterKind: getSessionRole() === 'judge' ? 'practice' : 'counted',
+    availability: revealAvailabilityFrom(response),
+  };
 }

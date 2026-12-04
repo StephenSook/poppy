@@ -12,6 +12,8 @@ import {
   WAIT,
   json,
   pairBody,
+  progressBody,
+  recordedBody,
   renderVote,
   seatBody,
   seatDoneBody,
@@ -44,15 +46,68 @@ describe('Vote_Screen', () => {
     await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
     const group = within(container).getByRole('group', { name: 'Your choice' });
     const buttons = within(group).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent?.replace(/[12T]$/, ''))).toEqual([
-      VOTE_LABELS.left,
-      VOTE_LABELS.right,
-      VOTE_LABELS.tie,
-    ]);
-    for (const [index, name] of [VOTE_LABELS.left, VOTE_LABELS.right, VOTE_LABELS.tie].entries()) {
-      expect(buttons[index]).toBe(within(group).getByRole('button', { name }));
-      expect(buttons[index]?.getAttribute('data-variant')).toBe('secondary');
+    const labels = [VOTE_LABELS.left, VOTE_LABELS.right, VOTE_LABELS.tie];
+    const hints = ['1', '2', 'T'];
+    const shortcuts = ['1', '2', 't'];
+    expect(labels).toEqual(['Left', 'Right', 'Tie']);
+    expect(buttons).toHaveLength(3);
+    for (const [index, name] of labels.entries()) {
+      const button = buttons[index] as HTMLElement;
+      expect(button).toBe(within(group).getByRole('button', { name }));
+      expect(button.getAttribute('data-variant')).toBe('secondary');
+      expect(button.getAttribute('aria-keyshortcuts')).toBe(shortcuts[index]);
+      const kbd = button.querySelector('kbd');
+      expect(kbd?.getAttribute('aria-hidden')).toBe('true');
+      expect(kbd?.textContent).toBe(hints[index]);
+      expect(kbd?.parentElement).toBe(button);
+      expect(button.firstChild?.nodeType).toBe(Node.TEXT_NODE);
+      expect(button.firstChild?.nodeValue).toBe(name);
     }
+  });
+
+  it('labels the panes bare Left and Right, with no key number in the caption or frame title', async () => {
+    new FakeServer().push('seat', json(200, seatBody())).push('nextPair', json(200, pairBody(SAMPLE_PAIR))).install();
+    const { container } = renderVote(voteConfig('html'));
+    await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
+    expect([...container.querySelectorAll('figcaption')].map((el) => el.textContent)).toEqual(['Left', 'Right']);
+    expect([...container.querySelectorAll('iframe')].map((el) => el.getAttribute('title'))).toEqual([
+      'Left output',
+      'Right output',
+    ]);
+  });
+
+  it('shows Next pair, never Finish, while ballots remain', async () => {
+    const server = new FakeServer()
+      .push('seat', json(200, seatBody()))
+      .push('nextPair', json(200, pairBody(SAMPLE_PAIR)))
+      .push('ballots', json(200, recordedBody()))
+      .push('progress', json(200, progressBody(1, 4)));
+    server.install();
+    const { container } = renderVote(voteConfig('text'));
+    await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
+    fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.left }));
+    await waitFor(() => expect(byId(container, 'seat-progress-count')?.textContent).toBe('1 of 4'), WAIT);
+    expect(within(container).getByRole('button', { name: VOTE_LABELS.next })).toBeTruthy();
+    expect(within(container).queryByRole('button', { name: VOTE_LABELS.finish })).toBeNull();
+  });
+
+  it('shows Finish after the last ballot and goes to Seat done without asking for another pair', async () => {
+    const server = new FakeServer()
+      .push('seat', json(200, seatBody()))
+      .push('nextPair', json(200, pairBody(SAMPLE_PAIR)))
+      .push('ballots', json(200, recordedBody()))
+      .push('progress', json(200, progressBody(4, 4)));
+    server.install();
+    const { container } = renderVote(voteConfig('text'));
+    await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
+    fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.right }));
+    await waitFor(() => expect(byId(container, 'seat-progress-count')?.textContent).toBe('4 of 4'), WAIT);
+    expect(VOTE_LABELS.finish).toBe('Finish');
+    expect(within(container).queryByRole('button', { name: VOTE_LABELS.next })).toBeNull();
+    fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.finish }));
+    await waitFor(() => expect(byId(container, SEAT_DONE_MARKER_ID)?.textContent).toBe(ROUND_ID), WAIT);
+    expect(server.callsTo('nextPair')).toHaveLength(1);
+    expect(server.unexpected).toEqual([]);
   });
 
   it('renders both outputs in sandboxed iframes for the html kind', async () => {

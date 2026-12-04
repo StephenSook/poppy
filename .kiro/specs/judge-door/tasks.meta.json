@@ -1,0 +1,184 @@
+{
+  "pbtResults": {
+    "3.4 Write property test for reveal availability": {
+      "status": "passed",
+      "lastRunTimestamp": 1796377560437
+    },
+    "3.5 Write property test for the voter kind": {
+      "status": "passed",
+      "lastRunTimestamp": 1796377561084
+    },
+    "3.6 Write property test for seat reveal rendering": {
+      "status": "passed",
+      "lastRunTimestamp": 1796377561852
+    },
+    "3.7 Write property test for a failed reveal": {
+      "status": "passed",
+      "lastRunTimestamp": 1796377561987
+    },
+    "2.11 Write property test for ballot retry": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378684549
+    },
+    "2.6 Write property test for pane labels": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378510885
+    },
+    "2.7 Write property test for key choices": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378511282
+    },
+    "2.8 Write property test for the ballot body": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378511884
+    },
+    "2.9 Write property test for in-flight choices": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378512632
+    },
+    "2.10 Write property test for the disclaimer": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378513228
+    },
+    "2.12 Write property test for 401": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378513695
+    },
+    "2.13 Write property test for the workflow side": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378514234
+    },
+    "2.15 Write property test for other 404s": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378514987
+    },
+    "2.16 Write property test for banned words": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378515752
+    },
+    "2.17 Write property tests for focus and announcements": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378515851
+    },
+    "2.14 Write property test for next practice pair": {
+      "status": "passed",
+      "lastRunTimestamp": 1796378684847
+    },
+    "4.4 Write property test for button markup": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379041556
+    },
+    "4.5 Write property test for Finish and Next pair": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379042018
+    },
+    "4.6 Write property test for Finish navigation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379042559
+    },
+    "4.7 Write property test for one band per route": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379043212
+    },
+    "4.8 Write property test for the status line": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379043562
+    },
+    "4.9 Write property test for a failed status call": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379044015
+    },
+    "6.6 Write property test for the proxy target": {
+      "status": "passed",
+      "lastRunTimestamp": 1796379282606
+    }
+  },
+  "executionHistory": {
+    "5. Capture entry params exactly (runs first, task 1 depends on it)": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377096435
+      }
+    ],
+    "1. Judge door": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377103696
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377378057
+      }
+    ],
+    "3. Seat reveal page (runs before task 2)": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377381497
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377573557
+      }
+    ],
+    "2. Practice screen": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796377576442
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796378694168
+      }
+    ],
+    "4. Vote UX fixes": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796378697065
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379064378
+      }
+    ],
+    "6. Dev proxy and dev scripts": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379067311
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379294344
+      }
+    ],
+    "7. Playwright e2e (written here, not run here)": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379294576
+      },
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379504926
+      }
+    ],
+    "8. Final checkpoint": [
+      {
+        "executionId": "e91725cc-a768-47f4-9e61-87ea870ac489",
+        "chatSessionId": "sess_6fab664d-cd50-4436-8960-2d5c0f3211f6",
+        "timestamp": 1796379505071
+      }
+    ]
+  }
+}
