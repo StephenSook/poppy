@@ -201,7 +201,7 @@ Order note: the `arenaKind` schema member is added in task 8 with its handler, n
   - Commit subject: `test(api): add practice isolation and caller-class property tests`
   - Stage: `core/services/api/test/practice-isolation.property.test.ts`, `core/services/api/test/judge-auth.property.test.ts`, `core/services/api/test/practice-coverage.test.ts`.
 
-- [ ] 11. SKIPPED by founder decision — Orval client regeneration happens on `web/foundation`
+- [ ] 11. SKIPPED by founder decision - Orval client regeneration happens on `web/foundation`
   - **SKIPPED.** The founder has decided this task is not done in this spec. The generated client and the web layer live on the `web/foundation` branch; the founder regenerates the Orval client there after merging this spec's contract changes. Leave this task unchecked and take no action on it.
   - _Requirements: 10.4, 10.5_
 
@@ -209,7 +209,7 @@ Order note: the `arenaKind` schema member is added in task 8 with its handler, n
   - [x] 12.1 Write `docs/practice.md`
     - Name each route (X3, X4, reveal), the judge branch of V1 and `arenaKind` only after its test has run in this repo. Write what ran, with the test file names.
     - Label the practice screens, the judge door screen, the reveal page and the guest session route X1 as PLANNED.
-    - Label the Orval-generated `core/packages/api-client` client as PLANNED, regenerated on `web/foundation` after it merges this spec's contract changes. `core/packages/contract/openapi.json` itself is not PLANNED — it is regenerated and committed in task 2 and task 8 as this spec runs.
+    - Label the Orval-generated `core/packages/api-client` client as PLANNED, regenerated on `web/foundation` after it merges this spec's contract changes. `core/packages/contract/openapi.json` itself is not PLANNED - it is regenerated and committed in task 2 and task 8 as this spec runs.
     - Include no judge code, no sealed task text and no invented number.
     - _Requirements: 10.4, 10.7, 10.8_
   - [x] 12.2 Write a docs text test

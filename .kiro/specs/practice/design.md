@@ -9,8 +9,8 @@ Three caller classes now exist side by side on `/v1`: public (no token), voter (
 Practice data is additive and walled off from every counted number:
 
 - A `judge_invitations` table (new) and a `token_hash` column added to the existing `judge_sessions` table (the table itself shipped in migration 0028; this spec only adds the hash column and its index) carry judge identity and never touch `voter_sessions`, `invitations`, `seats` or `participants`.
-- Practice pairs are built by the engine's `buildPracticePair` straight from a retired, `practice`-class task set's stored runs. No run, no output and no task of a counted set ever reaches a practice pair. A practice pair is stored as a `sealed.pairs` row like any other pair, with `seat_id` and `entry_index` both `NULL` (already allowed by `pairs_entry_index_null_iff_seat_null`) — no new table, no column added to `sealed.pairs`.
-- Practice ballots are rows in the existing `ballots` table with `evidence_class = 'judge'`, `seat_id NULL`, `entry_index NULL`, `judge_session_id` set — a shape the `ballots_evidence_consistency_check` constraint (migration 0030) already allows. `loadRound` in `core/services/api/src/round.ts` already filters its ballot read to `evidence_class = 'counted'` (around lines 136-145), so practice ballots never enter `RoundState`, `selectVerdictBallots`'s input, a seat, or a verdict, with no code change needed there.
+- Practice pairs are built by the engine's `buildPracticePair` straight from a retired, `practice`-class task set's stored runs. No run, no output and no task of a counted set ever reaches a practice pair. A practice pair is stored as a `sealed.pairs` row like any other pair, with `seat_id` and `entry_index` both `NULL` (already allowed by `pairs_entry_index_null_iff_seat_null`) - no new table, no column added to `sealed.pairs`.
+- Practice ballots are rows in the existing `ballots` table with `evidence_class = 'judge'`, `seat_id NULL`, `entry_index NULL`, `judge_session_id` set - a shape the `ballots_evidence_consistency_check` constraint (migration 0030) already allows. `loadRound` in `core/services/api/src/round.ts` already filters its ballot read to `evidence_class = 'counted'` (around lines 136-145), so practice ballots never enter `RoundState`, `selectVerdictBallots`'s input, a seat, or a verdict, with no code change needed there.
 
 The reveal route answers `{ available: false }` until the round has ended and the caller's own seats are all finished, decided entirely server-side from the round state the voter's own session already resolves to.
 
@@ -31,8 +31,8 @@ core/services/api/src/
   seed.ts          (extended: optional practice set + judge invitations)
 
 core/packages/engine/src/
-  heldout.ts       (existing: buildPracticePair, isRetired — unchanged)
-  seeds.ts         (existing: practiceSeed, createPracticeGenerator — unchanged)
+  heldout.ts       (existing: buildPracticePair, isRetired - unchanged)
+  seeds.ts         (existing: practiceSeed, createPracticeGenerator - unchanged)
 
 core/packages/db/drizzle/
   0157_create_table_judge_invitations.sql
@@ -65,19 +65,19 @@ Judge_Token --> judgeAuth --> load judge_sessions row (+ round_id)
   --> if none: 404 not-found
   --> find/compute this judge_session's current practice pair:
         - sort the Practice_Set's task ids by hash(practiceSeed, sessionId,
-          taskId) — this sort happens in the engine, in memory, once per
+          taskId) - this sort happens in the engine, in memory, once per
           call; no database ORDER BY is ever treated as canonical order
         - walk that sorted order and find the first task id for which this
           Judge_Session holds no Practice_Ballot (read back the same way
           "already seen" is read today, see "Deriving a practice pair id"
-          below) — that task is "next"
+          below) - that task is "next"
         - if no such task id remains (every task has a Practice_Ballot for
           this session): 404 not-found, detail "You have seen every
           practice pair." (3.9)
         - derive this pair's id deterministically from practiceSeed + the
           judge_session's id + the task id (see below); look up sealed.pairs
           by that id first
-        - if a row with that id already exists: return it unchanged (3.7) —
+        - if a row with that id already exists: return it unchanged (3.7) -
           this makes a repeated X3 call idempotent with no extra state
         - else: call buildPracticePair(request, taskSet, generator, idSource,
           hash, issuedIds) with runs read the same way runsFor reads them,
@@ -86,18 +86,18 @@ Judge_Token --> judgeAuth --> load judge_sessions row (+ round_id)
   --> guarded('NextPracticePairResponse', ...) --> 200
 ```
 
-Advancing (3.8) falls out of the same walk with no extra state: once X4 records a Practice_Ballot for the task at position *k* in the session's sorted order, the next X3 call's walk skips past position *k* (it now has a ballot) and lands on position *k + 1* — the "current" pair is always the first unanswered position in a fixed, per-session order, so recording a ballot is the only thing that can advance it, and calling X3 without an intervening X4 can never advance it.
+Advancing (3.8) falls out of the same walk with no extra state: once X4 records a Practice_Ballot for the task at position *k* in the session's sorted order, the next X3 call's walk skips past position *k* (it now has a ballot) and lands on position *k + 1* - the "current" pair is always the first unanswered position in a fixed, per-session order, so recording a ballot is the only thing that can advance it, and calling X3 without an intervening X4 can never advance it.
 
-`buildPracticePair` (unchanged, `core/packages/engine/src/heldout.ts`) refuses any task set that `isRetired` rejects, so a set that is not retired or not of class `practice` can never produce a pair; the handler's own task-set lookup (`class = 'practice' AND retired_at IS NOT NULL`) is the first gate, and `buildPracticePair`'s own check is the second, defense in depth. The generator is seeded from `practiceSeed`/`createPracticeGenerator` (`core/packages/engine/src/seeds.ts`), which refuses a seed equal to any counted-round seed passed to it — the handler passes the arena's counted-round seeds it already has on hand (from `sealed.side_seeds`) as the exclusion list, so a practice seed can never coincide with a real round's seed.
+`buildPracticePair` (unchanged, `core/packages/engine/src/heldout.ts`) refuses any task set that `isRetired` rejects, so a set that is not retired or not of class `practice` can never produce a pair; the handler's own task-set lookup (`class = 'practice' AND retired_at IS NOT NULL`) is the first gate, and `buildPracticePair`'s own check is the second, defense in depth. The generator is seeded from `practiceSeed`/`createPracticeGenerator` (`core/packages/engine/src/seeds.ts`), which refuses a seed equal to any counted-round seed passed to it - the handler passes the arena's counted-round seeds it already has on hand (from `sealed.side_seeds`) as the exclusion list, so a practice seed can never coincide with a real round's seed.
 
 #### Deriving a practice pair id (no new column)
 
 `sealed.pairs` has no column naming a judge session, and this spec adds none. Idempotence for X3 (Requirement 3.7) comes instead from a deterministic pair id: `pairId = hash(practiceSeed, judgeSessionId, taskId)` (the engine's existing id-hashing helper, the same one `buildPracticePair` already uses to derive output ids, applied here to derive the pair's own id instead of letting `idSource` pick a random one). Two consequences:
 
-- A second X3 call for the same session and the same next task always recomputes the same id, finds the existing `sealed.pairs` row, and returns it unchanged — idempotent with no lookup table.
-- "Which task has this session already seen" is answered by reading back the practice ballots recorded for this Judge_Session (`SELECT pair_id FROM ballots WHERE judge_session_id = $1`), mapping each back to a task id through its `sealed.pairs` row, and comparing against the session's full sorted task order (see below) — a bounded lookup (bounded by the practice set's size, which is small), picking the first task id in that order with no matching ballot as "next".
+- A second X3 call for the same session and the same next task always recomputes the same id, finds the existing `sealed.pairs` row, and returns it unchanged - idempotent with no lookup table.
+- "Which task has this session already seen" is answered by reading back the practice ballots recorded for this Judge_Session (`SELECT pair_id FROM ballots WHERE judge_session_id = $1`), mapping each back to a task id through its `sealed.pairs` row, and comparing against the session's full sorted task order (see below) - a bounded lookup (bounded by the practice set's size, which is small), picking the first task id in that order with no matching ballot as "next".
 
-**The session's task order.** Each Judge_Session walks the Practice_Set's tasks in an order unique to that session: the engine sorts the Practice_Set's task ids by the numeric value of `hash(practiceSeed, sessionId, taskId)` (ascending), entirely in memory, once per X3 call — cheap, since a Practice_Set is small. No `ORDER BY` result from the database is ever treated as canonical; the engine's own sort is the only source of order. Because the sort key mixes in `sessionId`, two Judge_Sessions on the same Practice_Set see the tasks in different orders in general, while the same session always recomputes the same order from the same inputs (deterministic, reproducible across reloads and across requests).
+**The session's task order.** Each Judge_Session walks the Practice_Set's tasks in an order unique to that session: the engine sorts the Practice_Set's task ids by the numeric value of `hash(practiceSeed, sessionId, taskId)` (ascending), entirely in memory, once per X3 call - cheap, since a Practice_Set is small. No `ORDER BY` result from the database is ever treated as canonical; the engine's own sort is the only source of order. Because the sort key mixes in `sessionId`, two Judge_Sessions on the same Practice_Set see the tasks in different orders in general, while the same session always recomputes the same order from the same inputs (deterministic, reproducible across reloads and across requests).
 
 This is the smallest additive option: it reuses `sealed.pairs` and `ballots` as they exist today, adds no column and no table, and trades a per-call bounded walk (bounded by the practice set's size) for the row that a `judge_session_id` column on `sealed.pairs` or a `next_index` column on `judge_sessions` would otherwise have let the handler find directly.
 
@@ -120,9 +120,9 @@ Judge_Token --> judgeAuth --> round-binding check (403 on mismatch)
         reveal: { workflowOutputId } }) --> 200
 ```
 
-The ballot's `seq` is computed the same way `persistChanges` computes it for counted ballots (`SELECT MAX(seq)::text AS max FROM ballots WHERE round_id = $1`, then `+1`), inside the same transaction as the insert, retried on a serialization error with the db package's retry helper — there is one shared ballots sequence across evidence classes, so no race between a judge and a voter can double-assign a `seq`.
+The ballot's `seq` is computed the same way `persistChanges` computes it for counted ballots (`SELECT MAX(seq)::text AS max FROM ballots WHERE round_id = $1`, then `+1`), inside the same transaction as the insert, retried on a serialization error with the db package's retry helper - there is one shared ballots sequence across evidence classes, so no race between a judge and a voter can double-assign a `seq`.
 
-`workflowOutputId` is read from the stored pair record (the `workflow`-side output id the engine's `buildPairView`/`assignSides` already computed when the pair was built), never recomputed from the choice — so the reveal is correct regardless of which side the judge picked.
+`workflowOutputId` is read from the stored pair record (the `workflow`-side output id the engine's `buildPairView`/`assignSides` already computed when the pair was built), never recomputed from the choice - so the reveal is correct regardless of which side the judge picked.
 
 ### Request flow: the Reveal_Route (V6)
 
@@ -141,11 +141,11 @@ Voter_Token --> voterAuth (existing, unchanged)
       { available: true, ballots: [{ pairId, choice, workflowOutputId }, ...] }
 ```
 
-Only rows scoped to the caller's own seat ids are read — no query ever ranges over another voter's seat or over `evidence_class = 'judge'` rows, so Requirement 5.5 holds by construction, not by a later filter.
+Only rows scoped to the caller's own seat ids are read - no query ever ranges over another voter's seat or over `evidence_class = 'judge'` rows, so Requirement 5.5 holds by construction, not by a later filter.
 
 ### Fixing the reveal response member names
 
-The task notes call out that the reveal response's member names need fixing (e.g. `available`, `ballots[{pairId, choice, workflowOutputId}]`). The schema below is the corrected shape — it is written directly into the contract this way; there is no earlier shipped version of this schema to migrate.
+The task notes call out that the reveal response's member names need fixing (e.g. `available`, `ballots[{pairId, choice, workflowOutputId}]`). The schema below is the corrected shape - it is written directly into the contract this way; there is no earlier shipped version of this schema to migrate.
 
 ## Components and Interfaces
 
@@ -178,7 +178,7 @@ export const NextPracticePairResponse = voterResponse({
   ballotToken: z.string().min(1),
 }).meta({ id: 'NextPracticePairResponse' });
 
-/** X4 response. `reveal` carries only the workflow's output id — the one documented exception. */
+/** X4 response. `reveal` carries only the workflow's output id - the one documented exception. */
 export const PracticeBallotResponse = voterResponse({
   recorded: z.literal(true),
   reveal: z.strictObject({ workflowOutputId: z.string().min(1) }),
@@ -254,7 +254,7 @@ export const getReveal = createRoute({
   security: voterSecurity,
   request: { params: RoundParams, query: NoQuery },
   responses: {
-    200: { description: 'Whether the reveal is available, and the caller’s own ballots if so', content: json(RevealResponse) },
+    200: { description: 'Whether the reveal is available, and the caller's own ballots if so', content: json(RevealResponse) },
     ...problems('get', VOTER_PATHS.reveal, [
       'validation-error', 'unauthorized', 'forbidden', 'not-found', 'rate-limited', 'internal-error',
     ]),
@@ -291,7 +291,7 @@ export const BRANCH_ALLOWLISTS: Readonly<Record<string, BranchAllowlist>> = {
 };
 ```
 
-`workflowOutputId` continues to match `/workflow/i` in `FORBIDDEN_KEY_PATTERNS`, so it stays rejected at any path other than these two declared exceptions — in every other schema's allowlist and in `findForbiddenKeys` with any other `schemaId`, inserting `workflowOutputId` anywhere still fails the scan.
+`workflowOutputId` continues to match `/workflow/i` in `FORBIDDEN_KEY_PATTERNS`, so it stays rejected at any path other than these two declared exceptions - in every other schema's allowlist and in `findForbiddenKeys` with any other `schemaId`, inserting `workflowOutputId` anywhere still fails the scan.
 
 ### Contract: `arenaKind` on `ArenaListResponse` (`routes/public.ts`)
 
@@ -352,7 +352,7 @@ export function judgeAuth(deps: Deps): MiddlewareHandler<AppEnv> {
 }
 ```
 
-`judgeAuth` is mounted only on `PRACTICE_PATHS.nextPair` and `PRACTICE_PATHS.ballots`. `voterAuth` is unchanged and continues to read `voter_sessions` only — it has no awareness of `judge_sessions`, so a judge token never authenticates a voter route and vice versa; each middleware's own "row not found" path is what turns a wrong-class token into 401, while the cross-class 403 cases (Requirement 2.2, 2.3) come from a small check added to each handler group: if `voterAuth` is asked for a token whose SHA-256 matches a live `judge_sessions.token_hash` (and not any `voter_sessions.token_hash`), it returns 403 forbidden instead of 401 — and symmetrically for `judgeAuth` against `voter_sessions`. This keeps "unrecognised anywhere" at 401 and "recognised, but the wrong class" at 403, per Requirement 2.4 vs 2.2/2.3.
+`judgeAuth` is mounted only on `PRACTICE_PATHS.nextPair` and `PRACTICE_PATHS.ballots`. `voterAuth` is unchanged and continues to read `voter_sessions` only - it has no awareness of `judge_sessions`, so a judge token never authenticates a voter route and vice versa; each middleware's own "row not found" path is what turns a wrong-class token into 401, while the cross-class 403 cases (Requirement 2.2, 2.3) come from a small check added to each handler group: if `voterAuth` is asked for a token whose SHA-256 matches a live `judge_sessions.token_hash` (and not any `voter_sessions.token_hash`), it returns 403 forbidden instead of 401 - and symmetrically for `judgeAuth` against `voter_sessions`. This keeps "unrecognised anywhere" at 401 and "recognised, but the wrong class" at 403, per Requirement 2.4 vs 2.2/2.3.
 
 ### API: V1 (`redeemInvitation`) gains the judge branch
 
@@ -421,9 +421,9 @@ export interface RoundSeedResult {
 }
 ```
 
-When `practiceTaskBodies` is given, `seedRound`, inside the same write transaction, hashes each body, inserts one `task_sets` row with `class = 'practice'` and `retired_at` set to `at` (so the set is retired at creation — it is a static practice set, never opened for new tasks), and writes the sealed bodies to `sealed.task_bodies` keyed by the new tasks, then immediately calls the engine's retirement path (`retireTaskSet`, same transaction shape as `.kiro/specs/data-model/design.md` describes) so `isRetired` holds the moment seeding finishes. Looking the arena's practice set up by `(arena_kind, class = 'practice')` before inserting makes a second run on the same input a no-op for the set (Requirement 9.5), the same pattern `seedRound` already uses for `arenas` and `arena_envelopes` dedup by natural key.
+When `practiceTaskBodies` is given, `seedRound`, inside the same write transaction, hashes each body, inserts one `task_sets` row with `class = 'practice'` and `retired_at` set to `at` (so the set is retired at creation - it is a static practice set, never opened for new tasks), and writes the sealed bodies to `sealed.task_bodies` keyed by the new tasks, then immediately calls the engine's retirement path (`retireTaskSet`, same transaction shape as `.kiro/specs/data-model/design.md` describes) so `isRetired` holds the moment seeding finishes. Looking the arena's practice set up by `(arena_kind, class = 'practice')` before inserting makes a second run on the same input a no-op for the set (Requirement 9.5), the same pattern `seedRound` already uses for `arenas` and `arena_envelopes` dedup by natural key.
 
-When `judgeCodeCount` is given (default 0), `seedRound` creates that many `judge_invitations` rows the same way it creates voter `invitations`: one random code per row, stored only as its SHA-256 hash, the raw codes returned once in `judgeInvitationCodes` and never written to a file — `seed-cli.ts` prints them to stdout exactly as it does for voter codes today.
+When `judgeCodeCount` is given (default 0), `seedRound` creates that many `judge_invitations` rows the same way it creates voter `invitations`: one random code per row, stored only as its SHA-256 hash, the raw codes returned once in `judgeInvitationCodes` and never written to a file - `seed-cli.ts` prints them to stdout exactly as it does for voter codes today.
 
 `practiceTaskBodies` and the generated judge codes are run-time input, never committed; the sealed task bodies this spec's seed module writes come only from that out-of-repo input, consistent with "Sealed tasks never enter this repo."
 
@@ -446,7 +446,7 @@ CREATE TABLE judge_invitations (
 
 `expires_at` is what makes the "expired" case of Requirement 1.4 real: the existing `invitations` table has no expiry column, so the judge table carries its own. V1 treats `expires_at <= now` exactly like an unknown or used code.
 
-One judge invitation names the round directly (not the arena), matching how `judge_sessions.round_id` already works — the session simply copies `round_id` from the invitation it redeemed, which is what binds Requirement 1.2.
+One judge invitation names the round directly (not the arena), matching how `judge_sessions.round_id` already works - the session simply copies `round_id` from the invitation it redeemed, which is what binds Requirement 1.2.
 
 ### Altered table: `judge_sessions`
 
@@ -456,7 +456,7 @@ Adds one column (the table itself already exists as of migration 0028):
 ALTER TABLE judge_sessions ADD COLUMN token_hash text;
 ```
 
-A separate migration then backfills nothing (no existing rows carry a token to migrate — the column starts nullable and new rows always set it) and a later migration may tighten it to `NOT NULL` once no session created before this spec remains valid; for this spec's scope the column is added nullable, matching "no Migration alters or drops an existing column" by only ever adding.
+A separate migration then backfills nothing (no existing rows carry a token to migrate - the column starts nullable and new rows always set it) and a later migration may tighten it to `NOT NULL` once no session created before this spec remains valid; for this spec's scope the column is added nullable, matching "no Migration alters or drops an existing column" by only ever adding.
 
 ### Migration set (new files, one DDL statement each, numbers 0157-0161; 0156 belongs to the model-runner branch and is absent here)
 
@@ -509,11 +509,11 @@ A practice pair is a `sealed.pairs` row like a counted pair, with `seat_id` and 
 | X4 body with an unknown field | `validation-error` | 422 |
 | Any new response found to hold a forbidden key by the scanner | `internal-error` | 500 |
 
-Every one of these reuses an existing `ProblemName` and existing `problemBody`/`sendProblem` machinery (`core/services/api/src/problem.ts`) — no new problem type is added.
+Every one of these reuses an existing `ProblemName` and existing `problemBody`/`sendProblem` machinery (`core/services/api/src/problem.ts`) - no new problem type is added.
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+*A property is a characteristic or behavior that should hold true across all valid executions of a system - essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
 ### Property 1: X3 is idempotent, advances only on a vote, and exhausts in a fixed per-session order
 
@@ -523,7 +523,7 @@ For any Judge_Session and any sequence of X3 calls with no intervening X4 call, 
 
 ### Property 2: A practice pair is well-formed and comes only from this arena's practice set
 
-For any Judge_Session whose arena has at least one retired, `practice`-class task set with stored runs for its tasks, X3 returns a `NextPracticePairResponse` whose `pair` and `ballotToken` are well-formed, and whose task id, both output ids, and both outputs trace only to that practice set's tasks and the stored runs of this arena's workflows and baseline — never to a task, output or run of any Counted_Set. No task set that is not retired or not of class `practice` can produce a pair.
+For any Judge_Session whose arena has at least one retired, `practice`-class task set with stored runs for its tasks, X3 returns a `NextPracticePairResponse` whose `pair` and `ballotToken` are well-formed, and whose task id, both output ids, and both outputs trace only to that practice set's tasks and the stored runs of this arena's workflows and baseline - never to a task, output or run of any Counted_Set. No task set that is not retired or not of class `practice` can produce a pair.
 
 **Validates: Requirements 3.1, 3.2, 3.3, 3.4**
 
@@ -547,7 +547,7 @@ For any Judge_Session and any practice pair it holds, submitting a valid ballot 
 
 ### Property 6: The reveal shows exactly the caller's own counted ballots, and only once the round and seats allow it
 
-For any round that has not ended, or any voter holding at least one unfinished seat, the Reveal_Route returns `{ available: false }`; for any voter whose seats are all finished in a round that has ended, it returns `available: true` with one entry per the caller's own Counted_Ballot, each entry's `pairId` and `choice` matching the stored ballot and its `workflowOutputId` matching the output id the engine assigned to the workflow's side of that pair — and no entry for any other voter's ballot or any Practice_Ballot.
+For any round that has not ended, or any voter holding at least one unfinished seat, the Reveal_Route returns `{ available: false }`; for any voter whose seats are all finished in a round that has ended, it returns `available: true` with one entry per the caller's own Counted_Ballot, each entry's `pairId` and `choice` matching the stored ballot and its `workflowOutputId` matching the output id the engine assigned to the workflow's side of that pair - and no entry for any other voter's ballot or any Practice_Ballot.
 
 **Validates: Requirements 5.2, 5.3, 5.4, 5.5**
 
@@ -569,7 +569,7 @@ For any schema id other than `PracticeBallotResponse` or `RevealResponse`, and a
 - V1 still returns `role: 'voter'` for an existing voter code (regression, Requirement 1.6).
 - For any unused, unexpired Judge_Invitation, redeeming it through V1 creates exactly one Judge_Session whose `round_id` equals the invitation's `round_id`, with `role` returned as `'judge'` (Requirements 1.1, 1.2).
 - The stored `judge_sessions.token_hash` equals `sha256(token)` for a freshly issued judge token, and no row anywhere stores the raw token (Requirement 1.3).
-- Concurrent double-redemption of one judge invitation creates exactly one session (Requirement 1.5) — run against the Docker Postgres suite with two real concurrent connections, the same way the data-model spec's seat race tests run.
+- Concurrent double-redemption of one judge invitation creates exactly one session (Requirement 1.5) - run against the Docker Postgres suite with two real concurrent connections, the same way the data-model spec's seat race tests run.
 - X4 with an unknown body field returns `validation-error` 422 (Requirement 4.6).
 - X3 returns `not-found` when the arena has no retired practice set (Requirement 3.5).
 - The Reveal_Route returns a well-formed `RevealResponse` instance for a fresh voter session (Requirement 5.1).
