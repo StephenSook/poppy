@@ -1,0 +1,62 @@
+name: verdict
+
+# Stores the verdict of each counted round as soon as all 4 seats are filled, so a verdict
+# appears on the Results page without anyone running a command. The job is idempotent: a
+# round that is not complete is left alone, and a stored verdict is never written twice.
+# Retires itself after 2027-02-04 (winners are announced 2027-02-03).
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verdict
+  cancel-in-progress: false
+
+jobs:
+  verdict:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Retire after judging
+        id: live
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20270204 ]; then echo "live=false" >> "$GITHUB_OUTPUT"; echo "Retired: judging is over."; else echo "live=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Check out the repo
+        if: steps.live.outputs.live == 'true'
+        uses: actions/checkout@v5
+
+      - name: Set up pnpm
+        if: steps.live.outputs.live == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        if: steps.live.outputs.live == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.live.outputs.live == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Store verdicts of complete rounds
+        if: steps.live.outputs.live == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.POPPY_DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "POPPY_DATABASE_URL is not set."; exit 1; fi
+          # The two counted rounds: website design, then launch posts.
+          for round in ab13239b-a611-45f1-935e-02d47bd642ff 0dd3f6b0-ae61-400b-abb4-a840a22fddb2; do
+            out=$(pnpm --silent --filter @poppy/api verdict "$round" 2>/dev/null | tail -n 1)
+            echo "$round $out"
+            case "$out" in
+              *'"status":"stored"'*|*'"status":"already-stored"'*|*'"status":"not-complete"'*) ;;
+              *) echo "Unexpected verdict outcome for $round."; exit 1 ;;
+            esac
+          done
