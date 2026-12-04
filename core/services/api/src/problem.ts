@@ -9,17 +9,25 @@ import { PROBLEMS, problemDetail, toProblem, type ProblemBody, type ProblemName 
 export class ProblemError extends Error {
   readonly problem: ProblemName;
   readonly reason: string | undefined;
+  /** A fixed plain-text detail that replaces the template. Must be a literal, never request data. */
+  readonly detail: string | undefined;
   readonly extensions: Readonly<Record<string, unknown>>;
   readonly headers: Readonly<Record<string, string>>;
 
   constructor(
     problem: ProblemName,
-    options: { reason?: string; extensions?: Record<string, unknown>; headers?: Record<string, string> } = {},
+    options: {
+      reason?: string;
+      detail?: string;
+      extensions?: Record<string, unknown>;
+      headers?: Record<string, string>;
+    } = {},
   ) {
     super(problem);
     this.name = 'ProblemError';
     this.problem = problem;
     this.reason = options.reason;
+    this.detail = options.detail;
     this.extensions = options.extensions ?? {};
     this.headers = options.headers ?? {};
   }
@@ -43,13 +51,14 @@ export function problemBody(
   requestId: string,
   reason?: string,
   extensions: Readonly<Record<string, unknown>> = {},
+  detail?: string,
 ): ProblemBody {
   const entry = PROBLEMS[name];
   return {
     type: entry.type,
     title: entry.title,
     status: entry.status,
-    detail: problemDetail(name, reason),
+    detail: detail ?? problemDetail(name, reason),
     instance: `urn:request:${requestId}`,
     requestId,
     ...extensions,
@@ -75,7 +84,7 @@ export function notFound(): ProblemError {
 export function problemFromError(error: unknown, requestId: string): { body: ProblemBody; headers: Record<string, string> } {
   if (error instanceof ProblemError) {
     return {
-      body: problemBody(error.problem, requestId, error.reason, error.extensions),
+      body: problemBody(error.problem, requestId, error.reason, error.extensions, error.detail),
       headers: { ...error.headers },
     };
   }
