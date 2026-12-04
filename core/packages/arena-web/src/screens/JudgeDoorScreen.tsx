@@ -7,6 +7,7 @@ import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRedeem } from '../hooks/useRedeem.ts';
 import { readEntryParams } from '../lib/entryParams.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
+import { VERDICT_RULE_TEXT } from '../lib/verdictRule.ts';
 import { setSessionRole, setSessionToken } from '../session.ts';
 
 /**
@@ -19,6 +20,7 @@ export const JUDGE_DOOR_LOCAL_IDS = {
   field: 'judge-door-code-field',
   noRound: 'judge-door-no-round',
   homeLink: 'judge-door-home-link',
+  verdictRule: 'judge-door-verdict-rule',
 } as const;
 
 export const JUDGE_DOOR_NO_ROUND_TEXT = 'You are in. Choose a round on the home page.';
@@ -110,6 +112,9 @@ export function JudgeDoorScreen() {
             required
             className={`rounded-control border border-hairline bg-paper px-3 py-2 font-mono text-body text-ink ${HEADING_FOCUS_CLASS}`}
           />
+          <p data-testid={JUDGE_DOOR_LOCAL_IDS.verdictRule} className="text-small">
+            {VERDICT_RULE_TEXT}
+          </p>
           <div>
             <Button
               type="submit"

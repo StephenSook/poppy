@@ -20,6 +20,7 @@ import { usePracticeBallot, usePracticeNextPair } from '../hooks/usePractice.ts'
 import { revealAvailabilityFrom } from '../hooks/useRevealContext.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import type { Choice } from '../lib/keys.ts';
+import { VERDICT_RULE_TEXT } from '../lib/verdictRule.ts';
 import { clearSessionToken } from '../session.ts';
 
 /** The exact detail the API sends when every practice pair has been seen. */
@@ -32,8 +33,11 @@ export const PRACTICE_LABELS = {
   right: 'Right',
   tie: 'Tie',
   next: 'Next practice pair',
-  workflowLeft: 'Workflow: Left',
-  workflowRight: 'Workflow: Right',
+  workflow: 'Workflow',
+  plain: 'Plain model',
+  pickedWorkflow: 'You picked the workflow.',
+  pickedPlain: 'You picked the plain model.',
+  pickedTie: 'You called it a tie.',
   unreadable: 'The reveal could not be read.',
   door: 'Open the judge door',
   home: 'Go to home',
@@ -46,6 +50,8 @@ const PRACTICE_LOCAL_IDS = {
   homeLink: 'practice-home-link',
   doorLink: 'practice-door-link',
   disclaimer: 'practice-disclaimer',
+  picked: 'practice-picked',
+  verdictRule: 'practice-verdict-rule',
 } as const;
 
 const body = textTokenPairClass('PracticeScreen', 'ink', 'paper');
@@ -132,6 +138,7 @@ export function PracticeScreen({
   const consumedAt = useRef(0);
   const [pair, setPair] = useState<HeldPair | null>(null);
   const [revealId, setRevealId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Choice | null>(null);
   // Not part of PRACTICE_SCREEN_STATES: the end state when every pair has been seen.
   const [exhausted, setExhausted] = useState(false);
 
@@ -205,6 +212,7 @@ export function PracticeScreen({
       if (dispatch({ type: 'SUBMIT' }) !== 'submitting') return;
       const input: BallotInput = { pairId: pair.pairId, ballotToken: pair.ballotToken, choice };
       lastBallot.current = input;
+      setPicked(choice);
       send(input);
     },
     [ref, pair, dispatch, send],
@@ -224,6 +232,7 @@ export function PracticeScreen({
     if (dispatch({ type: 'NEXT_PAIR', voterKind: 'practice' }) !== 'loading') return;
     setPair(null);
     setRevealId(null);
+    setPicked(null);
     setBallotError(null);
     lastBallot.current = null;
     void nextPair.refetch();
@@ -232,6 +241,26 @@ export function PracticeScreen({
   const loadError = shown === 'loading' && !exhausted ? nextPairError : null;
   const showsPair = pair !== null && (shown === 'pair-ready' || shown === 'submitting');
   const side = pair !== null && shown === 'reveal-shown' ? workflowSide(pair, revealId) : null;
+  const showsPanes = pair !== null && (showsPair || shown === 'reveal-shown');
+  const revealed = shown === 'reveal-shown' && side !== null;
+  const leftLabel = revealed
+    ? side === 'left'
+      ? PRACTICE_LABELS.workflow
+      : PRACTICE_LABELS.plain
+    : PRACTICE_LABELS.left;
+  const rightLabel = revealed
+    ? side === 'right'
+      ? PRACTICE_LABELS.workflow
+      : PRACTICE_LABELS.plain
+    : PRACTICE_LABELS.right;
+  const pickedText =
+    picked === 'tie'
+      ? PRACTICE_LABELS.pickedTie
+      : picked !== null && side !== null
+        ? picked === side
+          ? PRACTICE_LABELS.pickedWorkflow
+          : PRACTICE_LABELS.pickedPlain
+        : null;
 
   // Focus the heading on mount and whenever what is on screen is swapped.
   const focusKey = exhausted
@@ -285,22 +314,25 @@ export function PracticeScreen({
         </div>
       ) : null}
 
+      {pair !== null && showsPanes ? (
+        <OutputPaneGroup>
+          <OutputPane
+            kind={config.outputKind}
+            output={pair.leftOutput}
+            testId="practice-option-a"
+            label={leftLabel}
+          />
+          <OutputPane
+            kind={config.outputKind}
+            output={pair.rightOutput}
+            testId="practice-option-b"
+            label={rightLabel}
+          />
+        </OutputPaneGroup>
+      ) : null}
+
       {pair !== null && showsPair ? (
         <>
-          <OutputPaneGroup>
-            <OutputPane
-              kind={config.outputKind}
-              output={pair.leftOutput}
-              testId="practice-option-a"
-              label={PRACTICE_LABELS.left}
-            />
-            <OutputPane
-              kind={config.outputKind}
-              output={pair.rightOutput}
-              testId="practice-option-b"
-              label={PRACTICE_LABELS.right}
-            />
-          </OutputPaneGroup>
           <div role="group" aria-label="Your choice" className="flex flex-wrap gap-3">
             {(['left', 'right', 'tie'] as const).map((choice) => (
               <Button
@@ -332,13 +364,14 @@ export function PracticeScreen({
 
       {shown === 'reveal-shown' ? (
         <div data-testid={PRACTICE_LOCAL_IDS.reveal} role="status" className="flex flex-col gap-3">
-          <p className="text-body font-semibold">
-            {side === 'left'
-              ? PRACTICE_LABELS.workflowLeft
-              : side === 'right'
-                ? PRACTICE_LABELS.workflowRight
-                : PRACTICE_LABELS.unreadable}
-          </p>
+          {side === null ? (
+            <p className="text-body font-semibold">{PRACTICE_LABELS.unreadable}</p>
+          ) : null}
+          {pickedText !== null ? (
+            <p data-testid={PRACTICE_LOCAL_IDS.picked} className="text-body font-semibold">
+              {pickedText}
+            </p>
+          ) : null}
           <div>
             <Button
               type="button"
@@ -353,9 +386,14 @@ export function PracticeScreen({
       ) : null}
 
       {shown === 'pair-ready' || shown === 'submitting' || shown === 'reveal-shown' ? (
-        <p data-testid={PRACTICE_LOCAL_IDS.disclaimer} className={`text-body ${secondary.text}`}>
-          {PRACTICE_NEVER_COUNTS_TEXT}
-        </p>
+        <>
+          <p data-testid={PRACTICE_LOCAL_IDS.disclaimer} className={`text-body ${secondary.text}`}>
+            {PRACTICE_NEVER_COUNTS_TEXT}
+          </p>
+          <p data-testid={PRACTICE_LOCAL_IDS.verdictRule} className={`text-small ${secondary.text}`}>
+            {VERDICT_RULE_TEXT}
+          </p>
+        </>
       ) : null}
 
       {shown === 'error' && ballotError !== null ? (
