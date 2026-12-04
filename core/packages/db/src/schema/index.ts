@@ -54,10 +54,12 @@ export type {
   BallotRow,
 } from './ballots.js';
 
-export { guest_sessions, judge_sessions } from './sessions.js';
+export { guest_sessions, judge_invitations, judge_sessions } from './sessions.js';
 export type {
   GuestSessionInsert,
   GuestSessionRow,
+  JudgeInvitationInsert,
+  JudgeInvitationRow,
   JudgeSessionInsert,
   JudgeSessionRow,
 } from './sessions.js';

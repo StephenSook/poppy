@@ -1,0 +1,709 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the migration files in `core/packages/db/drizzle`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628645
+      },
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366644229
+      },
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366709026
+      }
+    ],
+    "1.2 Write the migration test": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628654
+      },
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366710850
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370501595
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370505994
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370568799
+      }
+    ],
+    "2.1 Create `core/packages/contract/src/routes/practice.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628663
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370573731
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370601474
+      }
+    ],
+    "2.2 Extend `core/packages/contract/src/routes/voter.ts` and `core/packages/contract/src/common.ts` if needed": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628672
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370604169
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370643202
+      }
+    ],
+    "2.3 Extend the registry and the guard": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628682
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370645296
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370728323
+      }
+    ],
+    "2.4 Write property test for the forbidden-key exceptions": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628691
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370731390
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370831026
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370833363
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370870127
+      }
+    ],
+    "2.5 Write unit tests for the new schemas and routes": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628700
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370870293
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370920442
+      }
+    ],
+    "2.6 Regenerate `core/packages/contract/openapi.json` in this same commit": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628709
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370920691
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371069725
+      }
+    ],
+    "3.1 Confirm the regenerated document": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628719
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371072164
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371094885
+      }
+    ],
+    "3.2 Extend the openapi tests": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628728
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371094905
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371138364
+      }
+    ],
+    "4.1 Implement `judgeAuth` and the cross-class checks": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628738
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371138394
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371202039
+      }
+    ],
+    "4.2 Add the judge branch to V1 in `core/services/api/src/routes/voter.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628749
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371202059
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371238854
+      }
+    ],
+    "4.3 Write property test for caller-class separation": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628759
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371239080
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371302431
+      }
+    ],
+    "4.4 Write property test for byte-identical not-found": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628769
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371302462
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371374444
+      }
+    ],
+    "4.5 Write unit tests for redemption": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628778
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371374462
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371448609
+      }
+    ],
+    "5.1 Add the X3 handler in `core/services/api/src/routes/practice.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628788
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371448638
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371653651
+      }
+    ],
+    "5.2 Write property test for X3 repeat and per-session order": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628797
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371653675
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371765539
+      }
+    ],
+    "5.3 Write property test for pair provenance": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628806
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371765559
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371858755
+      }
+    ],
+    "5.4 Write unit tests for X3": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628815
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371858980
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371953010
+      }
+    ],
+    "6.1 Add the X4 handler in `core/services/api/src/routes/practice.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628824
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371953347
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372030670
+      }
+    ],
+    "6.2 Write property test for ballot idempotence and reveal": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628833
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372030224
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372093326
+      }
+    ],
+    "6.3 Write property test for X3 advance-after-vote and exhaustion": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628842
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372092979
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372163093
+      }
+    ],
+    "6.4 Write unit tests for X4": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628852
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372162546
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372238942
+      }
+    ],
+    "7.1 Add the V6 handler in `core/services/api/src/routes/voter.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628860
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372238964
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372298349
+      }
+    ],
+    "7.2 Write property test for the reveal": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628869
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372298361
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372470585
+      }
+    ],
+    "7.3 Write unit tests for the reveal": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628879
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372470378
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372562604
+      }
+    ],
+    "8.1 Change the contract and the P6 handler together": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628888
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372562342
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372616236
+      }
+    ],
+    "8.2 Write the arenaKind tests": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628897
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372616018
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372707995
+      }
+    ],
+    "9.1 Extend `core/services/api/src/seed.ts` and `core/services/api/src/seed-cli.ts`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628906
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372707705
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372827670
+      }
+    ],
+    "9.2 Write the seed tests": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628915
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372828097
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372893622
+      }
+    ],
+    "10.1 Write property test for practice isolation": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628926
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372893982
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373024472
+      }
+    ],
+    "10.2 Extend Property 3 with the voter-token-on-X3/X4 case": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628934
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373024800
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373075994
+      }
+    ],
+    "10.3 Write the no-payment and scanner coverage tests": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628944
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373075690
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373155296
+      }
+    ],
+    "11. SKIPPED by founder decision - Orval client regeneration happens on `web/foundation`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628952
+      },
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366642269
+      }
+    ],
+    "12.1 Write `docs/practice.md`": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628961
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373160533
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373190905
+      }
+    ],
+    "12.2 Write a docs text test": [
+      {
+        "executionId": "66d4c2b9-3720-4e45-9518-d4efe75d46f6",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796366628970
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373191082
+      },
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373224773
+      }
+    ],
+    "1. Add the four additive migrations": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796370568810
+      }
+    ],
+    "2. Add the practice and reveal contract schemas and the forbidden-key exceptions": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371069735
+      }
+    ],
+    "3. Extend the openapi tests": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371138375
+      }
+    ],
+    "4. Add judge auth and the judge branch of V1": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371448620
+      }
+    ],
+    "5. Implement X3, the next practice pair": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796371953020
+      }
+    ],
+    "6. Implement X4, the practice ballot": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372238954
+      }
+    ],
+    "7. Implement the reveal route": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372562614
+      }
+    ],
+    "8. Add `arenaKind` to the arena list": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372708003
+      }
+    ],
+    "9. Extend the seed module": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796372893632
+      }
+    ],
+    "10. Add the isolation property tests and the remaining caller-class cases": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373155306
+      }
+    ],
+    "12. Document what ran": [
+      {
+        "executionId": "299fc86c-dcde-4a76-b54a-6b96ca6b8c9a",
+        "chatSessionId": "sess_1de54549-0e52-4560-8b52-2d29660e382b",
+        "timestamp": 1796373224783
+      }
+    ]
+  }
+}

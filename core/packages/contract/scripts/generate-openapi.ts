@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { OpenAPIHono } from '@hono/zod-openapi';
+import { JUDGE_SECURITY_SCHEME } from '../src/routes/practice.js';
 import { VOTER_SECURITY_SCHEME } from '../src/routes/voter.js';
 import { registry as shippedRegistry, type ShippedGroup } from '../src/registry.js';
 
@@ -43,6 +44,11 @@ export function buildOpenApiDocument(
     type: 'http',
     scheme: 'bearer',
     description: 'Opaque voter session token from POST /v1/invitations/redeem.',
+  });
+  app.openAPIRegistry.registerComponent('securitySchemes', JUDGE_SECURITY_SCHEME, {
+    type: 'http',
+    scheme: 'bearer',
+    description: 'Opaque judge session token.',
   });
   for (const group of groups) {
     for (const registered of group.routes) {

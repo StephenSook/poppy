@@ -20,19 +20,12 @@ export interface ArenaFixtureItem {
   readonly name: string;
   readonly seeded: boolean;
   readonly summary: string;
-  readonly arenaKind?: string;
+  readonly arenaKind: string;
 }
 
-/**
- * Builds a GET /v1/arenas body. The contract part is parsed with the generated Zod schema first.
- * `arenaKind` is not in the contract yet, so it is added to the items after that parse.
- */
+/** Builds a GET /v1/arenas body, parsed with the generated Zod schema so it matches the contract. */
 export function arenasBody(items: readonly ArenaFixtureItem[]): unknown {
-  const parsed = GetV1Arenas200Response.parse({
-    arenas: items.map(({ arenaKind: _kind, ...rest }) => rest),
-    requestId: 'req-home-0001',
-  });
-  return { ...parsed, arenas: parsed.arenas.map((item, i) => ({ ...item, ...(items[i]?.arenaKind === undefined ? {} : { arenaKind: items[i]?.arenaKind }) })) };
+  return GetV1Arenas200Response.parse({ arenas: items, requestId: 'req-home-0001' });
 }
 
 export function stubArenasResponse(status: number, body: string, contentType = 'application/json'): void {

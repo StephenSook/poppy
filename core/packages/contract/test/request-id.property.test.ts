@@ -95,7 +95,7 @@ const requestIdIssues = (branch: z.ZodObject, value: unknown): number => {
 
 describe('Feature: api-contract, Property 1: every response carries a request id', () => {
   it('Feature: api-contract, Property 1 - the target set covers every shipped route and every problem', () => {
-    expect(shippedRoutes).toHaveLength(15);
+    expect(shippedRoutes).toHaveLength(18);
     expect(headerTargets).toHaveLength(2);
     expect(targets.length).toBeGreaterThan(PROBLEM_NAMES.length);
   });

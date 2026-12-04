@@ -30,13 +30,14 @@ const seat = { status: 'open', castCount: 1, ballotCount: 4, deadlineAt: '2030-0
 type Parser = { safeParse: (v: unknown) => { success: boolean } };
 
 describe('route set', () => {
-  it('declares five routes under /v1 with the right methods and paths', () => {
+  it('declares six routes under /v1 with the right methods and paths', () => {
     expect(voterRoutes.map((r) => `${r.method} ${r.path}`)).toEqual([
       'post /v1/invitations/redeem',
       'post /v1/rounds/{roundId}/seat',
       'get /v1/rounds/{roundId}/seat/next-pair',
       'post /v1/rounds/{roundId}/ballots',
       'get /v1/rounds/{roundId}/seat/progress',
+      'get /v1/rounds/{roundId}/seat/reveal',
     ]);
   });
 

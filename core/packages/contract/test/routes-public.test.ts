@@ -188,9 +188,16 @@ describe('StatusResponse', () => {
 
 describe('seeded flag and seed commitment', () => {
   it('requires seeded on arena items', () => {
-    const item = { arenaId: 'a', name: 'n', summary: '', currentRoundId: null };
+    const item = { arenaId: 'a', arenaKind: 'k', name: 'n', summary: '', currentRoundId: null };
     expect(ArenaListResponse.safeParse({ requestId: 'r', arenas: [{ ...item, seeded: true }] }).success).toBe(true);
     expect(ArenaListResponse.safeParse({ requestId: 'r', arenas: [item] }).success).toBe(false);
+  });
+  it('requires arenaKind on arena items and refuses an empty one', () => {
+    const item = { arenaId: 'a', arenaKind: 'kind-a', name: 'n', summary: '', currentRoundId: null, seeded: false };
+    expect(ArenaListResponse.safeParse({ requestId: 'r', arenas: [item] }).success).toBe(true);
+    const { arenaKind: _kind, ...without } = item;
+    expect(ArenaListResponse.safeParse({ requestId: 'r', arenas: [without] }).success).toBe(false);
+    expect(ArenaListResponse.safeParse({ requestId: 'r', arenas: [{ ...item, arenaKind: '' }] }).success).toBe(false);
   });
   it('requires seeded on the round card', () => {
     expect(RoundCardResponse.safeParse(card).success).toBe(true);

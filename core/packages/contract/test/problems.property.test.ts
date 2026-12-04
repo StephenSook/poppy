@@ -63,7 +63,7 @@ describe('Feature: api-contract, Property 4: The problem registry is consistent'
   it('Feature: api-contract, Property 4: every non-reserved problem type is returned by at least one shipped route', () => {
     // The route groups are registered by importing the registry. Routes load before the snapshot above.
     const shippedIds = new Set(shippedRoutes.map((r) => r.id));
-    expect(shippedIds.size).toBe(15);
+    expect(shippedIds.size).toBe(18);
     const returnedByShipped = (e: ProblemType): string[] => e.routes.filter((id) => shippedIds.has(id));
     fc.assert(
       fc.property(nameArb, (name) => {

@@ -23,7 +23,7 @@ function itemsArb(withKinds: boolean): fc.Arbitrary<ArenaFixtureItem[]> {
         summary: word,
         seeded: fc.boolean(),
         hasRound: fc.boolean(),
-        kind: withKinds ? fc.option(kindArb, { nil: undefined }) : fc.constant(undefined),
+        kind: withKinds ? kindArb : fc.constant('design'),
       }),
       { maxLength: 6 },
     )
@@ -35,7 +35,7 @@ function itemsArb(withKinds: boolean): fc.Arbitrary<ArenaFixtureItem[]> {
           name: `n${String(i)}${row.name}`,
           summary: `s${String(i)}${row.summary}`,
           seeded: row.seeded,
-          ...(row.kind === undefined ? {} : { arenaKind: row.kind }),
+          arenaKind: row.kind,
         }),
       ),
     );
@@ -74,13 +74,12 @@ describe('Feature: vote-ui, Property 2: Arena list rendering surfaces every aren
   });
 });
 
-describe('Feature: vote-ui, Property 24: arenaMatchesConfig shows an item exactly when it has no arenaKind or its arenaKind equals the config\'s', () => {
+describe('Feature: vote-ui, Property 24: arenaMatchesConfig shows an item exactly when the config has no arenaKind or the item\'s arenaKind equals it', () => {
   // **Validates: Requirements 1.8, 1.9, 2.7, 2.8**
-  it('Feature: vote-ui, Property 24: arenaMatchesConfig is true exactly for no kind or an equal kind', () => {
+  it('Feature: vote-ui, Property 24: arenaMatchesConfig is true exactly for a config with no kind or an equal kind', () => {
     fc.assert(
-      fc.property(fc.option(kindArb, { nil: undefined }), fc.option(kindArb, { nil: undefined }), (itemKind, configKind) => {
-        const item = itemKind === undefined ? {} : { arenaKind: itemKind };
-        expect(arenaMatchesConfig(item, config(configKind))).toBe(itemKind === undefined || itemKind === configKind);
+      fc.property(kindArb, fc.option(kindArb, { nil: undefined }), (itemKind, configKind) => {
+        expect(arenaMatchesConfig({ arenaKind: itemKind }, config(configKind))).toBe(configKind === undefined || itemKind === configKind);
       }),
       { numRuns: 100 },
     );

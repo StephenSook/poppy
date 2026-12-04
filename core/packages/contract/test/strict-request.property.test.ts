@@ -54,6 +54,11 @@ VALID['post /v1/rounds/{roundId}/ballots body'] = fc.record({
   ballotToken: idArb,
   choice: fc.constantFrom('left', 'right', 'tie'),
 });
+VALID['post /v1/rounds/{roundId}/practice/ballots body'] = fc.record({
+  pairId: idArb,
+  ballotToken: idArb,
+  choice: fc.constantFrom('left', 'right', 'tie'),
+});
 
 const extraKeyArb = fc.oneof(
   fc.constantFrom('__proto__', 'constructor', 'toString', 'hasOwnProperty', 'prototype', '', ' ', 'ünï-キー-🙂', 'extra', 'arm', 'roundId'),

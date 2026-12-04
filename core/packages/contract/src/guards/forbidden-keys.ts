@@ -25,10 +25,13 @@ export const FORBIDDEN_KEY_PATTERNS: readonly RegExp[] = [
 /**
  * The single documented exception, keyed by schema id, as exact dotted key paths (array items
  * as "[]"). A forbidden key is excepted only at the path listed, never by its name elsewhere.
- * PLANNED: the practice spec, whose response holds the workflow's output id at reveal.workflowOutputId.
+ * Two exceptions exist: the practice ballot response holds the workflow's output id at
+ * reveal.workflowOutputId, and the reveal response holds it at ballots[].workflowOutputId
+ * (the available: true branch only, see BRANCH_ALLOWLISTS).
  */
 export const KEY_EXCEPTIONS: Readonly<Record<string, readonly string[]>> = {
   PracticeBallotResponse: ['reveal.workflowOutputId'],
+  RevealResponse: ['ballots[].workflowOutputId'],
 };
 
 /**
@@ -49,6 +52,15 @@ const NEXT_PAIR_PAIR_PATHS = [
   ...PAIR_VIEW_PATHS.map((k) => `pair.${k}`),
 ] as const;
 
+const REVEAL_TRUE_PATHS = [
+  'requestId',
+  'available',
+  'ballots',
+  'ballots[].pairId',
+  'ballots[].choice',
+  'ballots[].workflowOutputId',
+] as const;
+
 export const SCHEMA_ALLOWLISTS: Readonly<Record<string, readonly string[]>> = {
   PairView: PAIR_VIEW_PATHS,
   NextPairResponse: NEXT_PAIR_PAIR_PATHS,
@@ -56,8 +68,9 @@ export const SCHEMA_ALLOWLISTS: Readonly<Record<string, readonly string[]>> = {
   SeatResponse: SEAT_PATHS,
   SeatProgressResponse: SEAT_PATHS,
   RedeemResponse: ['requestId', 'sessionToken', 'expiresAt', 'role'],
-  // PLANNED (practice spec): the one schema that may name the workflow's output.
+  NextPracticePairResponse: ['requestId', 'pair', 'ballotToken', ...PAIR_VIEW_PATHS.map((k) => `pair.${k}`)],
   PracticeBallotResponse: ['requestId', 'recorded', 'reveal', 'reveal.workflowOutputId'],
+  RevealResponse: REVEAL_TRUE_PATHS,
 };
 
 /**
@@ -76,6 +89,13 @@ export const BRANCH_ALLOWLISTS: Readonly<Record<string, BranchAllowlist>> = {
     branches: {
       pair: NEXT_PAIR_PAIR_PATHS,
       'seat-done': ['requestId', 'status'],
+    },
+  },
+  RevealResponse: {
+    discriminator: 'available',
+    branches: {
+      false: ['requestId', 'available'],
+      true: REVEAL_TRUE_PATHS,
     },
   },
 };
@@ -292,6 +312,16 @@ function openKeySetPaths(schema: z.ZodType): string[] {
   return [...out];
 }
 
+/**
+ * The allowlist for a discriminator value. String, boolean and number values are looked up by
+ * String(value), so branch keys stay strings ('true', 'false'). Anything else has no branch.
+ */
+function branchList(config: BranchAllowlist, tag: unknown): readonly string[] | undefined {
+  if (typeof tag !== 'string' && typeof tag !== 'boolean' && typeof tag !== 'number') return undefined;
+  const key = String(tag);
+  return Object.hasOwn(config.branches, key) ? config.branches[key] : undefined;
+}
+
 /** Check each branch of a discriminated union against its own allowlist. Fails closed. */
 function branchViolations(schema: z.ZodType, schemaId: string, config: BranchAllowlist): string[] {
   const json = z.toJSONSchema(schema, { io: 'output' }) as Json;
@@ -316,7 +346,7 @@ function branchViolations(schema: z.ZodType, schemaId: string, config: BranchAll
     const props = isObject(branch['properties']) ? (branch['properties'] as Json) : {};
     const disc = props[config.discriminator];
     const value = isObject(disc) ? disc['const'] : undefined;
-    const list = typeof value === 'string' ? config.branches[value] : undefined;
+    const list = branchList(config, value);
     if (list === undefined) {
       out.push(`(branch ${String(value)})`);
       continue;
@@ -347,7 +377,7 @@ export function findForbiddenKeys(value: unknown, opts?: { schemaId?: string }):
 
   if (branchConfig !== undefined) {
     const tag = isObject(value) && !Array.isArray(value) ? value[branchConfig.discriminator] : undefined;
-    const list = typeof tag === 'string' && Object.hasOwn(branchConfig.branches, tag) ? branchConfig.branches[tag] : undefined;
+    const list = branchList(branchConfig, tag);
     if (list === undefined) {
       unknownBranch = true;
       allow = []; // fail closed: nothing is allowed under an unknown branch
