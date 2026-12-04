@@ -1,13 +1,9 @@
 import type { ArenaConfig } from '../arenaConfig.ts';
 
 /**
- * The one place the item's `arenaKind` is read. The generated client does not carry the field on
- * `GET /v1/arenas` items yet, so it is read as an optional field. When the generated type gains
- * it, only this parameter type changes.
+ * The one place the item's `arenaKind` is read. Every `GET /v1/arenas` item carries it, so an app
+ * shows exactly its own arena. An app config with no `arenaKind` shows every arena.
  */
-export function arenaMatchesConfig<T extends object>(
-  item: T & { readonly arenaKind?: string },
-  config: ArenaConfig,
-): boolean {
-  return item.arenaKind === undefined || item.arenaKind === config.arenaKind;
+export function arenaMatchesConfig(item: { readonly arenaKind: string }, config: ArenaConfig): boolean {
+  return config.arenaKind === undefined || item.arenaKind === config.arenaKind;
 }
