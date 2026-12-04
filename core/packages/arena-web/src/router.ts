@@ -9,7 +9,7 @@ import { PracticeScreen } from './screens/PracticeScreen.tsx';
 import { SeatDoneScreen } from './screens/SeatDoneScreen.tsx';
 import { VerdictScreen } from './screens/VerdictScreen.tsx';
 import { VoteScreen } from './screens/VoteScreen.tsx';
-import { getSessionToken } from './session.ts';
+import { getJudgeSessionToken, getSessionToken } from './session.ts';
 
 /** Builds the shared route tree: Home, Join, Vote, Seat done, Verdict list and Verdict detail. */
 export function createArenaRouteTree(config: ArenaConfig) {
@@ -49,7 +49,7 @@ export function createArenaRouteTree(config: ArenaConfig) {
     getParentRoute: () => rootRoute,
     path: '/practice/$roundId',
     beforeLoad: () => {
-      if (getSessionToken() === null) {
+      if (getJudgeSessionToken() === null) {
         throw redirect({ to: '/judge' });
       }
     },

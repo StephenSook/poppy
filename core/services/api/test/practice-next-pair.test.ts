@@ -240,4 +240,76 @@ describe.skipIf(!HAS_DB)('X3 handler (database)', () => {
     expect(NextPracticePairResponse.safeParse(result.body).success).toBe(true);
     expect(await pairCount(roundId)).toBe(1);
   });
+
+  /** Stores one ok run for a version and task and returns its id. Output text is a TEST FIXTURE. */
+  async function insertRun(versionId: string, taskId: string, text: string): Promise<string> {
+    const at = new Date(world.clock.now).toISOString();
+    const runId = randomUUID();
+    const key = `test/${runId}`;
+    world.outputs.put(key, text);
+    await world.deps.pool.query(
+      `INSERT INTO runs (id, workflow_version_id, task_id, envelope_hash, model, effort, harness_ref, input_tokens,
+                         output_tokens, cost_usd_cents, wall_seconds, output_hash, output_s3_key, status, created_at)
+       VALUES ($1, $2, $3, 'fixture', 'fixture', 'fixture', 'test', 0, 0, 0, 0, $4, $5, 'ok', $6)`,
+      [runId, versionId, taskId, sha256Hex(text), key, at],
+    );
+    return runId;
+  }
+
+  async function practiceTaskIds(setId: string): Promise<string[]> {
+    const result = await world.deps.pool.query<{ id: string }>('SELECT id FROM tasks WHERE task_set_id = $1', [setId]);
+    return result.rows.map((row) => row.id);
+  }
+
+  /** Another round, in its own arena, whose baseline version gets an ok run on every practice task. */
+  async function strangerBaselineRuns(setId: string): Promise<{ marker: string; runIds: string[] }> {
+    const other = await seeded(world, {
+      arena: { kind: `test-practice-other-${randomUUID()}`, name: 'Other arena', summary: 'Created by the API test suite.' },
+    });
+    const marker = `TEST FIXTURE stranger baseline ${randomUUID()}`;
+    const runIds: string[] = [];
+    for (const taskId of await practiceTaskIds(setId)) {
+      runIds.push(await insertRun(other.baselineVersionId, taskId, `${marker} ${taskId}`));
+    }
+    return { marker, runIds };
+  }
+
+  it('never picks another round baseline as the workflow, even with an ok run on the practice task', async () => {
+    const { roundId, setId } = await arenaWith({ cls: 'practice', retired: true, runs: true });
+    const stranger = await strangerBaselineRuns(setId as string);
+    // Fresh judge sessions see the practice tasks in different orders, so several cover every task.
+    for (let i = 0; i < 6; i++) {
+      const result = await x3(roundId);
+      expect(result.status).toBe(200);
+      expect(result.text).not.toContain(stranger.marker);
+      for (const runId of stranger.runIds) expect(result.text).not.toContain(runId);
+    }
+    const stored = await world.deps.pool.query<{ left_run_id: string; right_run_id: string }>(
+      'SELECT left_run_id, right_run_id FROM sealed.pairs WHERE round_id = $1',
+      [roundId],
+    );
+    expect(stored.rows.length).toBeGreaterThan(0);
+    for (const row of stored.rows) {
+      expect(stranger.runIds).not.toContain(row.left_run_id);
+      expect(stranger.runIds).not.toContain(row.right_run_id);
+    }
+  });
+
+  it('refuses (404, no pair) when only another round baseline has a run beside this round baseline', async () => {
+    const { roundId, setId } = await arenaWith({ cls: 'practice', retired: true, runs: false });
+    const round = await world.deps.pool.query<{ baseline_version_id: string }>(
+      'SELECT baseline_version_id FROM rounds WHERE id = $1',
+      [roundId],
+    );
+    const baseline = round.rows[0]?.baseline_version_id as string;
+    for (const taskId of await practiceTaskIds(setId as string)) {
+      await insertRun(baseline, taskId, `TEST FIXTURE own baseline ${taskId}`);
+    }
+    await strangerBaselineRuns(setId as string);
+    const before = await pairCount(roundId);
+    const result = await x3(roundId);
+    expect(result.status).toBe(404);
+    expect(result.body['pair']).toBeUndefined();
+    expect(await pairCount(roundId)).toBe(before);
+  });
 });

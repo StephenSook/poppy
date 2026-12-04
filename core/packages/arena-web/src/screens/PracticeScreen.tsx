@@ -21,7 +21,7 @@ import { revealAvailabilityFrom } from '../hooks/useRevealContext.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import type { Choice } from '../lib/keys.ts';
 import { VERDICT_RULE_TEXT } from '../lib/verdictRule.ts';
-import { clearSessionToken } from '../session.ts';
+import { clearJudgeSessionToken } from '../session.ts';
 
 /** The exact detail the API sends when every practice pair has been seen. */
 export const PRACTICE_SEEN_EVERY_PAIR_TEXT = 'You have seen every practice pair.';
@@ -135,7 +135,12 @@ export function PracticeScreen({
   const shown = asPracticeState(state);
 
   const nextPair = usePracticeNextPair(roundId);
-  const consumedAt = useRef(0);
+  // Only an answer fetched after this screen mounted is shown. A cached pair from an earlier
+  // visit is never consumed.
+  const consumedAt = useRef(Number.POSITIVE_INFINITY);
+  useEffect(() => {
+    if (consumedAt.current === Number.POSITIVE_INFINITY) consumedAt.current = Date.now() - 1;
+  }, []);
   const [pair, setPair] = useState<HeldPair | null>(null);
   const [revealId, setRevealId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Choice | null>(null);
@@ -149,7 +154,7 @@ export function PracticeScreen({
   const [signedOut, setSignedOut] = useState(false);
   const signOut = useCallback((error: ClientError): boolean => {
     if (!isUnauthorized(error)) return false;
-    clearSessionToken();
+    clearJudgeSessionToken();
     setSignedOut(true);
     return true;
   }, []);

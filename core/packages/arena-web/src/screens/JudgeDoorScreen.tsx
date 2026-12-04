@@ -8,7 +8,7 @@ import { useRedeem } from '../hooks/useRedeem.ts';
 import { readEntryParams } from '../lib/entryParams.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { VERDICT_RULE_TEXT } from '../lib/verdictRule.ts';
-import { setSessionRole, setSessionToken } from '../session.ts';
+import { storeRedeemedSession } from '../session.ts';
 
 /**
  * Ids for this screen. `screen` and `submit` come from the shared contract; the rest are
@@ -57,8 +57,9 @@ export function JudgeDoorScreen() {
     if (code === '' || redeem.isPending) return;
     redeem.mutate(code, {
       onSuccess: (response) => {
-        setSessionToken(response.sessionToken);
-        setSessionRole(response.role);
+        // A judge token goes to the judge slot and a voter token to the voter slot. Neither
+        // redemption clears the other session.
+        storeRedeemedSession(response);
         if (entry.round === null) {
           setEntered(true);
         } else if (response.role === 'judge') {

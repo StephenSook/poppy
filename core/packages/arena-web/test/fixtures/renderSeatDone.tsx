@@ -43,6 +43,7 @@ export const revealCalls: { method: string; path: string; headers: Record<string
 export function renderSeatDone(
   entry = `/seat-done/${SEAT_DONE_ROUND_ID}`,
   reply: RevealReply = revealBody({ available: false }),
+  options: { readonly client?: QueryClient; readonly hold?: boolean } = {},
 ) {
   revealCalls.length = 0;
   configureApiClient(TEST_BASE_URL);
@@ -54,6 +55,8 @@ export function renderSeatDone(
         path: new URL(url).pathname,
         headers: Object.fromEntries(new Headers(init?.headers).entries()),
       });
+      // A held reply never answers, so the screen stays on its pending request.
+      if (options.hold === true) return new Promise<Response>(() => undefined);
       return Promise.resolve(
         new Response(reply.body, { status: reply.status, headers: { 'content-type': reply.contentType } }),
       );
@@ -69,9 +72,11 @@ export function renderSeatDone(
     routeTree: root.addChildren([seatDone]),
     history: createMemoryHistory({ initialEntries: [entry] }),
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
-  });
+  const client =
+    options.client ??
+    new QueryClient({
+      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
+    });
   return {
     ...render(createElement(QueryClientProvider, { client }, createElement(RouterProvider, { router }))),
     router,

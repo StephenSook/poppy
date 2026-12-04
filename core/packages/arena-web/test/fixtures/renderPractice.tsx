@@ -22,8 +22,7 @@ import { vi } from 'vitest';
 import {
   PRACTICE_SEEN_EVERY_PAIR_TEXT,
   PracticeScreen,
-  setSessionRole,
-  setSessionToken,
+  setJudgeSessionToken,
   type ArenaConfig,
   type OutputKind,
 } from '../../src/index.ts';
@@ -179,9 +178,12 @@ export function parseBallotBody(body: unknown): unknown {
 }
 
 /** Renders PracticeScreen at /practice/ROUND beside marker routes for the judge door and Home. */
-export function renderPractice(config: ArenaConfig, token = 'synthetic-session-token') {
-  setSessionToken(token);
-  setSessionRole('judge');
+export function renderPractice(
+  config: ArenaConfig,
+  token = 'synthetic-session-token',
+  client = newPracticeClient(),
+) {
+  setJudgeSessionToken(token);
   const root = createRootRoute();
   const practice = createRoute({
     getParentRoute: () => root,
@@ -203,11 +205,15 @@ export function renderPractice(config: ArenaConfig, token = 'synthetic-session-t
     routeTree: root.addChildren([practice, judge, home]),
     history: createMemoryHistory({ initialEntries: [`/practice/${PRACTICE_ROUND_ID}`] }),
   });
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
-  });
   const result = render(createElement(QueryClientProvider, { client }, createElement(RouterProvider, { router })));
   return { ...result, router, client };
+}
+
+/** A query client like the app's, without retries. Pass one in to share a cache across renders. */
+export function newPracticeClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
+  });
 }
 
 export function practiceState(container: HTMLElement): string | null {
