@@ -25,10 +25,11 @@ import { clearSessionToken } from '../session.ts';
 
 /** Visible labels. A side is always named in text, never shown by color alone. */
 export const VOTE_LABELS = {
-  left: 'Left (1)',
-  right: 'Right (2)',
-  tie: 'T',
+  left: 'Left',
+  right: 'Right',
+  tie: 'Tie',
   next: 'Next pair',
+  finish: 'Finish',
   join: 'Enter your invite code',
 } as const;
 
@@ -215,6 +216,14 @@ export function VoteScreen({ roundId, config }: { readonly roundId: string; read
   const loadError = claimError ?? nextPairError;
   const progressReady =
     state === 'recorded' && progress.isSuccess && !progress.isFetching && progress.dataUpdatedAt >= recordedAt;
+  const isLast = progressReady && progress.data.seat.castCount === progress.data.seat.ballotCount;
+
+  /** The last ballot of the seat is in: leave for the seat-done screen. */
+  const finish = useCallback(() => {
+    if (dispatch({ type: 'SEAT_DONE' }) === 'seat-done') {
+      void navigate({ to: '/seat-done/$roundId', params: { roundId } });
+    }
+  }, [dispatch, navigate, roundId]);
 
   return (
     <section {...surfaceAttrs('vote-screen', state)} className={`flex flex-col gap-6 ${body.className}`}>
@@ -256,6 +265,7 @@ export function VoteScreen({ roundId, config }: { readonly roundId: string; read
                 variant="secondary"
                 className={strongFocus}
                 disabled={state !== 'pair-ready'}
+                aria-keyshortcuts={index === 0 ? '1' : index === 1 ? '2' : 't'}
                 onClick={() => {
                   choose(choice);
                 }}
@@ -294,9 +304,15 @@ export function VoteScreen({ roundId, config }: { readonly roundId: string; read
             />
           ) : null}
           <div>
-            <Button type="button" onClick={goNext}>
-              {VOTE_LABELS.next}
-            </Button>
+            {isLast ? (
+              <Button type="button" onClick={finish}>
+                {VOTE_LABELS.finish}
+              </Button>
+            ) : (
+              <Button type="button" onClick={goNext}>
+                {VOTE_LABELS.next}
+              </Button>
+            )}
           </div>
         </div>
       ) : null}

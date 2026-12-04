@@ -18,9 +18,9 @@ This page records the state of the practice work (spec task 12.1, requirements 1
 - Database package: `core/packages/db/src/practice-migrations.test.ts`, 11 tests, for migrations 0157 to 0161.
 - API package: `core/services/api/test/practice-coverage.test.ts`, 14 passed and 1 skipped.
 
-## Written, NOT yet run against a database
+## Ran in CI against a database
 
-`TEST_DATABASE_URL` was not set in this session, so these files have not run against a database. Their results are unknown.
+These files were written without a database in the build session. They then ran in GitHub Actions against a migrated PostgreSQL 17 database on PR 18, and they pass. Before they passed, CI found three problems, each fixed in its own commit: every fixture task body shared one fold_hash (a unique index), the reveal property assumed a seat could outlive the round deadline (the API caps every seat at the round's effective deadline), and two contract tests spelled app names inside core/.
 
 Under `core/services/api/test/`:
 

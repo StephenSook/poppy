@@ -69,13 +69,15 @@ describe('design shell root route', () => {
     expect(container.querySelector('[id*="debug" i],[class*="debug" i],[data-testid*="debug" i]')).toBeNull();
   });
 
-  it('has the root and all six shared paths in the route tree', async () => {
+  it('has the root and all shared paths in the route tree', async () => {
     const { router } = await renderRoot();
     expect(Object.keys(router.routesById).sort()).toEqual(
       [
         '__root__',
         '/',
         '/join',
+        '/judge',
+        '/practice/$roundId',
         '/vote/$roundId',
         '/seat-done/$roundId',
         '/verdicts',

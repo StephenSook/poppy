@@ -6,12 +6,16 @@ export {
 } from './arenaConfig.ts';
 export type { ArenaConfig, ArenaConfigField, OutputKind } from './arenaConfig.ts';
 export {
+  SESSION_ROLE_KEY,
   SESSION_TOKEN_KEY,
   authHeader,
   clearSessionToken,
+  getSessionRole,
   getSessionToken,
+  setSessionRole,
   setSessionToken,
 } from './session.ts';
+export type { SessionRole } from './session.ts';
 export { IDEMPOTENCY_KEY_HEADER, createClaimKey } from './lib/idempotency.ts';
 export { useArenas } from './hooks/useArenas.ts';
 export { useStatus } from './hooks/useStatus.ts';
@@ -46,6 +50,11 @@ export {
   JOIN_TEST_IDS,
   JoinScreen,
 } from './screens/JoinScreen.tsx';
+export {
+  JUDGE_DOOR_LOCAL_IDS,
+  JUDGE_DOOR_NO_ROUND_TEXT,
+  JudgeDoorScreen,
+} from './screens/JudgeDoorScreen.tsx';
 export { VOTE_LABELS, VoteScreen } from './screens/VoteScreen.tsx';
 export {
   REVEAL_PENDING_TEXT,
@@ -100,6 +109,7 @@ export {
 } from './lib/layout.ts';
 export type { PaneLayout } from './lib/layout.ts';
 export { ArenaRoot } from './components/ArenaRoot.tsx';
+export { StatusBand, STATUS_BAND_TEST_IDS } from './components/StatusBand.tsx';
 export { BloomFooter } from './components/BloomFooter.tsx';
 export { useHeadingFocus } from './hooks/useHeadingFocus.ts';
 export {
@@ -116,6 +126,8 @@ export { GhostMark } from './components/GhostMark.tsx';
 export type { GhostMarkProps } from './components/GhostMark.tsx';
 export {
   JUDGE_DOOR_TEST_IDS,
+  PRACTICE_SCREEN_STATES,
+  PRACTICE_SCREEN_TEST_IDS,
   REVEAL_STATES,
   REVEAL_TEST_IDS,
   SEAT_PROGRESS_TEST_IDS,
@@ -125,9 +137,18 @@ export {
   surfaceAttrs,
   transition,
 } from '../testids.ts';
+export {
+  PRACTICE_NEVER_COUNTS_TEXT,
+  PRACTICE_SEEN_EVERY_PAIR_TEXT,
+  PRACTICE_LABELS,
+  PracticeScreen,
+} from './screens/PracticeScreen.tsx';
+export { usePracticeBallot, usePracticeNextPair } from './hooks/usePractice.ts';
 export type {
   ArenaEvent,
   ArenaState,
+  PracticeScreenState,
+  PracticeScreenTestId,
   JudgeDoorTestId,
   RevealContext,
   RevealState,

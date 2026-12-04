@@ -18,6 +18,7 @@ import {
 import { buildProblem } from './fixtures/problems.ts';
 import {
   FakeServer,
+  ROUND_ID,
   SAMPLE_PAIR,
   SEAT_DONE_MARKER_ID,
   WAIT,
@@ -134,7 +135,7 @@ const outputArb = fc.oneof(
 describe('Feature: vote-ui, Property 7: Output panes never carry identity, regardless of output content', () => {
   // **Validates: Requirements 4.5**
   it(
-    'Feature: vote-ui, Property 7: only "Left (1)" and "Right (2)" label the panes, and no id or identity field is rendered',
+    'Feature: vote-ui, Property 7: only "Left" and "Right" label the panes, and no id or identity field is rendered',
     async () => {
       await fc.assert(
         fc.asyncProperty(
@@ -169,7 +170,8 @@ describe('Feature: vote-ui, Property 7: Output panes never carry identity, regar
               await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
 
               const captions = [...container.querySelectorAll('figcaption')].map((el) => el.textContent);
-              expect(captions).toEqual(['Left (1)', 'Right (2)']);
+              expect(captions).toEqual([VOTE_LABELS.left, VOTE_LABELS.right]);
+              expect(captions).toEqual(['Left', 'Right']);
 
               const html = container.innerHTML;
               for (const secret of [pair.pairId, pair.ballotToken, pair.leftOutputId, pair.rightOutputId, uid]) {
@@ -456,6 +458,142 @@ describe('Feature: vote-ui, Property 15: Ballot retry reuses the original ballot
             }
           },
         ),
+        RUNS,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe('Feature: judge-door, Property 10 (Vote side): both panes sit under fixed labels', () => {
+  // **Validates: Requirements 6.7**
+  it(
+    'Feature: judge-door, Property 10: the Vote screen names its panes exactly Left and Right for any outputs',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(kindArb, outputArb, outputArb, async (kind, leftOutput, rightOutput) => {
+          try {
+            const pair: PairFixture = { ...SAMPLE_PAIR, leftOutput, rightOutput };
+            const { container } = await mountAtPairReady(new FakeServer(), pair, kind);
+            expect([...container.querySelectorAll('figcaption')].map((el) => el.textContent)).toEqual(['Left', 'Right']);
+            expect(VOTE_LABELS.left).toBe('Left');
+            expect(VOTE_LABELS.right).toBe('Right');
+            if (kind === 'html') {
+              expect([...container.querySelectorAll('iframe')].map((el) => el.getAttribute('title'))).toEqual([
+                'Left output',
+                'Right output',
+              ]);
+            }
+          } finally {
+            endRun();
+          }
+        }),
+        RUNS,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe('Feature: judge-door, Property 11: choice buttons carry the key hint only in a separate element', () => {
+  // **Validates: Requirements 6.5, 6.6**
+  it(
+    'Feature: judge-door, Property 11: each button text node is the bare label; the hint is an aria-hidden kbd sibling',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(kindArb, async (kind) => {
+          try {
+            const { container } = await mountAtPairReady(new FakeServer(), SAMPLE_PAIR, kind);
+            const group = within(container).getByRole('group', { name: 'Your choice' });
+            const buttons = within(group).getAllByRole('button');
+            expect(buttons.map((b) => b.getAttribute('aria-keyshortcuts'))).toEqual(['1', '2', 't']);
+            for (const [index, button] of buttons.entries()) {
+              const label = BUTTON_LABEL[index] as string;
+              expect(button.getAttribute('aria-label')).toBeNull();
+              expect(within(group).getByRole('button', { name: label })).toBe(button);
+              const kbds = button.querySelectorAll('kbd');
+              expect(kbds).toHaveLength(1);
+              expect(kbds[0]?.getAttribute('aria-hidden')).toBe('true');
+              const textOutsideKbd = [...button.childNodes]
+                .filter((node) => node.nodeName !== 'KBD')
+                .map((node) => node.textContent)
+                .join('');
+              expect(textOutsideKbd).toBe(label);
+              expect(textOutsideKbd).not.toMatch(/[0-9()]/);
+            }
+          } finally {
+            endRun();
+          }
+        }),
+        RUNS,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+const countsArb = fc
+  .tuple(fc.nat({ max: 1000 }), fc.nat({ max: 1000 }))
+  .map(([a, b]) => ({ castCount: Math.min(a, b), ballotCount: Math.max(a, b) }));
+
+describe('Feature: judge-door, Property 26: Finish and Next pair are shown by the progress comparison alone', () => {
+  // **Validates: Requirements 6.1, 6.3**
+  it(
+    'Feature: judge-door, Property 26: Finish when castCount equals ballotCount, otherwise Next pair, never both',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(countsArb, keyArb, async ({ castCount, ballotCount }, key) => {
+          try {
+            const server = new FakeServer();
+            const { container } = await mountAtPairReady(server, SAMPLE_PAIR);
+            server.push('ballots', json(200, recordedBody())).push('progress', json(200, progressBody(castCount, ballotCount)));
+            act(() => {
+              pressKey(key);
+            });
+            await waitFor(() => expect(byId(container, 'seat-progress-count')).not.toBeNull(), WAIT);
+            const finish = within(container).queryAllByRole('button', { name: VOTE_LABELS.finish });
+            const next = within(container).queryAllByRole('button', { name: VOTE_LABELS.next });
+            if (castCount === ballotCount) {
+              expect(finish).toHaveLength(1);
+              expect(next).toHaveLength(0);
+            } else {
+              expect(finish).toHaveLength(0);
+              expect(next).toHaveLength(1);
+            }
+          } finally {
+            endRun();
+          }
+        }),
+        RUNS,
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("Feature: judge-door, Property 27: Finish always navigates to this round's seat-done screen", () => {
+  // **Validates: Requirements 6.2**
+  it(
+    'Feature: judge-door, Property 27: pressing Finish lands on seat-done for the round, with no further next-pair call',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(fc.integer({ min: 0, max: 1000 }), keyArb, async (total, key) => {
+          try {
+            const server = new FakeServer();
+            const { container } = await mountAtPairReady(server, SAMPLE_PAIR);
+            server.push('ballots', json(200, recordedBody())).push('progress', json(200, progressBody(total, total)));
+            act(() => {
+              pressKey(key);
+            });
+            await waitFor(() => expect(byId(container, 'seat-progress-count')).not.toBeNull(), WAIT);
+            fireEvent.click(within(container).getByRole('button', { name: VOTE_LABELS.finish }));
+            await waitFor(() => expect(byId(container, SEAT_DONE_MARKER_ID)?.textContent).toBe(ROUND_ID), WAIT);
+            expect(server.callsTo('nextPair')).toHaveLength(1);
+            expect(server.unexpected).toEqual([]);
+          } finally {
+            endRun();
+          }
+        }),
         RUNS,
       );
     },

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { scanBannedWords } from '../../checks/src/scanBannedWords.js';
 import {
   JUDGE_DOOR_TEST_IDS,
+  PRACTICE_SCREEN_STATES,
+  PRACTICE_SCREEN_TEST_IDS,
   REVEAL_STATES,
   REVEAL_TEST_IDS,
   SEAT_PROGRESS_TEST_IDS,
@@ -56,6 +58,23 @@ describe('Testid_Contract lists', () => {
     expect([...SEAT_PROGRESS_TEST_IDS]).toEqual(['seat-progress', 'seat-progress-count']);
     expect([...VERDICT_BLOCK_TEST_IDS]).toEqual(['verdict-block', 'verdict-label', 'verdict-icon']);
     expect([...JUDGE_DOOR_TEST_IDS]).toEqual(['judge-door', 'judge-door-enter']);
+    expect([...PRACTICE_SCREEN_TEST_IDS]).toEqual([
+      'practice-screen',
+      'practice-option-a',
+      'practice-option-b',
+      'practice-choice-left',
+      'practice-choice-right',
+      'practice-choice-tie',
+      'practice-next',
+    ]);
+    expect([...PRACTICE_SCREEN_STATES]).toEqual([
+      'loading',
+      'pair-ready',
+      'submitting',
+      'reveal-shown',
+      'error',
+    ]);
+    expect((PRACTICE_SCREEN_STATES as readonly string[]).includes('exhausted')).toBe(false);
   });
 
   it('has no duplicate ids or states', () => {
@@ -65,6 +84,7 @@ describe('Testid_Contract lists', () => {
       ...SEAT_PROGRESS_TEST_IDS,
       ...VERDICT_BLOCK_TEST_IDS,
       ...JUDGE_DOOR_TEST_IDS,
+      ...PRACTICE_SCREEN_TEST_IDS,
     ];
     expect(new Set(ids).size).toBe(ids.length);
     const states = [...VOTE_SCREEN_STATES, ...REVEAL_STATES];

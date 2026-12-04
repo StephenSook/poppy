@@ -4,7 +4,7 @@ import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, crea
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
 import { vi } from 'vitest';
-import { HomeScreen, type ArenaConfig } from '../../src/index.ts';
+import { ArenaRoot, HomeScreen, type ArenaConfig } from '../../src/index.ts';
 import { TEST_BASE_URL } from './problems.ts';
 
 export const TEST_CONFIG: ArenaConfig = {
@@ -62,9 +62,9 @@ export function statusBody(fixture: StatusFixture = DEFAULT_STATUS_FIXTURE) {
   });
 }
 
-/** Renders HomeScreen at "/" inside a router that also has /join and /verdicts routes. */
+/** Renders HomeScreen at "/" under ArenaRoot (which holds the status band), beside /join and /verdicts. */
 export function renderHome(config: ArenaConfig = TEST_CONFIG, client?: QueryClient) {
-  const root = createRootRoute();
+  const root = createRootRoute({ component: ArenaRoot });
   const home = createRoute({
     getParentRoute: () => root,
     path: '/',

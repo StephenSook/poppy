@@ -1,12 +1,13 @@
 import { Button, textTokenPairClass } from '@poppy/ui';
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ErrorPanel } from '../components/ErrorPanel.tsx';
 import { GhostMark } from '../components/GhostMark.tsx';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRedeem } from '../hooks/useRedeem.ts';
+import { readEntryParams } from '../lib/entryParams.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
-import { setSessionToken } from '../session.ts';
+import { getSessionRole, getSessionToken, setSessionRole, setSessionToken } from '../session.ts';
 
 export const JOIN_TEST_IDS = {
   screen: 'join-screen',
@@ -24,12 +25,6 @@ export const JOIN_NO_ROUND_TEXT = 'You are in. Choose a round on the home page t
 const body = textTokenPairClass('JoinScreen', 'ink', 'paper');
 const secondary = textTokenPairClass('JoinScreen', 'ink-2', 'paper');
 
-/** Reads the raw query string, so a code is never altered by the router's JSON search parsing. */
-function readEntryParams(searchStr: string): { code: string; round: string | null } {
-  const params = new URLSearchParams(searchStr);
-  return { code: params.get('code') ?? '', round: params.get('round') };
-}
-
 /**
  * Takes an invitation code and redeems it. A `code` in the address fills the field, is removed
  * from the address bar, and is never submitted without the voter pressing the submit control.
@@ -37,7 +32,10 @@ function readEntryParams(searchStr: string): { code: string; round: string | nul
  * carries none.
  */
 export function JoinScreen() {
-  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+  // The router's own searchStr is already JSON-normalised ("0e0" becomes "0"), so read the
+  // history's raw location instead. In the browser that is window.location.search.
+  const router = useRouter();
+  const searchStr = router.history.location.search;
   const navigate = useNavigate();
   const redeem = useRedeem();
   const [joined, setJoined] = useState(false);
@@ -46,13 +44,22 @@ export function JoinScreen() {
 
   // Read once, on the first render, so the field is filled before the address is cleaned.
   const [entry] = useState(() => readEntryParams(searchStr));
-  const [code, setCode] = useState(entry.code);
+  const [code, setCode] = useState(entry.code ?? '');
 
   // Strip the parameters once after mount. The state above already kept their values.
   useEffect(() => {
-    if (entry.code !== '' || entry.round !== null) {
+    if (entry.code !== null || entry.round !== null) {
       void navigate({ to: '/join', search: {}, replace: true });
     }
+  }, [entry, navigate]);
+
+  // A stored session with a round skips redeem and routes by the stored role.
+  useEffect(() => {
+    if (entry.round === null || getSessionToken() === null) return;
+    void navigate({
+      to: getSessionRole() === 'judge' ? '/practice/$roundId' : '/vote/$roundId',
+      params: { roundId: entry.round },
+    });
   }, [entry, navigate]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -61,8 +68,11 @@ export function JoinScreen() {
     redeem.mutate(code, {
       onSuccess: (response) => {
         setSessionToken(response.sessionToken);
+        setSessionRole(response.role);
         if (entry.round === null) {
           setJoined(true);
+        } else if (response.role === 'judge') {
+          void navigate({ to: '/practice/$roundId', params: { roundId: entry.round } });
         } else {
           void navigate({ to: '/vote/$roundId', params: { roundId: entry.round } });
         }

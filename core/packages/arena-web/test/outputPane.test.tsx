@@ -24,17 +24,17 @@ describe('layoutFor', () => {
 describe('OutputPane', () => {
   it('html kind renders a sandboxed iframe with a title and a visible side label', () => {
     const { container, getByText } = render(
-      <OutputPane kind="html" output="<p>hi</p>" testId="vote-option-a" label="Left (1)" />,
+      <OutputPane kind="html" output="<p>hi</p>" testId="vote-option-a" label="Left" />,
     );
     const frame = container.querySelector('iframe');
-    expect(frame?.getAttribute('title')).toBe('Left (1) output');
+    expect(frame?.getAttribute('title')).toBe('Left output');
     expect(frame?.getAttribute('data-testid')).toBe('vote-option-a');
     expect(container.querySelector('pre')).toBeNull();
-    expect(getByText('Left (1)')).toBeTruthy();
+    expect(getByText('Left')).toBeTruthy();
   });
 
   it('html kind grows to 70vh from the desktop breakpoint and stays sandboxed; text kind does not', () => {
-    const html = render(<OutputPane kind="html" output="<p>hi</p>" testId="vote-option-a" label="Left (1)" />);
+    const html = render(<OutputPane kind="html" output="<p>hi</p>" testId="vote-option-a" label="Left" />);
     const frame = html.container.querySelector('iframe');
     expect(frame?.className).toContain('h-96');
     expect(frame?.className).toContain('desktop:h-[70vh]');
@@ -42,7 +42,7 @@ describe('OutputPane', () => {
     expect(frame?.getAttribute('sandbox')).toBe('');
     expect(html.container.querySelector('figure')?.className).toContain('border-2');
     cleanup();
-    const text = render(<OutputPane kind="text" output="x" testId="vote-option-b" label="Right (2)" />);
+    const text = render(<OutputPane kind="text" output="x" testId="vote-option-b" label="Right" />);
     const pre = text.container.querySelector('pre');
     expect(pre?.className).not.toContain('desktop:h-[70vh]');
     expect(pre?.className).toContain('overflow-auto');
@@ -51,7 +51,7 @@ describe('OutputPane', () => {
 
   it('text kind renders no iframe and keeps whitespace styling', () => {
     const { container } = render(
-      <OutputPane kind="text" output={'a\n  b'} testId="vote-option-b" label="Right (2)" />,
+      <OutputPane kind="text" output={'a\n  b'} testId="vote-option-b" label="Right" />,
     );
     expect(container.querySelector('iframe')).toBeNull();
     const pre = container.querySelector('pre');
@@ -62,8 +62,8 @@ describe('OutputPane', () => {
   it('group renders the layout style and both panes', () => {
     const { container } = render(
       <OutputPaneGroup>
-        <OutputPane kind="text" output="x" testId="vote-option-a" label="Left (1)" />
-        <OutputPane kind="text" output="y" testId="vote-option-b" label="Right (2)" />
+        <OutputPane kind="text" output="x" testId="vote-option-a" label="Left" />
+        <OutputPane kind="text" output="y" testId="vote-option-b" label="Right" />
       </OutputPaneGroup>,
     );
     expect(container.querySelector('style')?.textContent).toBe(PANE_LAYOUT_CSS);
