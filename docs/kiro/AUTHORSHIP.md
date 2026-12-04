@@ -560,3 +560,6 @@ merged in PR 9 (requirements, design and steering edits).
 | a583f06 | docs(kiro): add the uptime check to the authorship ledger | other (Claude Code, Stephen's session) |
 | fbd1bd8 | docs: refresh the README authorship split and property counts up to d96fee6 | other (Claude Code, Stephen's session) |
 | 205395a | docs(kiro): replace garbled ellipses in the ledger's shortened subjects | other (Claude Code, Stephen's session) |
+| 53c0a77 | docs(kiro): add PR 34 and the later docs commits to the authorship ledger | other (Claude Code, Stephen's session) |
+| 4238aa0 | fix(arena-web): never retry 4xx API problems so a finished practice set answers at once | Kiro CLI (ACP, driven by Claude Code) |
+| 9603d0e | feat(arena-web): show a Continue voting link on Join when a voter session is stored | Kiro CLI (ACP, driven by Claude Code) |
