@@ -47,6 +47,7 @@ on main are not yet listed.
 | 5bbdebb | build(infra): add the CDK stack for DSQL, the API on Lambda and one CloudFront site per app | other (Claude Code, Stephen's session) |
 | 757aaac | fix(infra): keep the brand lowercase in the stack name | other (Claude Code, Stephen's session) |
 | b21362a | feat(api): connect to Aurora DSQL with IAM tokens and read outputs from S3 | Kiro CLI (ACP, driven by Claude Code) |
+| a92e221 | fix(infra): read the database URL from Secrets Manager; keep DSQL and CloudFront behind flags | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
