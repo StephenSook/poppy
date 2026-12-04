@@ -1,0 +1,58 @@
+{
+  "pbtResults": {
+    "3. Add Error_Panel and error mapping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796359889568
+    }
+  },
+  "executionHistory": {
+    "1. Add `outputKind` to ArenaConfig": [
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359218995
+      },
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359310818
+      }
+    ],
+    "2. Add session storage, auth header and request hooks": [
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359310962
+      },
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359486643
+      }
+    ],
+    "3. Add Error_Panel and error mapping": [
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359488417
+      },
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359941637
+      }
+    ],
+    "4. Add shared route tree and thin apps": [
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796359943333
+      },
+      {
+        "executionId": "996bb278-ba4a-44f6-86d0-ae208defbe63",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796360090812
+      }
+    ]
+  }
+}
