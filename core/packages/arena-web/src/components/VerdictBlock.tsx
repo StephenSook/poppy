@@ -1,5 +1,7 @@
 import type { RatingWorkflowEntry, RoundPlan, WinShare } from '@poppy/engine/browser';
 import { textTokenPairClass } from '@poppy/ui';
+import { prefersReducedMotion } from '../lib/reducedMotion.ts';
+import { IntervalBar } from './IntervalBar.tsx';
 
 export const VERDICT_LISTED_TEXT = 'Listed';
 export const VERDICT_NOT_LISTED_TEXT = 'Not listed';
@@ -94,6 +96,7 @@ export function VerdictBlock({ entry, plan, asOf = null }: VerdictBlockProps) {
       <p data-testid={VERDICT_BLOCK_EXTRA_IDS.interval} className="font-mono text-body">
         {`${formatShare(entry.lower)} to ${formatShare(entry.upper)}`}
       </p>
+      <IntervalBar point={entry.point} lower={entry.lower} upper={entry.upper} reducedMotion={prefersReducedMotion()} />
       <p className={`text-small ${secondary.text}`}>
         n <span data-testid={VERDICT_BLOCK_EXTRA_IDS.n} className="font-mono">{String(countedBallotsN(plan))}</span>
       </p>
