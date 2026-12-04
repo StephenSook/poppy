@@ -6,7 +6,8 @@ count as Kiro use, so it is listed separately and never claimed as Kiro work.
 
 The first section covers the db/migrations and api/vote-loop branches (PRs 10 and 11). The
 section "Earlier commits (Nov 23 to Nov 30)" lists everything on main before those. Merge commits
-are not listed.
+are not listed. A commit that edits this file can't name its own hash, so the newest
+ledger commit is listed by the one after it.
 
 | Commit | Subject | Written by |
 |---|---|---|
@@ -546,3 +547,16 @@ This file itself: other (Claude Code).
 
 What the Kiro IDE also wrote on these branches before they were cut: the data-model spec fixes
 merged in PR 9 (requirements, design and steering edits).
+
+## PR 34 (fixes from the Codex review) and later ledger commits
+
+| Commit | Subject | Written by |
+|---|---|---|
+| 5c88a6f | fix(arena-web): keep judge and voter sessions in separate slots; a link with a code shows the form | Kiro CLI (ACP, driven by Claude Code) |
+| 9f5c267 | fix(arena-web): practice reads the judge session and never replays an answered pair | Kiro CLI (ACP, driven by Claude Code) |
+| c98b50e | fix(arena-web): key the seat reveal by session so a new voter never sees the previous picks | Kiro CLI (ACP, driven by Claude Code) |
+| 1a8f40f | fix(api): pick practice workflow arms only from the round's registered workflow versions | Kiro CLI (ACP, driven by Claude Code) |
+| a8e5149 | docs(kiro): add the ledger completion commits to the ledger | other (Claude Code, Stephen's session) |
+| a583f06 | docs(kiro): add the uptime check to the authorship ledger | other (Claude Code, Stephen's session) |
+| fbd1bd8 | docs: refresh the README authorship split and property counts up to d96fee6 | other (Claude Code, Stephen's session) |
+| 205395a | docs(kiro): replace garbled ellipses in the ledger's shortened subjects | other (Claude Code, Stephen's session) |
