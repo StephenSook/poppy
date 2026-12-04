@@ -20,6 +20,7 @@ const RUNTIME_ALLOW_LIST = [
   '@aws-sdk/client-ssm',
   '@poppy/contract',
   '@poppy/db',
+  'drizzle-orm',
   'zod',
 ];
 
@@ -41,6 +42,12 @@ describe('runner dependency pins', () => {
   it('pins zod at the version @poppy/contract pins', () => {
     const contract = readManifest('../../contract/package.json');
     expect(runner.dependencies?.zod).toBe(contract.dependencies?.zod);
+  });
+
+  it('pins drizzle-orm at 0.45.4, the version @poppy/db pins', () => {
+    const db = readManifest('../../db/package.json');
+    expect(runner.dependencies?.['drizzle-orm']).toBe('0.45.4');
+    expect(runner.dependencies?.['drizzle-orm']).toBe(db.dependencies?.['drizzle-orm']);
   });
 
   it('takes the workspace packages by workspace:*', () => {
