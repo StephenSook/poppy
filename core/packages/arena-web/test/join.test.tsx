@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_PANEL_TEST_IDS, JOIN_HALLOWEEN_TEXT, JOIN_TEST_IDS as IDS, SESSION_ROLE_KEY, SESSION_TOKEN_KEY } from '../src/index.ts';
+import {
+  ERROR_PANEL_TEST_IDS,
+  JOIN_HALLOWEEN_TEXT,
+  JOIN_TEST_IDS as IDS,
+  JUDGE_SESSION_TOKEN_KEY,
+  SESSION_ROLE_KEY,
+  SESSION_TOKEN_KEY,
+} from '../src/index.ts';
 import { capitalisedBrandPattern } from './fixtures/brandCase.ts';
 import { buildProblem } from './fixtures/problems.ts';
 import { PRACTICE_MARKER_ID, VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
@@ -26,7 +33,62 @@ describe('Join_Screen role routing', () => {
     await findByLabelText('Invitation code');
     fireEvent.click(byId(container, IDS.submit) as HTMLElement);
     await waitFor(() => expect(byId(container, PRACTICE_MARKER_ID)?.textContent).toBe('round-2'));
-    expect(sessionStorage.getItem(SESSION_ROLE_KEY)).toBe('judge');
+    expect(sessionStorage.getItem(JUDGE_SESSION_TOKEN_KEY)).toBe('tok-0000000000000005');
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull();
+    expect(sessionStorage.getItem(SESSION_ROLE_KEY)).toBeNull();
+  });
+
+  it('keeps a stored voter session when a judge code is redeemed', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000015', 'judge')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-voter-seat');
+    sessionStorage.setItem(SESSION_ROLE_KEY, 'voter');
+    const { container, findByLabelText } = renderJoin('?code=abc-123&round=round-2');
+    await findByLabelText('Invitation code');
+    fireEvent.click(byId(container, IDS.submit) as HTMLElement);
+    await waitFor(() => expect(byId(container, PRACTICE_MARKER_ID)?.textContent).toBe('round-2'));
+    expect(sessionStorage.getItem(JUDGE_SESSION_TOKEN_KEY)).toBe('tok-0000000000000015');
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe('tok-voter-seat');
+    expect(sessionStorage.getItem(SESSION_ROLE_KEY)).toBe('voter');
+  });
+
+  it('keeps a stored judge session when a voter code is redeemed', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000016', 'voter')));
+    sessionStorage.setItem(JUDGE_SESSION_TOKEN_KEY, 'tok-judge-kept');
+    const { container, findByLabelText } = renderJoin('?code=abc-123&round=round-2');
+    await findByLabelText('Invitation code');
+    fireEvent.click(byId(container, IDS.submit) as HTMLElement);
+    await waitFor(() => expect(byId(container, VOTE_MARKER_ID)?.textContent).toBe('round-2'));
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe('tok-0000000000000016');
+    expect(sessionStorage.getItem(JUDGE_SESSION_TOKEN_KEY)).toBe('tok-judge-kept');
+  });
+
+  it.each([SESSION_TOKEN_KEY, JUDGE_SESSION_TOKEN_KEY])(
+    'shows the form with the link code instead of resuming a stored session in %s',
+    async (key) => {
+      stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000017')));
+      sessionStorage.setItem(key, 'tok-old-seat');
+      const { container, findByLabelText, history } = renderJoin('?code=spare-code&round=round-3');
+      const field = (await findByLabelText('Invitation code')) as HTMLInputElement;
+      expect(field.value).toBe('spare-code');
+      await waitFor(() => expect(history.location.search).toBe(''));
+      expect(history.location.pathname).toBe('/join');
+      expect(byId(container, VOTE_MARKER_ID)).toBeNull();
+      expect(byId(container, PRACTICE_MARKER_ID)).toBeNull();
+      expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+      expect(sessionStorage.getItem(key)).toBe('tok-old-seat');
+    },
+  );
+
+  it('redeems the link code over an expired stored seat and stores the new seat', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000018')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-old-seat');
+    const { container, findByLabelText } = renderJoin('?code=spare-code&round=round-3');
+    await findByLabelText('Invitation code');
+    fireEvent.click(byId(container, IDS.submit) as HTMLElement);
+    await waitFor(() => expect(byId(container, VOTE_MARKER_ID)?.textContent).toBe('round-3'));
+    expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe('tok-0000000000000018');
+    const call = (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit];
+    expect(call[1].body).toBe(JSON.stringify({ invitationCode: 'spare-code' }));
   });
 
   it.each([null, 'voter'] as const)('skips redeem and goes to vote for a stored role of %s', async (role) => {
@@ -38,10 +100,9 @@ describe('Join_Screen role routing', () => {
     expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
   });
 
-  it('skips redeem and goes to practice for a stored judge role', async () => {
+  it('skips redeem and goes to practice for a stored judge session', async () => {
     stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000007')));
-    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
-    sessionStorage.setItem(SESSION_ROLE_KEY, 'judge');
+    sessionStorage.setItem(JUDGE_SESSION_TOKEN_KEY, 'tok-stored');
     const { container } = renderJoin('?round=round-5');
     await waitFor(() => expect(byId(container, PRACTICE_MARKER_ID)?.textContent).toBe('round-5'));
     expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);

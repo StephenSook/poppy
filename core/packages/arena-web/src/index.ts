@@ -6,14 +6,21 @@ export {
 } from './arenaConfig.ts';
 export type { ArenaConfig, ArenaConfigField, OutputKind } from './arenaConfig.ts';
 export {
+  JUDGE_SESSION_TOKEN_KEY,
   SESSION_ROLE_KEY,
   SESSION_TOKEN_KEY,
   authHeader,
+  clearJudgeSessionToken,
   clearSessionToken,
+  getJudgeSessionToken,
   getSessionRole,
   getSessionToken,
+  judgeAuthHeader,
+  sessionKeyTag,
+  setJudgeSessionToken,
   setSessionRole,
   setSessionToken,
+  storeRedeemedSession,
 } from './session.ts';
 export type { SessionRole } from './session.ts';
 export { IDEMPOTENCY_KEY_HEADER, createClaimKey } from './lib/idempotency.ts';

@@ -7,7 +7,7 @@ import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRedeem } from '../hooks/useRedeem.ts';
 import { readEntryParams } from '../lib/entryParams.ts';
 import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
-import { getSessionRole, getSessionToken, setSessionRole, setSessionToken } from '../session.ts';
+import { getJudgeSessionToken, getSessionToken, storeRedeemedSession } from '../session.ts';
 
 export const JOIN_TEST_IDS = {
   screen: 'join-screen',
@@ -53,13 +53,16 @@ export function JoinScreen() {
     }
   }, [entry, navigate]);
 
-  // A stored session with a round skips redeem and routes by the stored role.
+  // A link with a code always shows the form, so a new code wins over any stored session. Only a
+  // link with a round and no code resumes a stored session: the voter session first, then the
+  // judge session.
   useEffect(() => {
-    if (entry.round === null || getSessionToken() === null) return;
-    void navigate({
-      to: getSessionRole() === 'judge' ? '/practice/$roundId' : '/vote/$roundId',
-      params: { roundId: entry.round },
-    });
+    if (entry.code !== null || entry.round === null) return;
+    if (getSessionToken() !== null) {
+      void navigate({ to: '/vote/$roundId', params: { roundId: entry.round } });
+    } else if (getJudgeSessionToken() !== null) {
+      void navigate({ to: '/practice/$roundId', params: { roundId: entry.round } });
+    }
   }, [entry, navigate]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -67,8 +70,7 @@ export function JoinScreen() {
     if (code === '' || redeem.isPending) return;
     redeem.mutate(code, {
       onSuccess: (response) => {
-        setSessionToken(response.sessionToken);
-        setSessionRole(response.role);
+        storeRedeemedSession(response);
         if (entry.round === null) {
           setJoined(true);
         } else if (response.role === 'judge') {

@@ -5,11 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ERROR_PANEL_TEST_IDS,
   JUDGE_DOOR_LOCAL_IDS as IDS,
+  JUDGE_SESSION_TOKEN_KEY,
   SESSION_ROLE_KEY,
   SESSION_TOKEN_KEY,
+  clearJudgeSessionToken,
   clearSessionToken,
+  getJudgeSessionToken,
   getSessionRole,
   getSessionToken,
+  setJudgeSessionToken,
   setSessionRole,
   setSessionToken,
 } from '../src/index.ts';
@@ -142,19 +146,37 @@ describe('Feature: judge-door, Property 5: Successful redeem routes by role and 
 
 describe('Feature: judge-door, Property 6: Successful redeem always stores token and role together', () => {
   // **Validates: Requirements 1.6, 2.1**
-  it('Feature: judge-door, Property 6: redeem stores exactly the token and role, clear removes both', async () => {
+  it('Feature: judge-door, Property 6: redeem stores the token in its role slot and never touches the other', async () => {
     await fc.assert(
-      fc.asyncProperty(secretToken, roleArb, async (token, role) => {
+      fc.asyncProperty(secretToken, roleArb, secretToken, async (token, role, other) => {
         stubRedeemResponse(200, JSON.stringify(redeemBody(token, role)));
+        // The other session is already in the tab and must survive the redemption.
+        if (role === 'judge') {
+          setSessionToken(other);
+          setSessionRole('voter');
+        } else {
+          setJudgeSessionToken(other);
+        }
         const { container, findByLabelText } = renderJudgeDoor('?code=abc-123');
         try {
           await findByLabelText('Invitation code', {}, WAIT);
           fireEvent.click(byId(container, IDS.submit) as HTMLElement);
-          await waitFor(() => expect(getSessionToken()).toBe(token), WAIT);
-          expect(getSessionRole()).toBe(role);
-          clearSessionToken();
-          expect(getSessionToken()).toBeNull();
-          expect(getSessionRole()).toBeNull();
+          if (role === 'judge') {
+            await waitFor(() => expect(getJudgeSessionToken()).toBe(token), WAIT);
+            expect(getSessionToken()).toBe(other);
+            expect(getSessionRole()).toBe('voter');
+            clearJudgeSessionToken();
+            expect(getJudgeSessionToken()).toBeNull();
+            expect(getSessionToken()).toBe(other);
+          } else {
+            await waitFor(() => expect(getSessionToken()).toBe(token), WAIT);
+            expect(getSessionRole()).toBe('voter');
+            expect(getJudgeSessionToken()).toBe(other);
+            clearSessionToken();
+            expect(getSessionToken()).toBeNull();
+            expect(getSessionRole()).toBeNull();
+            expect(getJudgeSessionToken()).toBe(other);
+          }
         } finally {
           cleanup();
           sessionStorage.clear();
@@ -221,7 +243,8 @@ describe('Feature: judge-door, Property 9: The invitation code and session token
               expect(byId(container, role === 'judge' ? PRACTICE_MARKER_ID : VOTE_MARKER_ID)).not.toBeNull(),
             WAIT,
           );
-          expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(token);
+          expect(sessionStorage.getItem(role === 'judge' ? JUDGE_SESSION_TOKEN_KEY : SESSION_TOKEN_KEY)).toBe(token);
+          expect(sessionStorage.getItem(role === 'judge' ? SESSION_TOKEN_KEY : JUDGE_SESSION_TOKEN_KEY)).toBeNull();
           expect(localStorage.length).toBe(0);
           expect(document.cookie).toBe('');
           expect(history.location.search).toBe('');

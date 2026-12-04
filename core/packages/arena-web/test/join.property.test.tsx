@@ -2,7 +2,13 @@
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_PANEL_TEST_IDS, JOIN_TEST_IDS as IDS, SESSION_ROLE_KEY, SESSION_TOKEN_KEY } from '../src/index.ts';
+import {
+  ERROR_PANEL_TEST_IDS,
+  JOIN_TEST_IDS as IDS,
+  JUDGE_SESSION_TOKEN_KEY,
+  SESSION_ROLE_KEY,
+  SESSION_TOKEN_KEY,
+} from '../src/index.ts';
 import { buildProblem } from './fixtures/problems.ts';
 import { PRACTICE_MARKER_ID, VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
 
@@ -168,12 +174,46 @@ describe('Feature: judge-door, Property 7: A stored session skips redeem and rou
     await fc.assert(
       fc.asyncProperty(roundArb, roleArb, secretToken, async (round, role, token) => {
         stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
-        sessionStorage.setItem(SESSION_TOKEN_KEY, token);
-        if (role !== null) sessionStorage.setItem(SESSION_ROLE_KEY, role);
+        // A judge session lives in its own slot; a voter session, with or without its role,
+        // in the voter slot.
+        if (role === 'judge') {
+          sessionStorage.setItem(JUDGE_SESSION_TOKEN_KEY, token);
+        } else {
+          sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+          if (role !== null) sessionStorage.setItem(SESSION_ROLE_KEY, role);
+        }
         const { container } = renderJoin(`?${new URLSearchParams({ round }).toString()}`);
         try {
           const marker = role === 'judge' ? PRACTICE_MARKER_ID : VOTE_MARKER_ID;
           await waitFor(() => expect(byId(container, marker)?.textContent).toBe(round), WAIT);
+          expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+        } finally {
+          cleanup();
+          sessionStorage.clear();
+        }
+      }),
+      { numRuns: 100 },
+    );
+  }, PROPERTY_TIMEOUT_MS);
+
+  it('Feature: judge-door, Property 7: a link with a code shows the form over any stored session', async () => {
+    const roundArb = fc.option(fc.stringMatching(/^[A-Za-z0-9_-]{1,20}$/), { nil: null });
+    const slotsArb = fc.record({ voter: fc.boolean(), judge: fc.boolean() });
+    await fc.assert(
+      fc.asyncProperty(anyCode, roundArb, slotsArb, secretToken, async (code, round, slots, token) => {
+        stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
+        if (slots.voter) sessionStorage.setItem(SESSION_TOKEN_KEY, `${token}v`);
+        if (slots.judge) sessionStorage.setItem(JUDGE_SESSION_TOKEN_KEY, `${token}j`);
+        const params = new URLSearchParams({ code });
+        if (round !== null) params.set('round', round);
+        const { container, findByLabelText, history } = renderJoin(`?${params.toString()}`);
+        try {
+          const field = (await findByLabelText('Invitation code', {}, WAIT)) as HTMLInputElement;
+          expect(field.value).toBe(code);
+          await waitFor(() => expect(history.location.search).toBe(''), WAIT);
+          expect(history.location.pathname).toBe('/join');
+          expect(byId(container, VOTE_MARKER_ID)).toBeNull();
+          expect(byId(container, PRACTICE_MARKER_ID)).toBeNull();
           expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
         } finally {
           cleanup();
