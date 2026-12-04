@@ -14,7 +14,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run",
+    "migrate": "node src/migrate-cli.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.4",
