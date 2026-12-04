@@ -550,6 +550,10 @@ const OPS: Record<string, Op> = {
       ],
     };
   },
+  normalizeTaskBody: (sc) => ({
+    inputs: [],
+    run: () => [engine.normalizeTaskBody(sc.junk), engine.normalizeTaskBody(`  Mixed CASE  body\n${sc.junk}  `)],
+  }),
   countedRoundSeed: (sc) => ({
     inputs: [],
     run: () => [engine.countedRoundSeed(sc.seedVal), engine.countedRoundSeed(sc.seed)],
