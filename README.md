@@ -17,11 +17,11 @@ Real people see two outputs for the same task. One came from an AI workflow. The
 
 ## What's real
 
-Numbers as of 2026-12-04 05:00 ET. Every number on the site comes from the API, never from the page.
+Numbers as of 2026-12-04 15:55 ET. Every number on the site comes from the API, never from the page.
 
 - 74 stored model outputs from `claude-sonnet-5-5`: 26 for the two counted rounds (12 landing pages, 14 launch posts) and 48 for the judges' practice pairs (8 practice tasks per arena, each run by both workflows and the plain model). 72 ran through the Anthropic Message Batches API and 2 were direct smoke-test calls. Each output is stored once in S3 and checked against its SHA-256 hash every time it's served.
 - Model spend: $0.80 of a hard $50 cap. The runner reserves the worst case before every call and refuses anything that would pass the cap.
-- 0 counted votes so far. A verdict shows only when a round fills up; until then the site says so.
+- 20 counted votes so far: 3 of 4 seats are filled in the website round and 2 of 4 in the launch-post round (Stephen's own seat is one in each). A verdict shows only when a round fills up; until then the site says so. Counted rounds stay open until 2026-12-11 22:00 UTC.
 - Seeded rounds are labeled "seeded" on the site. Seeding creates rounds and codes. It never creates a vote.
 
 ## How it works
@@ -58,9 +58,10 @@ flowchart LR
 
 - **Specs** (`.kiro/specs/`, 10): data-model, api-contract, arena-core, rating-engine, web-foundation, vote-ui, ui-polish, model-runner, practice, judge-door. Each has requirements in EARS form, a design and commit-sized tasks.
 - **Steering** (`.kiro/steering/`, 8 files): product, evidence, design, tech, structure, API contract, database and git rules.
-- **Hooks** (`.kiro/hooks/`): `dsql-lint` checks every migration against the Aurora DSQL rules when it's saved.
+- **Hooks** (`.kiro/hooks/`): `dsql-lint` is a PostFileSave hook that checks a migration against the Aurora DSQL rules. Claude Code wrote it after the Kiro IDE sessions and we never saw it fire inside Kiro; the same script runs in CI on every push.
 - **Kiro CLI over ACP:** we drove Kiro's own agent headless through the Agent Client Protocol. Of the 493 commits on main up to d96fee6 (merges not counted), the Kiro CLI wrote 381 and the Kiro IDE 24; Claude Code wrote 87: the API's route layer, the migration runner, the seed and verdict commands, deploy, CI, guards and docs. By lines added (lockfile and generated files left out): Kiro 82,357, Claude Code 5,528.
 - **Property-based tests:** 262 fast-check property checks (`fc.assert` calls) across 86 test files; 83 of those files tag each property with its spec and property number.
+- **Custom agent with MCP:** `.kiro/agents/claims-auditor.json` is a custom agent whose only MCP server is the read-only fetch server, and it may write only one file. On Dec 4 Kiro ran it to check this README's live numbers against the public API; it wrote `docs/kiro/claims-audit.md` (7 claims match, 0 mismatch, 4 not exposed by the API).
 - **Authorship ledger:** `docs/kiro/AUTHORSHIP.md` lists who wrote every commit: Kiro IDE, Kiro CLI, a human, or another agent.
 
 ## Run it locally
