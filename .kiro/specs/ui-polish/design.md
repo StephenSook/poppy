@@ -31,7 +31,7 @@ property tests tagged `Feature: ui-polish, Property N`.
 ### Project Structure (structure.md)
 Changes stay inside `core/packages/{arena-web,ui}`; no file names or imports reference either app.
 The two apps are untouched except that their already-imported `@poppy/ui/theme.css` picks up the
-new root CSS automatically — no app file edits are needed.
+new root CSS automatically - no app file edits are needed.
 
 ### Design Rules (design.md steering)
 Uses only the seven published color tokens, the two fonts already loaded, the published type
@@ -42,16 +42,16 @@ the existing text interval/n/label. No GSAP/three.js/WebGL anywhere.
 ## Code Reuse Analysis
 
 ### Existing Components to Leverage
-- `textTokenPairClass`, `THEME_TOKENS`, `Button` (`@poppy/ui`) — reused as-is for every new piece.
-- `useHeadingFocus` — reused unchanged; only the CSS around it changes (Requirement 3).
-- `lib/layout.ts` (`layoutFor`, `PANE_GRID_CLASS`, container-query breakpoint) — reused unchanged
+- `textTokenPairClass`, `THEME_TOKENS`, `Button` (`@poppy/ui`) - reused as-is for every new piece.
+- `useHeadingFocus` - reused unchanged; only the CSS around it changes (Requirement 3).
+- `lib/layout.ts` (`layoutFor`, `PANE_GRID_CLASS`, container-query breakpoint) - reused unchanged
   for Requirement 6's stacking; only pane height classes are added alongside it.
-- `ErrorPanel`'s inline ghost markup — extracted into a new shared `GhostMark` component with the
+- `ErrorPanel`'s inline ghost markup - extracted into a new shared `GhostMark` component with the
   exact same SVG, colors, and `aria-hidden` contract; `ErrorPanel` is refactored to consume it so
   behavior and existing tests are unaffected.
-- `VerdictBlock`, `VerdictScreen`, `verdictAsOf` — unchanged contracts; `VerdictBlock` gains one
+- `VerdictBlock`, `VerdictScreen`, `verdictAsOf` - unchanged contracts; `VerdictBlock` gains one
   new child (`IntervalBar`) and nothing else moves.
-- `HomeScreen`, `VoteScreen`, `JoinScreen`, `ArenaRoot` — edited in place; existing test ids and
+- `HomeScreen`, `VoteScreen`, `JoinScreen`, `ArenaRoot` - edited in place; existing test ids and
   exported constants (`HOME_TEST_IDS`, `VOTE_LABELS`, `JOIN_HALLOWEEN_TEXT`, etc.) kept stable
   except the two label value changes called out in Requirement 6.
 
@@ -61,7 +61,7 @@ the existing text interval/n/label. No GSAP/three.js/WebGL anywhere.
   same way, unwrapped with the existing `unwrap` helper, and is exported from the barrel.
 - `core/packages/ui/src/theme.css`: the page-frame background and gutter rules are added here, so
   both apps inherit them automatically through the import already in each `main.tsx`.
-- No new route, no new screen file — `HomeScreen.tsx` and `VoteScreen.tsx` are edited, `VerdictBlock.tsx`
+- No new route, no new screen file - `HomeScreen.tsx` and `VoteScreen.tsx` are edited, `VerdictBlock.tsx`
   gains a child, `ArenaRoot.tsx`'s footer markup is replaced.
 
 ## Architecture
@@ -91,7 +91,7 @@ graph TD
   (`max-w-(--content-max-width) mx-auto px-(--grid-gutter-mobile) desktop:px-(--grid-gutter-desktop)`),
   no new token.
 - Mounted once, inside `ArenaRoot`'s `<main>`, wrapping `<Outlet />`. Individual screens' own
-  `section` padding is unchanged (Requirement 1.4) — `PageFrame` only adds the outer gutter and
+  `section` padding is unchanged (Requirement 1.4) - `PageFrame` only adds the outer gutter and
   cap, screens keep their internal `gap-*` spacing.
 
 ### `theme.css` additions (root background + focus)
@@ -102,7 +102,7 @@ graph TD
   `focus-visible:outline-*` Tailwind classes already on headings (`HomeScreen`, `VerdictScreen`,
   `VoteScreen`, `JoinScreen`) keep working for keyboard users while the programmatic
   `ref.current?.focus()` call from `useHeadingFocus` no longer paints a box for a mouse-driven
-  click-then-navigate flow (Requirement 3.1–3.3). Concretely: replace each heading's implicit
+  click-then-navigate flow (Requirement 3.1-3.3). Concretely: replace each heading's implicit
   default `focus:outline` (browser default) with an explicit `outline-none focus-visible:outline-2
   focus-visible:outline-offset-2 focus-visible:outline-poppy` class, matching the pattern already
   used on links (`strongFocus`, `focusClass` constants in the existing screens).
@@ -159,12 +159,12 @@ graph TD
   true it renders already at its final `scaleX` with no transition class.
 - Mounted inside `VerdictBlock`, directly after the existing `verdict-interval` text paragraph;
   `VerdictBlock` reads `reducedMotion` via the existing `prefersReducedMotion()` helper from
-  `lib/reducedMotion.ts` (already used by `ArenaRoot`), called once per mount — no new global
+  `lib/reducedMotion.ts` (already used by `ArenaRoot`), called once per mount - no new global
   state.
 - Animate-once-per-data guarantee (Requirement 5.4): the bar's CSS transition is keyed off a
   `data-share-key={`${point.numerator}/${point.denominator}`}` value; React only re-triggers a CSS
   transition when a *new* element mounts or a transitioned property actually changes value, so for
-  unchanged data on re-render there is nothing to animate — this needs no extra state, only that
+  unchanged data on re-render there is nothing to animate - this needs no extra state, only that
   the component stays a pure function of its props (no internal "has it animated" flag that could
   drift from the data).
 
@@ -193,7 +193,7 @@ graph TD
 
 ### `OutputPane` / `VoteScreen` changes
 - `VOTE_LABELS.left`/`right`/`tie` become `'Left (1)'`, `'Right (2)'`, `'T'`. The existing `kbd`
-  hints next to each button (`1`, `2`, `T`) are left exactly as they are — the brief only asks to
+  hints next to each button (`1`, `2`, `T`) are left exactly as they are - the brief only asks to
   change the pane/legend labels, not to remove the existing keyboard hints, and a duplicated "T"
   between the label and the hint is redundant but not incorrect. `vote-option-a`/`vote-option-b`
   test ids and the `OutputPane` `testId` prop values are unchanged.
@@ -201,7 +201,7 @@ graph TD
   `--breakpoint-desktop`), replacing the flat `h-96`, and `overflow-auto` behavior for scrolling is
   already native to `iframe` content (the iframe's own document scrolls internally by default;
   nothing extra is needed for Requirement 6.3 beyond the fixed height forcing internal scroll).
-  `pre` (text kind) height is untouched — Requirement 6.2/6.3 are HTML-kind only per their wording.
+  `pre` (text kind) height is untouched - Requirement 6.2/6.3 are HTML-kind only per their wording.
 
 ## Data Models
 
@@ -227,7 +227,7 @@ export interface StatusLineText {
 ### Error Scenario 2: Verdict has no as-of time
 - **Handling:** `verdictAsOf()` already returns `null`; `VerdictBlock` already renders nothing for
   `asOf === null`. No change in behavior, only confirmed by a new test (Requirement 5.2).
-- **User Impact:** none — the interval bar and existing numbers render; the as-of line is simply
+- **User Impact:** none - the interval bar and existing numbers render; the as-of line is simply
   absent, never a blank or a zero date.
 
 ### Error Scenario 3: Round not complete
@@ -314,7 +314,7 @@ re-render with unchanged data has nothing new to transition. (Feature: ui-polish
   child already has its own `section` padding (snapshot of class list).
 - Focus CSS: a jsdom test asserting the heading element's class list contains `outline-none` and
   `focus-visible:outline-poppy` (string-level, since jsdom cannot evaluate `:focus-visible`
-  itself) — mirrors the existing pattern of asserting Tailwind class strings used throughout the
+  itself) - mirrors the existing pattern of asserting Tailwind class strings used throughout the
   package.
 - `IntervalBar`: renders the bar plus confirms the existing text interval/n siblings are still
   present (never color-alone); reduced-motion prop removes the transition class.

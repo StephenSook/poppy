@@ -6,7 +6,7 @@ The vote UI (spec `vote-ui`) is live on real data at the two deployed arenas. Th
 the shared screens in `core/packages/arena-web` (and the thin apps) to match
 `.kiro/steering/design.md` and the approved brief: a page frame, the landing frame (row 4.15), a
 mouse-safe focus ring, a bloom wordmark footer, verdict interval bars (row 4.17), two-pane vote
-framing, and small Halloween copy already mostly in place. No new dependency. No mock numbers —
+framing, and small Halloween copy already mostly in place. No new dependency. No mock numbers -
 every number shown comes from `GET /v1/status`, `GET /v1/verdicts`, or the existing engine-parsed
 verdict. No change to `core/packages/contract`, the server, or the Testid_Contract's test ids.
 
@@ -19,14 +19,14 @@ Assumptions made with no user round-trip (founder asked for no questions this tu
 - **Verdict as-of time.** `VerdictResponse` carries no as-of time today (confirmed: no such field
   in `core/packages/contract/openapi.json`, and `verdictAsOf()` already returns `null` as a seam
   for a future additive field). The interval bar shows n and the interval always, and the as-of
-  line only when `verdictAsOf()` returns non-null — never a fabricated time.
+  line only when `verdictAsOf()` returns non-null - never a fabricated time.
 - **Status line wording.** "Model spend used of the cap" reads `modelBudget.usedUsd` /
   `modelBudget.capUsd`; "runs completed" reads `runsCompleted.count`. Any of these may be `null`
-  (not yet measured) — the status line shows the honest "not yet measured" state per field rather
+  (not yet measured) - the status line shows the honest "not yet measured" state per field rather
   than a zero.
 - **"Bloom wordmark"** means a large static lowercase "poppy" footer set in the existing heading
   font and type tokens (no new font, no image, no animation on the main path beyond what the
-  reduced-motion rules already allow for a one-time, skippable effect — here scoped to CSS only,
+  reduced-motion rules already allow for a one-time, skippable effect - here scoped to CSS only,
   no motion, since the brief says "static under prefers-reduced-motion" and no bloom-specific
   motion token exists today). No new dependency is introduced to add any animation at all.
 - **Mischief scope.** `JoinScreen` already reads "Trick or treat?" and `ErrorPanel` already draws
@@ -132,7 +132,7 @@ message when there's nothing to show yet.
 
 1. WHEN a verdict detail loads successfully and parses THEN the system SHALL render, per workflow
    entry, a bar visualizing the point estimate and the lower/upper interval already computed by
-   the engine, alongside the existing text interval, n, and (when available) as-of values — never
+   the engine, alongside the existing text interval, n, and (when available) as-of values - never
    color alone, per the existing `listed`/`not listed` text-plus-icon pattern.
 2. WHEN the verdict response carries no as-of time (the seam `verdictAsOf()` returns `null`) THEN
    the system SHALL omit the as-of line entirely and SHALL NOT invent a time.
