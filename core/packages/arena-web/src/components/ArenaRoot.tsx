@@ -3,6 +3,7 @@ import { Outlet } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { REDUCED_MOTION_CLASS, REDUCED_MOTION_CSS, prefersReducedMotion } from '../lib/reducedMotion.ts';
 import { BloomFooter } from './BloomFooter.tsx';
+import { StatusBand } from './StatusBand.tsx';
 
 /** Marks the style element this component adds to the document head. */
 export const REDUCED_MOTION_STYLE_ATTR = 'data-arena-reduced-motion';
@@ -27,6 +28,7 @@ export function ArenaRoot() {
     <div data-testid="arena-root" className={reduced ? REDUCED_MOTION_CLASS : undefined}>
       <main>
         <PageFrame>
+          <StatusBand />
           <Outlet />
         </PageFrame>
       </main>

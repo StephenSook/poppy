@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_PANEL_TEST_IDS, JOIN_HALLOWEEN_TEXT, JOIN_TEST_IDS as IDS, SESSION_TOKEN_KEY } from '../src/index.ts';
+import { ERROR_PANEL_TEST_IDS, JOIN_HALLOWEEN_TEXT, JOIN_TEST_IDS as IDS, SESSION_ROLE_KEY, SESSION_TOKEN_KEY } from '../src/index.ts';
 import { capitalisedBrandPattern } from './fixtures/brandCase.ts';
 import { buildProblem } from './fixtures/problems.ts';
-import { VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
+import { PRACTICE_MARKER_ID, VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -18,6 +18,42 @@ afterEach(() => {
 function byId(container: HTMLElement, id: string): HTMLElement | null {
   return container.querySelector(`[data-testid="${id}"]`);
 }
+
+describe('Join_Screen role routing', () => {
+  it('goes to the practice route when the redeemed role is judge', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000005', 'judge')));
+    const { container, findByLabelText } = renderJoin('?code=abc-123&round=round-2');
+    await findByLabelText('Invitation code');
+    fireEvent.click(byId(container, IDS.submit) as HTMLElement);
+    await waitFor(() => expect(byId(container, PRACTICE_MARKER_ID)?.textContent).toBe('round-2'));
+    expect(sessionStorage.getItem(SESSION_ROLE_KEY)).toBe('judge');
+  });
+
+  it.each([null, 'voter'] as const)('skips redeem and goes to vote for a stored role of %s', async (role) => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000006')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
+    if (role !== null) sessionStorage.setItem(SESSION_ROLE_KEY, role);
+    const { container } = renderJoin('?round=round-3');
+    await waitFor(() => expect(byId(container, VOTE_MARKER_ID)?.textContent).toBe('round-3'));
+    expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+  });
+
+  it('skips redeem and goes to practice for a stored judge role', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000007')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
+    sessionStorage.setItem(SESSION_ROLE_KEY, 'judge');
+    const { container } = renderJoin('?round=round-5');
+    await waitFor(() => expect(byId(container, PRACTICE_MARKER_ID)?.textContent).toBe('round-5'));
+    expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+  });
+
+  it('shows the code field for a stored session with no round', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000008')));
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'tok-stored');
+    const { findByLabelText } = renderJoin();
+    expect(await findByLabelText('Invitation code')).not.toBeNull();
+  });
+});
 
 describe('Join_Screen', () => {
   it('has a labelled code field, one submit control and the Halloween line above the field', async () => {
@@ -41,6 +77,13 @@ describe('Join_Screen', () => {
     await waitFor(() => expect(history.location.search).toBe(''));
     expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
     expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBeNull();
+  });
+
+  it.each(['0e0', '-0', 'true'])('fills the field with %s unchanged', async (value) => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
+    const { findByLabelText } = renderJoin(`?code=${value}`);
+    const field = (await findByLabelText('Invitation code')) as HTMLInputElement;
+    expect(field.value).toBe(value);
   });
 
   it('sends only invitationCode, stores the token and goes to the vote route for the round', async () => {

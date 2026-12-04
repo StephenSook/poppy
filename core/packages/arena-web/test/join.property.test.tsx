@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_PANEL_TEST_IDS, JOIN_TEST_IDS as IDS, SESSION_TOKEN_KEY } from '../src/index.ts';
+import { ERROR_PANEL_TEST_IDS, JOIN_TEST_IDS as IDS, SESSION_ROLE_KEY, SESSION_TOKEN_KEY } from '../src/index.ts';
 import { buildProblem } from './fixtures/problems.ts';
-import { VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
+import { PRACTICE_MARKER_ID, VOTE_MARKER_ID, redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -68,6 +68,32 @@ describe('Feature: vote-ui, Property 3: Join code round-trips from URL to field 
   }, PROPERTY_TIMEOUT_MS);
 });
 
+describe('Feature: judge-door, Property 2: Entry params are captured once and never drift', () => {
+  // **Validates: Requirements 8.9**
+  it('Feature: judge-door, Property 2: a later change of the address leaves the captured code in the field', async () => {
+    await fc.assert(
+      fc.asyncProperty(anyCode, anyCode, async (first, later) => {
+        stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
+        const { findByLabelText, history } = renderJoin(`?${new URLSearchParams({ code: first }).toString()}`);
+        try {
+          const field = (await findByLabelText('Invitation code', {}, WAIT)) as HTMLInputElement;
+          await waitFor(() => {
+            expect(new URLSearchParams(history.location.search).has('code')).toBe(false);
+          }, WAIT);
+          history.push(`/join?${new URLSearchParams({ code: later }).toString()}`);
+          await waitFor(() => {
+            expect(new URLSearchParams(history.location.search).get('code')).toBe(later);
+          }, WAIT);
+          expect(field.value).toBe(first);
+        } finally {
+          cleanup();
+        }
+      }),
+      { numRuns: 100 },
+    );
+  }, PROPERTY_TIMEOUT_MS);
+});
+
 describe('Feature: vote-ui, Property 5: Successful redeem stores exactly the returned token and never leaks it', () => {
   // **Validates: Requirements 3.4, 3.5**
   it('Feature: vote-ui, Property 5: the token is only in sessionStorage; the code and token are nowhere else', async () => {
@@ -84,7 +110,9 @@ describe('Feature: vote-ui, Property 5: Successful redeem stores exactly the ret
           await waitFor(() => expect(byId(container, VOTE_MARKER_ID)).not.toBeNull(), WAIT);
 
           expect(sessionStorage.getItem(SESSION_TOKEN_KEY)).toBe(token);
-          expect(sessionStorage.length).toBe(1);
+          // The token and its role are the only two session entries (judge-door Requirement 2.1).
+          expect(sessionStorage.getItem(SESSION_ROLE_KEY)).toBe('voter');
+          expect(sessionStorage.length).toBe(2);
           expect(localStorage.length).toBe(0);
           expect(document.cookie).toBe('');
           const url = history.location.href;
@@ -125,6 +153,31 @@ describe('Feature: vote-ui, Property 5: Successful redeem stores exactly the ret
         } finally {
           cleanup();
           vi.restoreAllMocks();
+        }
+      }),
+      { numRuns: 100 },
+    );
+  }, PROPERTY_TIMEOUT_MS);
+});
+
+describe('Feature: judge-door, Property 7: A stored session skips redeem and routes by stored role', () => {
+  // **Validates: Requirements 2.4, 2.5**
+  it('Feature: judge-door, Property 7: a stored token with a round goes straight to the role route', async () => {
+    const roundArb = fc.stringMatching(/^[A-Za-z0-9_-]{1,20}$/);
+    const roleArb = fc.option(fc.constantFrom('voter', 'judge'), { nil: null });
+    await fc.assert(
+      fc.asyncProperty(roundArb, roleArb, secretToken, async (round, role, token) => {
+        stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001')));
+        sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+        if (role !== null) sessionStorage.setItem(SESSION_ROLE_KEY, role);
+        const { container } = renderJoin(`?${new URLSearchParams({ round }).toString()}`);
+        try {
+          const marker = role === 'judge' ? PRACTICE_MARKER_ID : VOTE_MARKER_ID;
+          await waitFor(() => expect(byId(container, marker)?.textContent).toBe(round), WAIT);
+          expect((globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(0);
+        } finally {
+          cleanup();
+          sessionStorage.clear();
         }
       }),
       { numRuns: 100 },

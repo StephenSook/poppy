@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  SESSION_ROLE_KEY,
   SESSION_TOKEN_KEY,
   authHeader,
   clearSessionToken,
+  getSessionRole,
   getSessionToken,
+  setSessionRole,
   setSessionToken,
 } from '../src/index.ts';
 
@@ -43,5 +46,35 @@ describe('session token storage', () => {
     clearSessionToken();
     expect(getSessionToken()).toBeNull();
     expect(authHeader()).toEqual({});
+  });
+});
+
+describe('session role storage', () => {
+  it('uses the one key poppy.sessionRole and stores no role in localStorage', () => {
+    expect(SESSION_ROLE_KEY).toBe('poppy.sessionRole');
+    setSessionRole('judge');
+    expect(sessionStorage.getItem('poppy.sessionRole')).toBe('judge');
+    expect(getSessionRole()).toBe('judge');
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('returns null with no role or an unreadable stored value', () => {
+    expect(getSessionRole()).toBeNull();
+    sessionStorage.setItem(SESSION_ROLE_KEY, 'admin');
+    expect(getSessionRole()).toBeNull();
+  });
+
+  it('clearSessionToken removes the token and the role together', () => {
+    setSessionToken('abc');
+    setSessionRole('voter');
+    clearSessionToken();
+    expect(getSessionToken()).toBeNull();
+    expect(getSessionRole()).toBeNull();
+  });
+
+  it('leaves authHeader unchanged by the role', () => {
+    setSessionToken('abc');
+    setSessionRole('judge');
+    expect(authHeader()).toEqual({ Authorization: 'Bearer abc' });
   });
 });

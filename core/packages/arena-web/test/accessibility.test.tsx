@@ -14,7 +14,6 @@ import fc from 'fast-check';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  ArenaRoot,
   REDUCED_MOTION_CLASS,
   SEAT_DONE_TEXT,
   SeatDoneScreen,
@@ -24,6 +23,7 @@ import {
 } from '../src/index.ts';
 import { capitalisedBrand, capitalisedBrandPattern } from './fixtures/brandCase.ts';
 import { renderHome, stubArenasResponse, arenasBody } from './fixtures/renderHome.tsx';
+import { renderArenaRoot, stubStatusFetch } from './fixtures/renderRoot.tsx';
 import { redeemBody, renderJoin, stubRedeemResponse } from './fixtures/renderJoin.tsx';
 import { renderSeatDone } from './fixtures/renderSeatDone.tsx';
 import {
@@ -180,13 +180,8 @@ describe('live regions', () => {
 
 describe('reduced motion', () => {
   function renderRoot() {
-    const root = createRootRoute({ component: ArenaRoot });
-    const index = createRoute({ getParentRoute: () => root, path: '/', component: () => createElement('p', null, 'x') });
-    const router = createRouter({
-      routeTree: root.addChildren([index]),
-      history: createMemoryHistory({ initialEntries: ['/'] }),
-    });
-    return render(createElement(RouterProvider, { router }));
+    stubStatusFetch();
+    return renderArenaRoot(['/']);
   }
 
   function stubMatchMedia(reduce: boolean): ReturnType<typeof vi.fn> {
