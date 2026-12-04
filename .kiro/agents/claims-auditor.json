@@ -1,0 +1,22 @@
+{
+  "name": "claims-auditor",
+  "description": "Checks the live numbers README.md states against poppy's public API with the fetch MCP server, then writes a dated audit. It may write only docs/kiro/claims-audit.md and runs no shell commands.",
+  "prompt": "You audit poppy's public claims. Every number in README.md that describes the live system must match what the public API returns right now. Read README.md, fetch the public endpoints with the fetch MCP server, and compare. Report a mismatch plainly; never change a number to make it match. Write only docs/kiro/claims-audit.md. Use plain words and no em dashes, en dashes or curly quotes.",
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "timeout": 120000
+    }
+  },
+  "tools": ["read", "write", "@fetch"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "match": ["docs/kiro/claims-audit.md"], "effect": "allow" },
+      { "capability": "mcp", "match": ["fetch/*"], "effect": "allow" },
+      { "capability": "shell", "match": ["*"], "effect": "deny" }
+    ]
+  },
+  "resources": ["file://README.md"],
+  "welcomeMessage": "Ready to check README.md's live numbers against the public API."
+}
