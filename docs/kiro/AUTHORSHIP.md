@@ -1,0 +1,47 @@
+# Authorship ledger
+
+Who wrote each commit's content. Categories (PLAN.md 1.11): Kiro IDE, Kiro CLI, human, other.
+"Other" here means Claude Code, an agent outside Kiro. Work done through another harness does not
+count as Kiro use, so it is listed separately and never claimed as Kiro work.
+
+This page covers the db/migrations and api/vote-loop branches (PRs 10 and 11). Earlier commits
+on main are not yet listed.
+
+| Commit | Subject | Written by |
+|---|---|---|
+| 0339f07 | feat(db): scaffold core/packages/db package with drizzle deps | Kiro IDE |
+| 18e97eb | feat(engine): export normalizeTaskBody from heldout for db fold-hash use | Kiro IDE |
+| b69e7b2 | feat(db): add Drizzle schema for all tables and retry helper with property tests | Kiro IDE |
+| ec1a7d2 | chore(deps): lock the db package dependencies | Kiro IDE (pnpm install it ran); committed with Claude Code |
+| b94ba08 | feat(db): add migrations for the sealed schema and the five database roles | Kiro IDE; committed with Claude Code |
+| 6d19569 | feat(db): add one CREATE TABLE migration per table, parents before children | Kiro IDE; the ballots.pair_id fix by Claude Code |
+| 4b9284e | feat(db): add the NOT VALID foreign keys and their ASYNC validation | Kiro IDE; committed with Claude Code |
+| adfedce | feat(db): add one CREATE INDEX ASYNC migration per index | Kiro IDE; committed with Claude Code |
+| b5663ec | feat(db): add the schema USAGE and table grant migrations | Kiro IDE; committed with Claude Code |
+| e3d967d | feat(db): grant the sealed tables and export_files as the design's grants table lists | other (Claude Code) |
+| f2d7c12 | chore(db): add the db package eslint config so pnpm lint passes | other (Claude Code) |
+| f7ab9d9 | feat(db): add the migration runner with the plain PostgreSQL rewrite and job waits | other (Claude Code) |
+| edea079 | test(db): check every Drizzle table against the migrated database | other (Claude Code) |
+| 2b19a5f | feat(hooks): add the dsql-lint script and its Kiro hook on migration saves | other (Claude Code) |
+| 4db5c00 | ci: run dsql-lint on every migration file | other (Claude Code) |
+| e438570 | test(engine): cover normalizeTaskBody in the Property 15 determinism check | other (Claude Code) |
+| b1bcb79 | feat(contract): export the committed openapi.json from the contract package | other (Claude Code) |
+| 75c1bce | feat(api): scaffold the core/services/api package | other (Claude Code) |
+| f29bce1 | feat(api): add problem mapping, retried transactions and the hash-checked output store | other (Claude Code) |
+| 3e68e6c | feat(api): rebuild round state from rows and persist advance before each operation | other (Claude Code) |
+| 29b2d59 | feat(api): serve the public routes from the contract | other (Claude Code) |
+| cc084f0 | feat(api): serve the voter routes V1 to V5 with every rule in the engine | other (Claude Code) |
+| 3b4824f | feat(api): wire the request pipeline, local server and Lambda entry | other (Claude Code) |
+| 1880319 | feat(api): add the round seed command, which writes zero ballots | other (Claude Code) |
+| 7755ae1 | test(api): run the voter loop end to end against a migrated database | other (Claude Code) |
+| 8691d9e | ci: apply migrations to a Postgres service and run the database tests | other (Claude Code) |
+| 29176fe | feat(api): add the verdict job: reveals and evaluations first, the verdict row last | other (Claude Code) |
+| 884cff6 | test(api): recount a stored verdict from its public recompute data | other (Claude Code) |
+| 1baabdb | docs(spec): replace em and en dashes in the rating-engine design | other (Claude Code) |
+| 0ba4bc6 | feat(guards): add the no-dash check over every tracked text file | other (Claude Code) |
+| 2931b20 | ci: run the no-dash check and a gitleaks scan of the full history | other (Claude Code) |
+
+This file itself: other (Claude Code).
+
+What the Kiro IDE also wrote on these branches before they were cut: the data-model spec fixes
+merged in PR 9 (requirements, design and steering edits).
