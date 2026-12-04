@@ -10,8 +10,8 @@
  * ballot, sorted by pairId.
  *
  * Time is controlled through the clock the app reads (deps.clock), as the other API tests do.
- * An open seat after the round has ended comes from a late claim: the seat deadline falls after
- * the round deadline, so the sweep does not release it.
+ * A seat's deadline never passes the round's effective deadline, so after the round ends no seat
+ * is still open and the reveal turns available for every voter of that round.
  *
  * Every task, body, output and voter below is a TEST FIXTURE created for this file. None is real,
  * and none of it is a real vote.
@@ -229,8 +229,10 @@ describe.skipIf(!HAS_DB)('Feature: practice, Property 6 reveal route (database)'
           const voter = plan.voters[index] as VoterPlan;
           const own = ran.get(index) as { token: string; casts: Cast[] };
           const claimed = voter.cast > 0 || voter.extraClaim;
-          // An early seat expires before the round deadline and is released. A late seat outlives it.
-          const holdsOpenSeat = claimed && !filled(voter) && voter.late;
+          // Every seat deadline is capped at the round's effective deadline (routes/voter.ts claims a
+          // seat with Math.min(now + seatTtlMs, effectiveDeadline)), so once the round has ended no
+          // unfilled seat is still open. Before it ends, an unfilled seat that was claimed is open.
+          const holdsOpenSeat = claimed && !filled(voter) && !ended;
 
           const reveal = await call(world, 'GET', `${roundPath}/seat/reveal`, { token: own.token });
           expect(reveal.status).toBe(200);
