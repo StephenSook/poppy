@@ -5,7 +5,8 @@
 // With no arguments it checks every .sql file in core/packages/db/drizzle.
 // Exit 0 when every file passes, 1 when any file breaks a rule, 2 on a usage error.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const DEFAULT_DIR = 'core/packages/db/drizzle';
 
@@ -80,6 +81,6 @@ function main(argv) {
   return failed > 0 ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] !== undefined && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   process.exitCode = main(process.argv.slice(2));
 }
