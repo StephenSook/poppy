@@ -123,6 +123,15 @@ describe('writing-arena build output', () => {
     }
   });
 
+  it('contains no dev proxy port or target text', () => {
+    // The dev proxy lives in server.proxy only, so a build must not carry it.
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      expect(text.includes('8787'), `${file} mentions 8787`).toBe(false);
+      expect(text.includes('API_PROXY_TARGET'), `${file} mentions API_PROXY_TARGET`).toBe(false);
+    }
+  });
+
   it('references no analytics host', () => {
     for (const file of files) {
       const text = readFileSync(file, 'utf8').toLowerCase();
