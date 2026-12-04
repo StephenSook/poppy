@@ -82,6 +82,31 @@ Kiro CLI over ACP in the Nov 24 session. Commits from the vote-ui spec onward:
 | 2d6c2d5 | docs(spec): replace em dashes, en dashes and curly quotes in the web-foundation and vote-ui specs | other (Claude Code, Stephen's session) |
 | 3105de7 | fix(ui): let Tailwind scan the shared UI kit and arena screens | other (Claude Code, Stephen's session) |
 
+## runner/model-runner branch (PR 15)
+
+Every commit's content was written by the Kiro CLI over ACP from the model-runner spec. Claude Code
+split the work into one commit per task and wrote the commit messages.
+
+| Commit | Subject | Written by |
+|---|---|---|
+| 28baefe | docs(spec): add the model-runner spec (requirements, design, 12 tasks) | Kiro CLI (ACP, driven by Claude Code) |
+| 6c3bb95 | build(runner): scaffold @poppy/runner with errors and secret-free logging | Kiro CLI (ACP, driven by Claude Code) |
+| d22bae5 | feat(db): grant the round operation role UPDATE on the budget cap for its row lock | Kiro CLI (ACP, driven by Claude Code) |
+| 9f49f79 | feat(runner): add hash helpers and the Harness_Ref function with a pin test | Kiro CLI (ACP, driven by Claude Code) |
+| a863c3b | feat(runner): add the claude-sonnet-5-5 rate table, cost math and worst-case bound | Kiro CLI (ACP, driven by Claude Code) |
+| 90714c2 | feat(runner): add the ModelClient interface, a fake, the Anthropic adapter and key resolution | Kiro CLI (ACP, driven by Claude Code) |
+| f2dcec7 | feat(runner): add the outside-the-repo path guard and the directory and S3 output stores | Kiro CLI (ACP, driven by Claude Code) |
+| 384a515 | feat(runner): add the budget ledger transactions and the budget command | Kiro CLI (ACP, driven by Claude Code) |
+| 80f13e6 | feat(runner): add manifest, envelope and request rendering, and the ref command | Kiro CLI (ACP, driven by Claude Code) |
+| 34ba680 | feat(runner): add the resumable state file | Kiro CLI (ACP, driven by Claude Code) |
+| 3a51551 | feat(runner): add the plan command and the multi-step run loop | Kiro CLI (ACP, driven by Claude Code) |
+| c786f2f | feat(runner): add the idempotent collect command | Kiro CLI (ACP, driven by Claude Code) |
+| 0007069 | docs(spec): require bound parameters in the model runner (5.3, 5.3a) | Kiro CLI (ACP, driven by Claude Code) |
+| a271a55 | feat(runner): add database adapters that send every value as a bound parameter | Kiro CLI (ACP, driven by Claude Code) |
+| 820cfd7 | feat(runner): add the CLI entry point and a runner script that works on Node 22 | Kiro CLI (ACP, driven by Claude Code) |
+| 1d54747 | docs(spec): mark model-runner tasks 1 to 12 done | Kiro CLI (ACP, driven by Claude Code) |
+| 42d4d4c | docs(spec): resolve runner workflow versions and tasks within the envelope's arena (3.9) | Kiro CLI (ACP, driven by Claude Code) |
+| 76c760e | fix(runner): resolve workflow versions and tasks within the envelope's arena | Kiro CLI (ACP, driven by Claude Code) |
 ## infra follow-ups (PR 16)
 
 | Commit | Subject | Written by |
