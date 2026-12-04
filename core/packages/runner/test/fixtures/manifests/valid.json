@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "system": "You draft.", "user": "Draft for: {{task}}" },
+    { "system": "", "user": "Improve: {{previous}}" }
+  ]
+}
