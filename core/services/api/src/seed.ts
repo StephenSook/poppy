@@ -13,6 +13,8 @@ import {
   countedRoundSeed,
   createGenerator,
   createRoundState,
+  isRetired,
+  normalizeTaskBody,
   validatePlan,
   type RoundPlan,
 } from '@poppy/engine';
@@ -22,6 +24,13 @@ import { sha256Hex, type Deps } from './deps.ts';
 const HASH = /^[0-9a-f]{64}$/;
 /** The lifetime model-spend cap: 50 US dollars, in micro-USD. */
 export const LIFETIME_CAP_MICRO_USD = 50_000_000n;
+/** Rows per write transaction stay far below the 3,000-row DSQL cap: at most 2 rows per item. */
+const BATCH_ITEMS = 1000;
+
+/** One raw invitation code. Voter and judge codes both come from here. Only the hash is stored. */
+function newInvitationCode(): string {
+  return randomBytes(16).toString('base64url');
+}
 
 export interface WorkflowSeed {
   readonly name: string;
@@ -41,6 +50,15 @@ export interface RoundSeedInput {
   /** Epoch milliseconds. */
   readonly roundDeadline: number;
   readonly exclusionRules?: readonly unknown[];
+  /**
+   * Bodies of the arena's practice tasks. Run-time input only: never read from the repo. When given
+   * and the arena has no practice set yet, one retired 'practice' set is created from them.
+   */
+  readonly practiceTaskBodies?: readonly string[];
+  /** How many single-use judge invitation codes to create for the seeded round. Default 0. */
+  readonly judgeCodeCount?: number;
+  /** Epoch milliseconds. Required when judgeCodeCount is above 0. */
+  readonly judgeCodeExpiresAt?: number;
 }
 
 export interface RoundSeedResult {
@@ -51,6 +69,8 @@ export interface RoundSeedResult {
   readonly taskIds: readonly string[];
   /** Shown once. Only their SHA-256 hashes are stored. */
   readonly invitationCodes: readonly string[];
+  /** Shown once. Only their SHA-256 hashes are stored. Empty when judgeCodeCount is 0. */
+  readonly judgeInvitationCodes: readonly string[];
 }
 
 export class SeedInputError extends Error {
@@ -97,6 +117,22 @@ function check(input: RoundSeedInput): RoundPlan {
   if (!Number.isFinite(input.roundDeadline)) {
     throw new SeedInputError('roundDeadline must be a time.');
   }
+  const bodies = input.practiceTaskBodies;
+  if (bodies !== undefined) {
+    if (!bodies.every((b) => typeof b === 'string' && b.trim().length > 0)) {
+      throw new SeedInputError('Each practice task body must be a non-empty string.');
+    }
+    if (new Set(bodies.map((b) => normalizeTaskBody(b))).size !== bodies.length) {
+      throw new SeedInputError('Practice task bodies must be distinct.');
+    }
+  }
+  const judgeCount = input.judgeCodeCount ?? 0;
+  if (!Number.isInteger(judgeCount) || judgeCount < 0) {
+    throw new SeedInputError('judgeCodeCount must be a whole number of zero or more.');
+  }
+  if (judgeCount > 0 && (input.judgeCodeExpiresAt === undefined || !Number.isFinite(input.judgeCodeExpiresAt))) {
+    throw new SeedInputError('judgeCodeExpiresAt is required when judgeCodeCount is above 0.');
+  }
   for (const text of [input.arena.kind, input.arena.name, ...input.workflows.map((w) => w.name), input.baseline.name]) {
     if (text.trim().length === 0) {
       throw new SeedInputError('Names must not be empty.');
@@ -116,6 +152,9 @@ export async function seedRound(deps: Deps, input: RoundSeedInput): Promise<Roun
   if (input.roundDeadline <= now) {
     throw new SeedInputError('roundDeadline must be in the future.');
   }
+  if ((input.judgeCodeCount ?? 0) > 0 && (input.judgeCodeExpiresAt as number) <= now) {
+    throw new SeedInputError('judgeCodeExpiresAt must be in the future.');
+  }
 
   const sideSeedValue = randomBytes(32).toString('hex');
   const sideSeed = countedRoundSeed(sideSeedValue);
@@ -131,7 +170,7 @@ export async function seedRound(deps: Deps, input: RoundSeedInput): Promise<Roun
     throw new SeedInputError(`The engine refused the schedule: ${schedule.error.message}`);
   }
   const verdictSeed = randomBytes(32).toString('hex');
-  const invitationCodes = Array.from({ length: plan.seats }, () => randomBytes(16).toString('base64url'));
+  const invitationCodes = Array.from({ length: plan.seats }, newInvitationCode);
 
   const ids = {
     round: deps.newId(),
@@ -277,6 +316,17 @@ export async function seedRound(deps: Deps, input: RoundSeedInput): Promise<Roun
     return arena;
   });
 
+  if (input.practiceTaskBodies !== undefined && input.practiceTaskBodies.length > 0) {
+    await seedPracticeSet(deps, input.arena.kind, input.practiceTaskBodies, at);
+  }
+  const judgeInvitationCodes = await seedJudgeInvitations(
+    deps,
+    ids.round,
+    input.judgeCodeCount ?? 0,
+    input.judgeCodeExpiresAt,
+    at,
+  );
+
   return {
     arenaId,
     roundId: ids.round,
@@ -284,5 +334,118 @@ export async function seedRound(deps: Deps, input: RoundSeedInput): Promise<Roun
     baselineVersionId: ids.baselineVersion,
     taskIds: ids.tasks,
     invitationCodes,
+    judgeInvitationCodes,
   };
+}
+
+/**
+ * Creates the arena's one retired 'practice' task set, unless the arena already has one. Each step
+ * is its own write transaction, and no transaction mixes DDL with DML (there is none here):
+ * 1. look up (arena_kind, class = 'practice'), and create the open set if none exists;
+ * 2. write tasks and sealed bodies in batches of at most BATCH_ITEMS (2 rows each);
+ * 3. retire the set once the engine's isRetired accepts the bodies against their commitments.
+ * The commitment is sha256Hex(body), the hash the engine's isRetired and buildPracticePair check
+ * uses. The bodies come from the run-time input and are written only to the database.
+ */
+async function seedPracticeSet(deps: Deps, arenaKind: string, bodies: readonly string[], at: string): Promise<void> {
+  const setId = deps.newId();
+  const created = await inTransaction(deps.pool, async (tx) => {
+    const existing = await one<{ id: string; retired_at: unknown }>(
+      tx,
+      `SELECT id, retired_at FROM task_sets WHERE arena_kind = $1 AND class = 'practice' LIMIT 1`,
+      [arenaKind],
+    );
+    if (existing !== undefined) {
+      if (existing.retired_at === null) {
+        throw new SeedInputError('The arena has a practice set that is not retired. Resolve it before seeding again.');
+      }
+      return false;
+    }
+    await tx.query(`INSERT INTO task_sets (id, arena_kind, class, created_at) VALUES ($1, $2, 'practice', $3)`, [
+      setId,
+      arenaKind,
+      at,
+    ]);
+    return true;
+  });
+  if (!created) {
+    return;
+  }
+
+  const tasks = bodies.map((body) => ({ id: deps.newId(), body, commitment: sha256Hex(body) }));
+  for (let start = 0; start < tasks.length; start += BATCH_ITEMS) {
+    const batch = tasks.slice(start, start + BATCH_ITEMS);
+    await inTransaction(deps.pool, async (tx) => {
+      for (const task of batch) {
+        await tx.query('INSERT INTO tasks (id, task_set_id, commitment, created_at) VALUES ($1, $2, $3, $4)', [
+          task.id,
+          setId,
+          task.commitment,
+          at,
+        ]);
+        await tx.query(
+          `INSERT INTO sealed.task_bodies (task_id, task_set_id, body, commitment_salt, fold_hash, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [task.id, setId, task.body, randomBytes(16).toString('hex'), sha256Hex(normalizeTaskBody(task.body)), at],
+        );
+      }
+    });
+  }
+
+  await inTransaction(deps.pool, async (tx) => {
+    const set = await one<{ retired_at: unknown }>(tx, 'SELECT retired_at FROM task_sets WHERE id = $1', [setId]);
+    if (set === undefined || set.retired_at !== null) {
+      return;
+    }
+    const retirable = {
+      id: setId,
+      commitments: tasks.map((t) => ({ taskId: t.id, commitment: t.commitment })),
+      retirement: { taskSetId: setId, revealed: tasks.map((t) => ({ taskId: t.id, body: t.body })) },
+    };
+    if (!isRetired(retirable, sha256Hex)) {
+      throw new SeedInputError('The practice bodies do not match their commitments.');
+    }
+    await tx.query('UPDATE task_sets SET retired_at = $2, retirement_salt = $3 WHERE id = $1', [
+      setId,
+      at,
+      randomBytes(16).toString('hex'),
+    ]);
+  });
+}
+
+/** Creates one judge invitation per code, in batches. Stores code hashes only. Never creates a ballot. */
+async function seedJudgeInvitations(
+  deps: Deps,
+  roundId: string,
+  count: number,
+  expiresAt: number | undefined,
+  at: string,
+): Promise<readonly string[]> {
+  if (count === 0 || expiresAt === undefined) {
+    return [];
+  }
+  const codes = Array.from({ length: count }, newInvitationCode);
+  const expires = iso(expiresAt);
+  for (let start = 0; start < codes.length; start += BATCH_ITEMS) {
+    const batch = codes.slice(start, start + BATCH_ITEMS).map((code) => ({
+      hash: sha256Hex(code),
+      link: deps.newId(),
+      invitation: deps.newId(),
+    }));
+    await inTransaction(deps.pool, async (tx) => {
+      for (const row of batch) {
+        // Seeded judge accounts are labelled by their cognito_sub, as the seeded operator is.
+        await tx.query(
+          'INSERT INTO account_links (id, cognito_sub, participant_id, created_at) VALUES ($1, $2, NULL, $3)',
+          [row.link, `seed-judge:${row.link}`, at],
+        );
+        await tx.query(
+          `INSERT INTO judge_invitations (id, code_hash, round_id, account_link_id, redeemed_at, created_at, expires_at)
+           VALUES ($1, $2, $3, $4, NULL, $5, $6)`,
+          [row.invitation, row.hash, roundId, row.link, at, expires],
+        );
+      }
+    });
+  }
+  return codes;
 }
