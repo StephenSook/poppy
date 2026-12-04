@@ -138,7 +138,8 @@ The Runner never prints or stores a task body, a key or a database URL in the re
 
 1. THE Runner SHALL depend on `@anthropic-ai/sdk` at the exact version 1.11.0 with no range.
 2. THE Runner SHALL depend on `@aws-sdk/client-ssm` at the exact version 3.1173.0 with no range.
-3. THE Runner SHALL add no runtime dependency beyond `@anthropic-ai/sdk`, `@aws-sdk/client-ssm`, `@aws-sdk/client-s3`, the workspace packages `@poppy/db` and `@poppy/contract`, and `zod`.
+3. THE Runner SHALL add no runtime dependency beyond `@anthropic-ai/sdk`, `@aws-sdk/client-ssm`, `@aws-sdk/client-s3`, the workspace packages `@poppy/db` and `@poppy/contract`, `zod`, and `drizzle-orm` at the exact version 0.45.4 that `@poppy/db` pins.
+3a. THE Runner SHALL send every value in a database query as a bound parameter through drizzle-orm's `sql` template, with table and column names taken from the `@poppy/db` schema objects.
 4. THE Runner SHALL reach the Anthropic API only through the Model_Client interface.
 5. WHERE the environment variable `ANTHROPIC_API_KEY` is set, THE Runner SHALL use its value as the API key.
 6. WHERE `ANTHROPIC_API_KEY` is not set, THE Runner SHALL read the SSM parameter `/poppy/anthropic-api-key` with decryption and use its value as the API key.
