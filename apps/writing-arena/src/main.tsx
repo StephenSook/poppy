@@ -1,6 +1,7 @@
 import '@poppy/ui/theme.css';
 import '@poppy/ui/fonts.css';
 import '@poppy/ui/motion.css';
+import { bootArenaClient } from '@poppy/arena-web';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
@@ -13,10 +14,12 @@ if (container === null) {
   throw new Error('Missing #root element');
 }
 
-createRoot(container).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+if (bootArenaClient(import.meta.env.VITE_API_BASE_URL, container)) {
+  createRoot(container).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}

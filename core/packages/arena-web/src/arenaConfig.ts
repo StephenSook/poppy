@@ -4,9 +4,11 @@ export interface ArenaConfig {
   readonly heading: string;
   readonly statusLine: string;
   readonly outputKind: OutputKind;
+  /** Which arenas this app shows on Home. Absent means no filtering by kind is configured. */
+  readonly arenaKind?: string;
 }
 
-export type ArenaConfigField = 'heading' | 'statusLine' | 'outputKind';
+export type ArenaConfigField = 'heading' | 'statusLine' | 'outputKind' | 'arenaKind';
 
 export const HEADING_MAX_LENGTH = 80;
 export const STATUS_LINE_MAX_LENGTH = 160;
@@ -41,5 +43,14 @@ export function validateArenaConfig(config: ArenaConfig): void {
   const kind = record?.['outputKind'];
   if (kind !== 'html' && kind !== 'text') {
     throw new ArenaConfigError('outputKind', 'must be exactly "html" or "text"');
+  }
+  const arenaKind = record?.['arenaKind'];
+  if (arenaKind !== undefined) {
+    if (typeof arenaKind !== 'string' || arenaKind.length === 0) {
+      throw new ArenaConfigError('arenaKind', 'must be a non-empty string when present');
+    }
+    if (arenaKind !== arenaKind.trim()) {
+      throw new ArenaConfigError('arenaKind', 'must not have leading or trailing whitespace');
+    }
   }
 }

@@ -69,4 +69,15 @@ describe('validateArenaConfig', () => {
     expect(failure({ heading: 'ok', statusLine: 'ok' }).field).toBe('outputKind');
     expect(failure({ ...valid, outputKind: 'markdown' }).field).toBe('outputKind');
   });
+
+  it('accepts an absent arenaKind and a trimmed non-empty one', () => {
+    expect(() => validateArenaConfig(valid)).not.toThrow();
+    expect(() => validateArenaConfig({ ...valid, arenaKind: 'design' })).not.toThrow();
+  });
+
+  it('names arenaKind when it is empty, whitespace-padded or not a string', () => {
+    for (const bad of ['', ' ', ' design', 'design ', 'a\n', 7, null, {}]) {
+      expect(failure({ ...valid, arenaKind: bad }).field).toBe('arenaKind');
+    }
+  });
 });

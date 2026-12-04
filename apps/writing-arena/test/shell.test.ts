@@ -26,6 +26,7 @@ describe('arena.config.ts', () => {
   it('passes validateArenaConfig', () => {
     expect(() => validateArenaConfig(arenaConfig)).not.toThrow();
     expect(arenaConfig.outputKind).toBe('text');
+    expect(arenaConfig.arenaKind).toBe('writing');
   });
 
   it('states what the app is, in lowercase brand form', () => {

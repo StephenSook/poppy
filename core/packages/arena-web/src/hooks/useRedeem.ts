@@ -1,5 +1,6 @@
 import { postV1InvitationsRedeem } from '@poppy/api-client';
 import { useMutation } from '@tanstack/react-query';
+import { unwrap } from '../lib/unwrap.ts';
 
 /** POST /v1/invitations/redeem. The body is { invitationCode } only. No auth header. */
 export function redeemRequest(invitationCode: string): ReturnType<typeof postV1InvitationsRedeem> {
@@ -9,6 +10,6 @@ export function redeemRequest(invitationCode: string): ReturnType<typeof postV1I
 export function useRedeem() {
   return useMutation({
     mutationKey: ['redeem'],
-    mutationFn: (invitationCode: string) => redeemRequest(invitationCode),
+    mutationFn: async (invitationCode: string) => unwrap(await redeemRequest(invitationCode)),
   });
 }

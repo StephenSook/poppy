@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { SESSION_TOKEN_KEY } from '@poppy/arena-web';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { arenaConfig } from '../arena.config.ts';
@@ -10,10 +11,22 @@ afterEach(() => {
   cleanup();
 });
 
+// Home reads GET /v1/arenas. The cache holds an empty arena list and never goes stale, so no
+// request is made and the screen shows its empty state.
+function emptyArenasClient(): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(['/v1/arenas'], { arenas: [], requestId: 'req-root-0001' });
+  return client;
+}
+
 async function renderRoot() {
   const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }));
   await router.load();
-  const view = render(<RouterProvider router={router} />);
+  const view = render(
+    <QueryClientProvider client={emptyArenasClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
   return { router, ...view };
 }
 
