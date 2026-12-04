@@ -21,6 +21,15 @@ export type { BallotInput } from './hooks/useBallot.ts';
 export { useVerdictList } from './hooks/useVerdictList.ts';
 export { useVerdict } from './hooks/useVerdict.ts';
 export {
+  CONFLICT_REASON_MESSAGE,
+  NEXT_STEP_BY_TYPE,
+  NON_PROBLEM_MESSAGE,
+  isNotCompleteProblem,
+} from './lib/errorMapping.ts';
+export type { ClientProblem, ClientProblemType, NextStepMessage } from './lib/errorMapping.ts';
+export { ERROR_PANEL_TEST_IDS, ErrorPanel } from './components/ErrorPanel.tsx';
+export type { ErrorPanelProps } from './components/ErrorPanel.tsx';
+export {
   JUDGE_DOOR_TEST_IDS,
   REVEAL_STATES,
   REVEAL_TEST_IDS,
