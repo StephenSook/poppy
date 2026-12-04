@@ -338,6 +338,51 @@ export async function seedRound(deps: Deps, input: RoundSeedInput): Promise<Roun
   };
 }
 
+export interface PracticeSeedInput {
+  /** The arena's opaque kind, the same value its round was seeded with. */
+  readonly arenaKind: string;
+  /** An existing, ready round of that arena. The judge codes are tied to it. */
+  readonly roundId: string;
+  /** Run-time input only: never read from the repo. */
+  readonly practiceTaskBodies: readonly string[];
+  readonly judgeCodeCount: number;
+  /** Epoch milliseconds. */
+  readonly judgeCodeExpiresAt: number;
+}
+
+/**
+ * Adds the arena's retired practice set and single-use judge codes to an existing round, so a
+ * round that is already collecting votes keeps its id and its voters' links. It creates no round,
+ * no seat, no voter invitation and no ballot. Returns the judge codes, shown once.
+ */
+export async function seedPracticeForRound(deps: Deps, input: PracticeSeedInput): Promise<readonly string[]> {
+  const bodies = input.practiceTaskBodies;
+  if (bodies.length === 0 || !bodies.every((b) => typeof b === 'string' && b.trim().length > 0)) {
+    throw new SeedInputError('Give at least one practice task body, each a non-empty string.');
+  }
+  if (new Set(bodies.map((b) => normalizeTaskBody(b))).size !== bodies.length) {
+    throw new SeedInputError('Practice task bodies must be distinct.');
+  }
+  if (!Number.isInteger(input.judgeCodeCount) || input.judgeCodeCount < 1) {
+    throw new SeedInputError('judgeCodeCount must be a whole number of one or more.');
+  }
+  const now = deps.clock();
+  if (!Number.isFinite(input.judgeCodeExpiresAt) || input.judgeCodeExpiresAt <= now) {
+    throw new SeedInputError('judgeCodeExpiresAt must be a time in the future.');
+  }
+  const round = await one<{ arena_kind: string }>(
+    deps.pool,
+    'SELECT a.arena_kind FROM rounds r JOIN arenas a ON a.id = r.arena_id WHERE r.id = $1 AND r.ready_at IS NOT NULL',
+    [input.roundId],
+  );
+  if (round === undefined || round.arena_kind !== input.arenaKind) {
+    throw new SeedInputError('roundId must name a ready round of this arena.');
+  }
+  const at = iso(now);
+  await seedPracticeSet(deps, input.arenaKind, bodies, at);
+  return seedJudgeInvitations(deps, input.roundId, input.judgeCodeCount, input.judgeCodeExpiresAt, at);
+}
+
 /**
  * Creates the arena's one retired 'practice' task set, unless the arena already has one. Each step
  * is its own write transaction, and no transaction mixes DDL with DML (there is none here):
