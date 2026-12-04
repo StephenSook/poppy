@@ -3,7 +3,7 @@ import { ArenaConfigError } from '../src/arenaConfig.ts';
 import { arenaConfigPlugin, assertArenaConfig } from '../src/vite.ts';
 
 const PACKAGE = '@poppy/example-app';
-const VALID = { heading: 'A heading', statusLine: 'A status line' };
+const VALID = { heading: 'A heading', statusLine: 'A status line', outputKind: 'text' } as const;
 
 function catchError(fn: () => void): unknown {
   try {
@@ -23,7 +23,7 @@ describe('arena config plugin', () => {
 
   it('throws ArenaConfigError naming the heading field for an empty heading', () => {
     const error = catchError(() => {
-      arenaConfigPlugin({ heading: '', statusLine: 'A status line' }, PACKAGE).buildStart();
+      arenaConfigPlugin({ ...VALID, heading: '' }, PACKAGE).buildStart();
     });
     expect(error).toBeInstanceOf(ArenaConfigError);
     expect((error as ArenaConfigError).field).toBe('heading');

@@ -4,7 +4,7 @@ export {
   STATUS_LINE_MAX_LENGTH,
   validateArenaConfig,
 } from './arenaConfig.ts';
-export type { ArenaConfig, ArenaConfigField } from './arenaConfig.ts';
+export type { ArenaConfig, ArenaConfigField, OutputKind } from './arenaConfig.ts';
 export {
   JUDGE_DOOR_TEST_IDS,
   REVEAL_STATES,

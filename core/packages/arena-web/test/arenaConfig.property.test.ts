@@ -27,7 +27,7 @@ describe('arena config validator', () => {
       fc.property(text(80), text(160), (heading, statusLine) => {
         const expectedField = !headingOk(heading) ? 'heading' : !statusOk(statusLine) ? 'statusLine' : undefined;
         try {
-          validateArenaConfig({ heading, statusLine });
+          validateArenaConfig({ heading, statusLine, outputKind: 'html' });
         } catch (error) {
           return error instanceof ArenaConfigError && error.field === expectedField;
         }

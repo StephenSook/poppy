@@ -1,9 +1,12 @@
+export type OutputKind = 'html' | 'text';
+
 export interface ArenaConfig {
   readonly heading: string;
   readonly statusLine: string;
+  readonly outputKind: OutputKind;
 }
 
-export type ArenaConfigField = 'heading' | 'statusLine';
+export type ArenaConfigField = 'heading' | 'statusLine' | 'outputKind';
 
 export const HEADING_MAX_LENGTH = 80;
 export const STATUS_LINE_MAX_LENGTH = 160;
@@ -35,4 +38,8 @@ export function validateArenaConfig(config: ArenaConfig): void {
   const record = config as unknown as Record<string, unknown> | null | undefined;
   checkField('heading', record?.['heading'], HEADING_MAX_LENGTH);
   checkField('statusLine', record?.['statusLine'], STATUS_LINE_MAX_LENGTH);
+  const kind = record?.['outputKind'];
+  if (kind !== 'html' && kind !== 'text') {
+    throw new ArenaConfigError('outputKind', 'must be exactly "html" or "text"');
+  }
 }

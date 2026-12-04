@@ -168,7 +168,7 @@ describe('design-arena build with an invalid config', () => {
       writeFileSync(
         join(copy, 'arena.config.ts'),
         "import type { ArenaConfig } from '@poppy/arena-web';\n" +
-          "export const arenaConfig: ArenaConfig = { heading: '', statusLine: 'A status line' };\n",
+          "export const arenaConfig: ArenaConfig = { heading: '', statusLine: 'A status line', outputKind: 'html' };\n",
       );
       const outDir = join(makeTemp('design-copy-out-'), 'dist');
       const result = runBuild(copy, outDir);

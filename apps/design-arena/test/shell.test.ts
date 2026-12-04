@@ -25,6 +25,7 @@ describe('design shell tsconfig', () => {
 describe('arena.config.ts', () => {
   it('passes validateArenaConfig', () => {
     expect(() => validateArenaConfig(arenaConfig)).not.toThrow();
+    expect(arenaConfig.outputKind).toBe('html');
   });
 });
 

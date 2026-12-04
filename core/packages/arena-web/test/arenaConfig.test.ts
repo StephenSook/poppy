@@ -6,7 +6,7 @@ import type { ArenaConfig } from '../src/index.ts';
 
 const packageRoot = resolve(import.meta.dirname, '..');
 
-const valid: ArenaConfig = { heading: 'A heading', statusLine: 'A status line' };
+const valid: ArenaConfig = { heading: 'A heading', statusLine: 'A status line', outputKind: 'html' };
 
 function failure(config: unknown): ArenaConfigError {
   try {
@@ -30,15 +30,15 @@ describe('validateArenaConfig', () => {
   });
 
   it('accepts the maximum lengths', () => {
-    expect(() => validateArenaConfig({ heading: 'h'.repeat(80), statusLine: 's'.repeat(160) })).not.toThrow();
+    expect(() => validateArenaConfig({ ...valid, heading: 'h'.repeat(80), statusLine: 's'.repeat(160) })).not.toThrow();
   });
 
   it('names heading when it is missing', () => {
-    expect(failure({ statusLine: 'ok' }).field).toBe('heading');
+    expect(failure({ statusLine: 'ok', outputKind: 'html' }).field).toBe('heading');
   });
 
   it('names statusLine when it is missing', () => {
-    expect(failure({ heading: 'ok' }).field).toBe('statusLine');
+    expect(failure({ heading: 'ok', outputKind: 'html' }).field).toBe('statusLine');
   });
 
   it('names heading when it is empty', () => {
@@ -63,5 +63,10 @@ describe('validateArenaConfig', () => {
 
   it('names statusLine when it has 161 characters', () => {
     expect(failure({ ...valid, statusLine: 's'.repeat(161) }).field).toBe('statusLine');
+  });
+
+  it('names outputKind when it is missing or not html or text', () => {
+    expect(failure({ heading: 'ok', statusLine: 'ok' }).field).toBe('outputKind');
+    expect(failure({ ...valid, outputKind: 'markdown' }).field).toBe('outputKind');
   });
 });
