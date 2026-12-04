@@ -6,7 +6,8 @@ count as Kiro use, so it is listed separately and never claimed as Kiro work.
 
 The first section covers the db/migrations and api/vote-loop branches (PRs 10 and 11). The
 section "Earlier commits (Nov 23 to Nov 30)" lists everything on main before those. Merge commits
-are not listed.
+are not listed. A commit that edits this file can't name its own hash, so the newest
+ledger commit is listed by the one after it.
 
 | Commit | Subject | Written by |
 |---|---|---|
@@ -121,49 +122,49 @@ PR 15's last two commits came after its section above was written.
 
 | Commit | Subject | Written by |
 |---|---|---|
-| b69e955 | chore(secrets): ignore the runner's fake AWS key test fixture in gitlâ€¦ | other (Claude Code, Stephen's session) |
-| a7dae60 | docs(spec): replace em and en dashes in the model-runner design so thâ€¦ | other (Claude Code, Stephen's session) |
-| c6dada2 | feat(ui): add the page frame with paper filling the viewport and phonâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| b69e955 | chore(secrets): ignore the runner's fake AWS key test fixture in gitl... | other (Claude Code, Stephen's session) |
+| a7dae60 | docs(spec): replace em and en dashes in the model-runner design so th... | other (Claude Code, Stephen's session) |
+| c6dada2 | feat(ui): add the page frame with paper filling the viewport and phon... | Kiro CLI (ACP, driven by Claude Code) |
 | 10a198a | fix(arena-web): show focus rings for keyboard users only | Kiro CLI (ACP, driven by Claude Code) |
-| 7a3a3fa | feat(arena-web): add the landing frame with a live status line from /â€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 7a3a3fa | feat(arena-web): add the landing frame with a live status line from /... | Kiro CLI (ACP, driven by Claude Code) |
 | 774d225 | feat(arena-web): add the bloom wordmark footer | Kiro CLI (ACP, driven by Claude Code) |
 | a8e2978 | feat(arena-web): draw the verdict interval as a labeled bar | Kiro CLI (ACP, driven by Claude Code) |
-| 103e9f3 | feat(arena-web): label the vote panes Left (1), Right (2) and T, and â€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| f1d8b54 | feat(arena-web): add our own ghost mark to empty states and the invitâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| 9ad9ef0 | test(arena-web): draw Join codes as the 22-character base64url codes â€¦ | other (Claude Code, Stephen's session) |
+| 103e9f3 | feat(arena-web): label the vote panes Left (1), Right (2) and T, and ... | Kiro CLI (ACP, driven by Claude Code) |
+| f1d8b54 | feat(arena-web): add our own ghost mark to empty states and the invit... | Kiro CLI (ACP, driven by Claude Code) |
+| 9ad9ef0 | test(arena-web): draw Join codes as the 22-character base64url codes ... | other (Claude Code, Stephen's session) |
 | ec83c5b | docs(spec): add the ui-polish spec with its seven tasks done | Kiro CLI (ACP, driven by Claude Code) |
 | fb8680e | docs(spec): add the ui-polish Kiro spec metadata | Kiro CLI (ACP, driven by Claude Code) |
-| b677ec8 | docs(spec): replace em and en dashes in the ui-polish spec so the CI â€¦ | other (Claude Code, Stephen's session) |
-| ad3a9a7 | chore(secrets): ignore the runner's fake AWS key test fixture in gitlâ€¦ | other (Claude Code, Stephen's session) |
-| 148f570 | feat(db): add judge invitations and a hashed judge session token (migâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| e56305d | feat(contract): add the practice routes, the seat reveal and arenaKinâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| c454d4b | feat(api): redeem judge invitations into judge sessions that only reaâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| ea0776f | feat(api): serve practice pairs that advance per judge, and record prâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| 7b8d092 | feat(api): add the seat reveal route, available only once the round hâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| b677ec8 | docs(spec): replace em and en dashes in the ui-polish spec so the CI ... | other (Claude Code, Stephen's session) |
+| ad3a9a7 | chore(secrets): ignore the runner's fake AWS key test fixture in gitl... | other (Claude Code, Stephen's session) |
+| 148f570 | feat(db): add judge invitations and a hashed judge session token (mig... | Kiro CLI (ACP, driven by Claude Code) |
+| e56305d | feat(contract): add the practice routes, the seat reveal and arenaKin... | Kiro CLI (ACP, driven by Claude Code) |
+| c454d4b | feat(api): redeem judge invitations into judge sessions that only rea... | Kiro CLI (ACP, driven by Claude Code) |
+| ea0776f | feat(api): serve practice pairs that advance per judge, and record pr... | Kiro CLI (ACP, driven by Claude Code) |
+| 7b8d092 | feat(api): add the seat reveal route, available only once the round h... | Kiro CLI (ACP, driven by Claude Code) |
 | 9ee6d0f | feat(api): return arenaKind on each arena so each app shows only its own | Kiro CLI (ACP, driven by Claude Code) |
 | 49f8add | feat(api): seed a retired practice task set and single-use judge codes | Kiro CLI (ACP, driven by Claude Code) |
-| 24529e8 | test(api): prove judge ballots never reach counted state and every prâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| 24529e8 | test(api): prove judge ballots never reach counted state and every pr... | Kiro CLI (ACP, driven by Claude Code) |
 | 8f431c1 | docs: add the practice and judge door guide | Kiro CLI (ACP, driven by Claude Code) |
-| 565ed3d | docs(spec): add the practice spec (judges only; X3 advances per judgeâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| ef1fc72 | docs(spec): replace em and en dashes in the practice spec so the CI dâ€¦ | other (Claude Code, Stephen's session) |
-| a0e8d0d | test(contract): build app folder names at runtime so core/ never spelâ€¦ | other (Claude Code, Stephen's session) |
-| 3fc90f3 | chore(api-client): regenerate the Orval client for the practice routeâ€¦ | other (Claude Code ran the pinned Orval generator; no hand edits) |
-| c3d2a52 | fix(arena-web): show each app only its own arena now that the API alwâ€¦ | other (Claude Code, Stephen's session) |
+| 565ed3d | docs(spec): add the practice spec (judges only; X3 advances per judge... | Kiro CLI (ACP, driven by Claude Code) |
+| ef1fc72 | docs(spec): replace em and en dashes in the practice spec so the CI d... | other (Claude Code, Stephen's session) |
+| a0e8d0d | test(contract): build app folder names at runtime so core/ never spel... | other (Claude Code, Stephen's session) |
+| 3fc90f3 | chore(api-client): regenerate the Orval client for the practice route... | other (Claude Code ran the pinned Orval generator; no hand edits) |
+| c3d2a52 | fix(arena-web): show each app only its own arena now that the API alw... | other (Claude Code, Stephen's session) |
 | 7a14d4d | test(api): give each practice fixture task body its own fold_hash | other (Claude Code, Stephen's session) |
 | aa18e86 | test(api): match the reveal property to the seat rule the API enforces | other (Claude Code, Stephen's session) |
-| 67123fb | docs: add the README with live links, what is real, the architecture â€¦ | other (Claude Code, Stephen's session) |
-| e9d5ba5 | docs: refresh the README numbers after the practice runs (74 outputs,â€¦ | other (Claude Code, Stephen's session) |
-| b741837 | feat(api): add seed-practice to attach a practice set and judge codesâ€¦ | other (Claude Code, Stephen's session) |
+| 67123fb | docs: add the README with live links, what is real, the architecture ... | other (Claude Code, Stephen's session) |
+| e9d5ba5 | docs: refresh the README numbers after the practice runs (74 outputs,... | other (Claude Code, Stephen's session) |
+| b741837 | feat(api): add seed-practice to attach a practice set and judge codes... | other (Claude Code, Stephen's session) |
 | 56808b0 | docs: state the Kiro features, Claude glue rule as it was actually applied | other (Claude Code, Stephen's session) |
 | 115f77e | chore: make .env.example list exactly the variables the code reads | other (Claude Code, Stephen's session) |
 | 4af7da8 | docs: record that the practice database tests ran and pass in CI, and what CI caught first | other (Claude Code, Stephen's session) |
-| c12e2c8 | feat(arena-web): read ?code= and ?round= from the raw query so a codeâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| e62011e | feat(arena-web): add the judge door: a judge code opens practice, andâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| ea698db | feat(arena-web): wire the seat reveal page to the reveal route: pendiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| 87710b4 | feat(arena-web): add the practice screen with an instant, text-only râ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| 45f0b28 | feat(arena-web): Finish after the last vote, Left/Right/Tie labels wiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| ac688ff | build(apps): add a dev script and a Vite /v1 proxy so local dev is saâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
-| 82da2c1 | test(apps): add Playwright e2e that never casts a counted ballot agaiâ€¦ | Kiro CLI (ACP, driven by Claude Code) |
+| c12e2c8 | feat(arena-web): read ?code= and ?round= from the raw query so a code... | Kiro CLI (ACP, driven by Claude Code) |
+| e62011e | feat(arena-web): add the judge door: a judge code opens practice, and... | Kiro CLI (ACP, driven by Claude Code) |
+| ea698db | feat(arena-web): wire the seat reveal page to the reveal route: pendi... | Kiro CLI (ACP, driven by Claude Code) |
+| 87710b4 | feat(arena-web): add the practice screen with an instant, text-only r... | Kiro CLI (ACP, driven by Claude Code) |
+| 45f0b28 | feat(arena-web): Finish after the last vote, Left/Right/Tie labels wi... | Kiro CLI (ACP, driven by Claude Code) |
+| ac688ff | build(apps): add a dev script and a Vite /v1 proxy so local dev is sa... | Kiro CLI (ACP, driven by Claude Code) |
+| 82da2c1 | test(apps): add Playwright e2e that never casts a counted ballot agai... | Kiro CLI (ACP, driven by Claude Code) |
 | 501e2de | docs(spec): add the judge-door spec with its tasks done | Kiro CLI (ACP, driven by Claude Code) |
 | afda54f | Merge main into docs/preflight (.env.example resolved) | other (Claude Code, Stephen's session) |
 | 657b8a3 | build(infra): pass the seatTtlMs context to the API as SEAT_TTL_MS | other (Claude Code, Stephen's session) |
@@ -546,3 +547,22 @@ This file itself: other (Claude Code).
 
 What the Kiro IDE also wrote on these branches before they were cut: the data-model spec fixes
 merged in PR 9 (requirements, design and steering edits).
+
+## PR 34 (fixes from the Codex review) and later ledger commits
+
+| Commit | Subject | Written by |
+|---|---|---|
+| 5c88a6f | fix(arena-web): keep judge and voter sessions in separate slots; a link with a code shows the form | Kiro CLI (ACP, driven by Claude Code) |
+| 9f5c267 | fix(arena-web): practice reads the judge session and never replays an answered pair | Kiro CLI (ACP, driven by Claude Code) |
+| c98b50e | fix(arena-web): key the seat reveal by session so a new voter never sees the previous picks | Kiro CLI (ACP, driven by Claude Code) |
+| 1a8f40f | fix(api): pick practice workflow arms only from the round's registered workflow versions | Kiro CLI (ACP, driven by Claude Code) |
+| a8e5149 | docs(kiro): add the ledger completion commits to the ledger | other (Claude Code, Stephen's session) |
+| a583f06 | docs(kiro): add the uptime check to the authorship ledger | other (Claude Code, Stephen's session) |
+| fbd1bd8 | docs: refresh the README authorship split and property counts up to d96fee6 | other (Claude Code, Stephen's session) |
+| 205395a | docs(kiro): replace garbled ellipses in the ledger's shortened subjects | other (Claude Code, Stephen's session) |
+| 53c0a77 | docs(kiro): add PR 34 and the later docs commits to the authorship ledger | other (Claude Code, Stephen's session) |
+| 4238aa0 | fix(arena-web): never retry 4xx API problems so a finished practice set answers at once | Kiro CLI (ACP, driven by Claude Code) |
+| 9603d0e | feat(arena-web): show a Continue voting link on Join when a voter session is stored | Kiro CLI (ACP, driven by Claude Code) |
+| c9e61e2 | docs(kiro): add the e13 Kiro commits and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
+| 8d4123e | docs: add the Devpost write-up images (real screens, how it works, architecture, Kiro, Verify, numbers) | other (Claude Code, Stephen's session; diagrams by a Claude Code subagent) |
+| cf9a414 | fix(app-design): drop the store claim from the design arena status line | Kiro CLI (ACP, driven by Claude Code) |
