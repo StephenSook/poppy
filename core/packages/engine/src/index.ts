@@ -51,7 +51,7 @@ export { restoreRoundState } from './restore.js';
 export type { SeatCloseOutcome, SeatCloseResult, SeatRequestResult, SeatScheduleEntry, SeatState, SeatStatus } from './seats.js';
 export { translateRecordedBallot } from './translate.js';
 export type { ArmResult } from './translate.js';
-export { buildPracticePair, isRetired, redactForCreator, REDACTED_TEXT } from './heldout.js';
+export { buildPracticePair, isRetired, normalizeTaskBody, redactForCreator, REDACTED_TEXT } from './heldout.js';
 export type {
   CreatorFacingOutput,
   HashFn,

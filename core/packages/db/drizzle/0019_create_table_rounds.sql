@@ -1,0 +1,21 @@
+CREATE TABLE rounds (
+  id uuid NOT NULL,
+  arena_id uuid NOT NULL REFERENCES arenas (id),
+  task_set_id uuid NOT NULL REFERENCES task_sets (id),
+  task_set_hash text NOT NULL,
+  envelope_id uuid NOT NULL REFERENCES arena_envelopes (id),
+  envelope_hash text NOT NULL,
+  baseline_version_id uuid NOT NULL REFERENCES workflow_versions (id),
+  workflow_version_ids jsonb NOT NULL,
+  task_ids jsonb NOT NULL,
+  plan jsonb NOT NULL,
+  exclusion_rules jsonb,
+  round_deadline timestamptz NOT NULL,
+  seed_commitment text NOT NULL,
+  closed boolean NOT NULL DEFAULT false,
+  seeded boolean NOT NULL,
+  ready_at timestamptz,
+  created_at timestamptz NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT rounds_seed_commitment_check CHECK (seed_commitment ~ '^[0-9a-f]{64}$')
+);

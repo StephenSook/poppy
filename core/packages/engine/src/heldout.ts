@@ -189,6 +189,15 @@ function normalizedBody(body: string): string {
   return normalize(body).norm.trim();
 }
 
+/**
+ * Returns the case-and-whitespace-folded form of a task body. Used to compute fold_hash and
+ * by redactForCreator. This is the single algorithm for body normalization; no copy lives
+ * elsewhere.
+ */
+export function normalizeTaskBody(body: string): string {
+  return normalizedBody(body);
+}
+
 function redactText(text: string, bodies: readonly string[]): string {
   if (bodies.length === 0 || text.length === 0) return text;
   const n = normalize(text);
