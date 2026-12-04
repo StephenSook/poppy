@@ -40,6 +40,9 @@ on main are not yet listed.
 | 1baabdb | docs(spec): replace em and en dashes in the rating-engine design | other (Claude Code) |
 | 0ba4bc6 | feat(guards): add the no-dash check over every tracked text file | other (Claude Code) |
 | 2931b20 | ci: run the no-dash check and a gitleaks scan of the full history | other (Claude Code) |
+| 473d815 | fix(guards): write the no-dash patterns as escapes so the guard passes itself | other (Claude Code) |
+| d3f8caf | fix(db): record an existing CREATE ROLE as applied on plain PostgreSQL, where roles are server-wide | other (Claude Code) |
+| 670fdd0 | test(api): write test rows only to TEST_DATABASE_URL, never the dev database | other (Claude Code) |
 
 This file itself: other (Claude Code).
 
