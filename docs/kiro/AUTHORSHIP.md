@@ -48,6 +48,8 @@ on main are not yet listed.
 | 757aaac | fix(infra): keep the brand lowercase in the stack name | other (Claude Code, Stephen's session) |
 | b21362a | feat(api): connect to Aurora DSQL with IAM tokens and read outputs from S3 | Kiro CLI (ACP, driven by Claude Code) |
 | a92e221 | fix(infra): read the database URL from Secrets Manager; keep DSQL and CloudFront behind flags | other (Claude Code, Stephen's session) |
+| b0648de | fix(infra): pass only the database secret ARN to the Lambda | other (Claude Code, Stephen's session) |
+| 80acb64 | feat(api): read the database URL from Secrets Manager at cold start | Kiro CLI (ACP, driven by Claude Code) |
 
 This file itself: other (Claude Code).
 
