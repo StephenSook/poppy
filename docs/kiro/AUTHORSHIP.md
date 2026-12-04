@@ -571,3 +571,7 @@ merged in PR 9 (requirements, design and steering edits).
 | a50f41f | docs: correct the property check count to 262 fc.assert calls in 86 test files | other (Claude Code, Stephen's session) |
 | e2c7eab | docs(kiro): add the property count fix and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
 | b114b96 | ci: store each counted round's verdict automatically once all 4 seats fill | other (Claude Code, Stephen's session) |
+| ef4fe0d | docs(kiro): add the auto-verdict job and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
+| cace425 | feat(kiro): add the claims-auditor custom agent with the read-only fetch MCP server | other (Claude Code, Stephen's session) |
+| 399a6e8 | docs(kiro): add the claims audit Kiro wrote with the claims-auditor agent | Kiro CLI (ACP, custom agent claims-auditor with the fetch MCP server, driven by Claude Code) |
+| ede09fc | docs: update the README's live numbers, hook note and custom agent line | other (Claude Code, Stephen's session) |
