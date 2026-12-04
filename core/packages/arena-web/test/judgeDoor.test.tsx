@@ -7,6 +7,7 @@ import {
   JUDGE_DOOR_NO_ROUND_TEXT,
   SESSION_ROLE_KEY,
   SESSION_TOKEN_KEY,
+  VERDICT_RULE_TEXT,
 } from '../src/index.ts';
 import { buildProblem } from './fixtures/problems.ts';
 import {
@@ -40,6 +41,17 @@ describe('Judge_Door_Screen', () => {
     expect(IDS.submit).toBe('judge-door-enter');
     expect(byId(container, 'judge-door')).not.toBeNull();
     expect(byId(container, 'judge-door-enter')?.getAttribute('type')).toBe('submit');
+  });
+
+  it('shows the verdict rule line under the code box, short and without digits', async () => {
+    stubRedeemResponse(200, JSON.stringify(redeemBody('tok-0000000000000001', 'judge')));
+    const { container, findByLabelText } = renderJudgeDoor();
+    const field = await findByLabelText('Invitation code');
+    const line = byId(container, IDS.verdictRule);
+    expect(line?.textContent).toBe(VERDICT_RULE_TEXT);
+    expect(line?.textContent?.split(/[.!?]\s/).length).toBeLessThanOrEqual(2);
+    expect(line?.textContent).not.toMatch(/\d/);
+    expect(field.compareDocumentPosition(line as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it.each(['0e0', '-0', 'true'])('fills the field with %s unchanged and sends nothing', async (value) => {

@@ -9,6 +9,7 @@ import {
   PRACTICE_NEVER_COUNTS_TEXT,
   PRACTICE_SCREEN_STATES,
   PRACTICE_SEEN_EVERY_PAIR_TEXT,
+  VERDICT_RULE_TEXT,
   getSessionRole,
   getSessionToken,
 } from '../src/index.ts';
@@ -68,17 +69,62 @@ describe('Practice_Screen', () => {
   });
 
   it.each([
-    ['practice-output-left-1', 'Workflow: Left'],
-    ['practice-output-right-1', 'Workflow: Right'],
-    ['practice-output-other-1', PRACTICE_LABELS.unreadable],
-  ])('reveals %s as "%s"', async (workflowOutputId, text) => {
+    ['practice-output-left-1', 'Workflow', 'Plain model'],
+    ['practice-output-right-1', 'Plain model', 'Workflow'],
+  ])('keeps both panes after the vote, workflow id %s labelled %s | %s', async (workflowOutputId, a, b) => {
     const server = new PracticeServer().push('ballots', json(200, practiceBallotBody(workflowOutputId)));
     const { container } = await toPair(server);
     fireEvent.click(byId(container, 'practice-choice-tie') as HTMLElement);
     await waitFor(() => expect(practiceState(container)).toBe('reveal-shown'), PRACTICE_WAIT);
-    expect(byId(container, 'practice-reveal')?.textContent).toContain(text);
-    expect(byId(container, 'practice-next')?.textContent).toBe('Next practice pair');
+    const paneA = byId(container, 'practice-option-a') as HTMLElement;
+    const paneB = byId(container, 'practice-option-b') as HTMLElement;
+    expect(paneA.textContent).toBe(SAMPLE_PRACTICE_PAIR.leftOutput);
+    expect(paneB.textContent).toBe(SAMPLE_PRACTICE_PAIR.rightOutput);
+    expect(paneA.closest('figure')?.querySelector('figcaption')?.textContent).toBe(a);
+    expect(paneB.closest('figure')?.querySelector('figcaption')?.textContent).toBe(b);
     expect(server.unexpected).toEqual([]);
+  });
+
+  it('says the reveal could not be read when the workflow id matches neither side', async () => {
+    const server = new PracticeServer().push('ballots', json(200, practiceBallotBody('practice-output-other-1')));
+    const { container } = await toPair(server);
+    fireEvent.click(byId(container, 'practice-choice-tie') as HTMLElement);
+    await waitFor(() => expect(practiceState(container)).toBe('reveal-shown'), PRACTICE_WAIT);
+    expect(byId(container, 'practice-reveal')?.textContent).toContain(PRACTICE_LABELS.unreadable);
+    expect(byId(container, 'practice-option-a')?.closest('figure')?.querySelector('figcaption')?.textContent).toBe('Left');
+  });
+
+  it.each([
+    ['left', 'practice-output-left-1', 'You picked the workflow.'],
+    ['left', 'practice-output-right-1', 'You picked the plain model.'],
+    ['right', 'practice-output-right-1', 'You picked the workflow.'],
+    ['right', 'practice-output-left-1', 'You picked the plain model.'],
+    ['tie', 'practice-output-left-1', 'You called it a tie.'],
+  ] as const)('after choosing %s with workflow %s says "%s"', async (choice, workflowOutputId, text) => {
+    const server = new PracticeServer().push('ballots', json(200, practiceBallotBody(workflowOutputId)));
+    const { container } = await toPair(server);
+    fireEvent.click(byId(container, `practice-choice-${choice}`) as HTMLElement);
+    await waitFor(() => expect(practiceState(container)).toBe('reveal-shown'), PRACTICE_WAIT);
+    expect(byId(container, 'practice-picked')?.textContent).toBe(text);
+    expect(server.unexpected).toEqual([]);
+  });
+
+  it('keeps Next practice pair as the one primary action after the vote', async () => {
+    const server = new PracticeServer().push('ballots', json(200, practiceBallotBody('practice-output-left-1')));
+    const { container } = await toPair(server);
+    fireEvent.click(byId(container, 'practice-choice-left') as HTMLElement);
+    await waitFor(() => expect(practiceState(container)).toBe('reveal-shown'), PRACTICE_WAIT);
+    const buttons = within(container).getAllByRole('button');
+    expect(buttons.map((b) => b.getAttribute('data-testid'))).toEqual(['practice-next']);
+    expect(byId(container, 'practice-next')?.textContent).toBe(PRACTICE_LABELS.next);
+  });
+
+  it('shows the verdict rule line on the practice screen, short and without digits', async () => {
+    const { container } = await toPair(new PracticeServer());
+    const line = byId(container, 'practice-verdict-rule')?.textContent ?? '';
+    expect(line).toBe(VERDICT_RULE_TEXT);
+    expect(line.split(/[.!?]\s/).length).toBeLessThanOrEqual(2);
+    expect(line).not.toMatch(/\d/);
   });
 
   it('sends the contract ballot body with no Idempotency-Key', async () => {
