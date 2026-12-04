@@ -147,7 +147,7 @@ describe.skipIf(!HAS_DB)('Feature: practice, Property 2 pair provenance (databas
       ]);
       await pool.query(
         `INSERT INTO sealed.task_bodies (task_id, task_set_id, body, commitment_salt, fold_hash, created_at)
-         VALUES ($1, $2, $3, 'test-fixture', 'test-fixture', $4)`,
+         VALUES ($1, $2, $3, 'test-fixture', 'test-fixture-' || gen_random_uuid()::text, $4)`,
         [taskId, practiceSetId, body, at],
       );
       await addRun(baselineVersionId, taskId, 'practice baseline');
