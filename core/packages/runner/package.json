@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "runner": "node --import ./scripts/register-ts.mjs src/bin.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.11.0",
