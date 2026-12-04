@@ -134,7 +134,7 @@ const outputArb = fc.oneof(
 describe('Feature: vote-ui, Property 7: Output panes never carry identity, regardless of output content', () => {
   // **Validates: Requirements 4.5**
   it(
-    'Feature: vote-ui, Property 7: only "Option A" and "Option B" label the panes, and no id or identity field is rendered',
+    'Feature: vote-ui, Property 7: only "Left (1)" and "Right (2)" label the panes, and no id or identity field is rendered',
     async () => {
       await fc.assert(
         fc.asyncProperty(
@@ -169,7 +169,7 @@ describe('Feature: vote-ui, Property 7: Output panes never carry identity, regar
               await waitFor(() => expect(stateOf(container)).toBe('pair-ready'), WAIT);
 
               const captions = [...container.querySelectorAll('figcaption')].map((el) => el.textContent);
-              expect(captions).toEqual(['Option A', 'Option B']);
+              expect(captions).toEqual(['Left (1)', 'Right (2)']);
 
               const html = container.innerHTML;
               for (const secret of [pair.pairId, pair.ballotToken, pair.leftOutputId, pair.rightOutputId, uid]) {

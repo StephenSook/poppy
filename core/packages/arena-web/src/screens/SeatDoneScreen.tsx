@@ -2,13 +2,13 @@ import { textTokenPairClass } from '@poppy/ui';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRevealContext } from '../hooks/useRevealContext.ts';
+import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { REVEAL_TEST_IDS, surfaceAttrs, transition } from '../../testids.ts';
 
 export const SEAT_DONE_TEXT = 'Thank you. Your seat is done.';
 export const REVEAL_PENDING_TEXT = 'pending';
 
 const body = textTokenPairClass('SeatDoneScreen', 'ink', 'paper');
-const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poppy';
 
 /**
  * Seat done. The reveal link is a real address for this round, so reloading keeps the reveal
@@ -23,7 +23,7 @@ export function SeatDoneScreen({ roundId }: { readonly roundId: string }) {
 
   return (
     <section data-round-id={roundId} className={`flex flex-col gap-6 ${body.className}`}>
-      <h1 ref={headingRef} tabIndex={-1} className="heading text-h2">
+      <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
         {SEAT_DONE_TEXT}
       </h1>
       <p>
@@ -32,7 +32,7 @@ export function SeatDoneScreen({ roundId }: { readonly roundId: string }) {
           params={{ roundId }}
           search={{ reveal: 1 }}
           data-testid={REVEAL_TEST_IDS[1]}
-          className={`text-body underline ${focusClass}`}
+          className={`text-body underline ${HEADING_FOCUS_CLASS}`}
         >
           See the reveal
         </Link>

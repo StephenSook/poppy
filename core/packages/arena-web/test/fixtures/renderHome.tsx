@@ -1,4 +1,4 @@
-import { configureApiClient, GetV1Arenas200Response } from '@poppy/api-client';
+import { configureApiClient, GetV1Arenas200Response, GetV1Status200Response } from '@poppy/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
@@ -39,12 +39,38 @@ export function stubArenasResponse(status: number, body: string, contentType = '
   configureApiClient(TEST_BASE_URL);
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => Promise.resolve(new Response(body, { status, headers: { 'content-type': contentType } }))),
+    vi.fn((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/v1/status')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(statusBody()), { status: 200, headers: { 'content-type': 'application/json' } }),
+        );
+      }
+      return Promise.resolve(new Response(body, { status, headers: { 'content-type': contentType } }));
+    }),
   );
 }
 
+export interface StatusFixture {
+  readonly usedUsd: number | null;
+  readonly capUsd: number;
+  readonly count: number | null;
+}
+
+export const DEFAULT_STATUS_FIXTURE: StatusFixture = { usedUsd: 3.5, capUsd: 50, count: 12 };
+
+/** Builds a GET /v1/status body, parsed with the generated Zod schema first. */
+export function statusBody(fixture: StatusFixture = DEFAULT_STATUS_FIXTURE) {
+  return GetV1Status200Response.parse({
+    lastBatchAt: { at: null, evidence: 'test fixture' },
+    modelBudget: { capUsd: fixture.capUsd, evidence: 'test fixture', usedUsd: fixture.usedUsd },
+    requestId: 'req-status-0001',
+    runsCompleted: { count: fixture.count, evidence: 'test fixture' },
+  });
+}
+
 /** Renders HomeScreen at "/" inside a router that also has /join and /verdicts routes. */
-export function renderHome(config: ArenaConfig = TEST_CONFIG) {
+export function renderHome(config: ArenaConfig = TEST_CONFIG, client?: QueryClient) {
   const root = createRootRoute();
   const home = createRoute({
     getParentRoute: () => root,
@@ -61,8 +87,8 @@ export function renderHome(config: ArenaConfig = TEST_CONFIG) {
     routeTree: root.addChildren([home, join, verdicts]),
     history: createMemoryHistory({ initialEntries: ['/'] }),
   });
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const queryClient = client ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    createElement(QueryClientProvider, { client }, createElement(RouterProvider, { router })),
+    createElement(QueryClientProvider, { client: queryClient }, createElement(RouterProvider, { router })),
   );
 }

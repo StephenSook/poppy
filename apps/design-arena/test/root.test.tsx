@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { SESSION_TOKEN_KEY } from '@poppy/arena-web';
+import { formatStatusLine, SESSION_TOKEN_KEY, type StatusResponse } from '@poppy/arena-web';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render } from '@testing-library/react';
@@ -11,11 +11,24 @@ afterEach(() => {
   cleanup();
 });
 
-// Home reads GET /v1/arenas. The cache holds an empty arena list and never goes stale, so no
-// request is made and the screen shows its empty state.
+// Home reads GET /v1/arenas and GET /v1/status. The cache holds an empty arena list and a status
+// body and never goes stale, so no request is made and the screen shows its empty state.
+const SEEDED_STATUS: StatusResponse = {
+  lastBatchAt: { at: null, evidence: 'test fixture' },
+  modelBudget: { capUsd: 50, evidence: 'test fixture', usedUsd: 3.5 },
+  requestId: 'req-root-status-0001',
+  runsCompleted: { count: 12, evidence: 'test fixture' },
+};
+
+function seededStatusText(): string {
+  const line = formatStatusLine(SEEDED_STATUS);
+  return `${line.spendText} · ${line.runsText}`;
+}
+
 function emptyArenasClient(): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   client.setQueryData(['/v1/arenas'], { arenas: [], requestId: 'req-root-0001' });
+  client.setQueryData(['/v1/status'], SEEDED_STATUS);
   return client;
 }
 
@@ -31,7 +44,7 @@ async function renderRoot() {
 }
 
 describe('design shell root route', () => {
-  it('renders exactly one heading and one status line from the config', async () => {
+  it('renders exactly one heading and one status line from the status endpoint', async () => {
     const { container } = await renderRoot();
     const headings = container.querySelectorAll('h1,h2,h3,h4,h5,h6');
     expect(headings).toHaveLength(1);
@@ -39,12 +52,12 @@ describe('design shell root route', () => {
     expect(headings[0]?.textContent).toBe(arenaConfig.heading);
     const statuses = container.querySelectorAll('[role="status"]');
     expect(statuses).toHaveLength(1);
-    expect(statuses[0]?.textContent).toBe(arenaConfig.statusLine);
+    expect(statuses[0]?.textContent).toBe(seededStatusText());
   });
 
-  it('shows no digits other than those in the config strings', async () => {
+  it('shows no digits other than those in the config heading and the seeded status', async () => {
     const { container } = await renderRoot();
-    const allowed = new Set(`${arenaConfig.heading}${arenaConfig.statusLine}`.match(/\d/g) ?? []);
+    const allowed = new Set(`${arenaConfig.heading}${seededStatusText()}`.match(/\d/g) ?? []);
     const digits = (container.textContent ?? '').match(/\d/g) ?? [];
     for (const digit of digits) {
       expect(allowed.has(digit)).toBe(true);

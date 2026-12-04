@@ -16,7 +16,7 @@ export interface OutputPaneProps {
   readonly output: string;
   /** One of the ids listed in the Testid_Contract, for example `vote-option-a`. */
   readonly testId: 'vote-option-a' | 'vote-option-b';
-  /** Visible text label such as "Option A". It is the side cue, so a side is never shown by color alone. */
+  /** Visible text label such as "Left (1)". A position only, never identity. It is the side cue, so a side is never shown by color alone. */
   readonly label: string;
 }
 
@@ -26,7 +26,7 @@ export interface OutputPaneProps {
  */
 export function OutputPane({ kind, output, testId, label }: OutputPaneProps) {
   return (
-    <figure className="m-0 flex min-w-0 flex-col gap-2 border border-hairline bg-paper">
+    <figure className="m-0 flex min-w-0 max-w-full flex-col gap-2 border-2 border-hairline bg-paper">
       <figcaption className="label border-b border-hairline px-3 py-2 text-ink">{label}</figcaption>
       {kind === 'html' ? (
         <iframe
@@ -35,12 +35,12 @@ export function OutputPane({ kind, output, testId, label }: OutputPaneProps) {
           srcDoc={output}
           sandbox={buildSandboxAttr()}
           referrerPolicy="no-referrer"
-          className="h-96 w-full border-0 bg-paper"
+          className="h-96 w-full border-0 bg-paper desktop:h-[70vh] desktop:min-h-[70vh]"
         />
       ) : (
         <pre
           data-testid={testId}
-          className="m-0 overflow-auto whitespace-pre-wrap break-words px-3 pb-3 font-sans text-body text-ink"
+          className="m-0 max-h-96 overflow-auto whitespace-pre-wrap desktop:max-h-[70vh] break-words px-3 pb-3 font-sans text-body text-ink"
         >
           {output}
         </pre>

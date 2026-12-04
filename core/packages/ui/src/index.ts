@@ -7,3 +7,5 @@ export type { TextTokenClasses } from './contrast/textTokenPairClass.ts';
 export { cn } from './lib/cn.ts';
 export { Button, BUTTON_TEXT_PAIRS } from './components/button.tsx';
 export type { ButtonProps, ButtonVariant } from './components/button.tsx';
+export { PageFrame } from './components/page-frame.tsx';
+export { gutterFor } from './lib/gutter.ts';

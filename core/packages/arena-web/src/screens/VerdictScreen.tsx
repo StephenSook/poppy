@@ -4,12 +4,14 @@ import { Button, textTokenPairClass } from '@poppy/ui';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ErrorPanel } from '../components/ErrorPanel.tsx';
+import { GhostMark } from '../components/GhostMark.tsx';
 import { VerdictBlock } from '../components/VerdictBlock.tsx';
 import { VerifyCheck } from '../components/VerifyCheck.tsx';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useVerdict } from '../hooks/useVerdict.ts';
 import { useVerdictList } from '../hooks/useVerdictList.ts';
 import { isNotCompleteProblem, type ClientProblem } from '../lib/errorMapping.ts';
+import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { verdictAsOf } from '../lib/verdictAsOf.ts';
 
 export const VERDICT_SCREEN_TEST_IDS = {
@@ -22,6 +24,7 @@ export const VERDICT_SCREEN_TEST_IDS = {
   detail: 'verdict-detail',
   notComplete: 'verdict-not-complete',
   unreadable: 'verdict-unreadable',
+  emptyGhost: 'verdict-empty-ghost',
 } as const;
 
 export const VERDICT_EMPTY_TEXT = 'No verdicts are out yet.';
@@ -32,7 +35,6 @@ export const VERDICT_LOAD_MORE_TEXT = 'Load more';
 
 const secondary = textTokenPairClass('VerdictScreen', 'ink-2', 'paper');
 const body = textTokenPairClass('VerdictScreen', 'ink', 'paper');
-const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poppy';
 
 type ScreenError = ApiProblemError | ApiNonProblemError;
 
@@ -79,9 +81,12 @@ function VerdictListPage({ cursor, first }: { readonly cursor: string | undefine
   return (
     <>
       {first && items.length === 0 && nextCursor === null ? (
-        <div data-testid={VERDICT_SCREEN_TEST_IDS.empty} className="flex flex-col gap-1">
-          <p className="label">{VERDICT_LIGHTS_OUT}</p>
-          <p className="text-body">{VERDICT_EMPTY_TEXT}</p>
+        <div data-testid={VERDICT_SCREEN_TEST_IDS.empty} className="flex items-start gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="label">{VERDICT_LIGHTS_OUT}</p>
+            <p className="text-body">{VERDICT_EMPTY_TEXT}</p>
+          </div>
+          <GhostMark testId={VERDICT_SCREEN_TEST_IDS.emptyGhost} />
         </div>
       ) : (
         <ul data-testid={VERDICT_SCREEN_TEST_IDS.list} className="flex flex-col">
@@ -96,7 +101,7 @@ function VerdictListPage({ cursor, first }: { readonly cursor: string | undefine
                 to="/verdicts/$roundId"
                 params={{ roundId: item.roundId }}
                 data-testid={VERDICT_SCREEN_TEST_IDS.itemLink}
-                className={`text-small underline ${focusClass}`}
+                className={`text-small underline ${HEADING_FOCUS_CLASS}`}
               >
                 View verdict
               </Link>
@@ -194,7 +199,7 @@ export function VerdictScreen({ roundId, isNotComplete = isNotCompleteProblem }:
       {...(roundId === undefined ? {} : { 'data-round-id': roundId })}
       className={`flex flex-col gap-6 ${body.className}`}
     >
-      <h1 ref={headingRef} tabIndex={-1} className="heading text-h2">
+      <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
         {roundId === undefined ? 'Verdicts' : 'Verdict'}
       </h1>
       {roundId === undefined ? (
