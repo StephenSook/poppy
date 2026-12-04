@@ -566,3 +566,4 @@ merged in PR 9 (requirements, design and steering edits).
 | c9e61e2 | docs(kiro): add the e13 Kiro commits and the previous ledger commit to the ledger | other (Claude Code, Stephen's session) |
 | 8d4123e | docs: add the Devpost write-up images (real screens, how it works, architecture, Kiro, Verify, numbers) | other (Claude Code, Stephen's session; diagrams by a Claude Code subagent) |
 | cf9a414 | fix(app-design): drop the store claim from the design arena status line | Kiro CLI (ACP, driven by Claude Code) |
+| 8cd1f8f | docs: label the dsql-lint check as a CI guard in the write-up images; it never fired inside Kiro | other (Claude Code, Stephen's session) |
