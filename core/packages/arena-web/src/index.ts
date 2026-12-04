@@ -43,7 +43,7 @@ export {
 } from './lib/errorMapping.ts';
 export type { ClientProblem, ClientProblemType, NextStepMessage } from './lib/errorMapping.ts';
 export { arenaMatchesConfig } from './lib/arenaFilter.ts';
-export { HOME_EMPTY_TEXT, HOME_LIGHTS_OUT, HOME_TEST_IDS, HomeScreen } from './screens/HomeScreen.tsx';
+export { HOME_EMPTY_TEXT, HOME_INTRO_TEXT, HOME_LIGHTS_OUT, HOME_TEST_IDS, HomeScreen } from './screens/HomeScreen.tsx';
 export {
   JOIN_HALLOWEEN_TEXT,
   JOIN_NO_ROUND_TEXT,

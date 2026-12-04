@@ -19,6 +19,8 @@ export const HOME_TEST_IDS = {
   empty: 'home-empty',
   inviteLink: 'home-invite-link',
   verdictsLink: 'home-verdicts-link',
+  judgeLink: 'home-judge-link',
+  intro: 'home-intro',
   band: STATUS_BAND_TEST_IDS.band,
   status: STATUS_BAND_TEST_IDS.status,
   index: 'home-arena-index',
@@ -27,6 +29,8 @@ export const HOME_TEST_IDS = {
 
 export const HOME_EMPTY_TEXT = 'No round is open right now.';
 export const HOME_LIGHTS_OUT = 'Lights out';
+export const HOME_INTRO_TEXT =
+  'Two outputs for the same task, one from a workflow, one from the plain model. You pick the better one without knowing which is which.';
 
 const secondary = textTokenPairClass('HomeScreen', 'ink-2', 'paper');
 const body = textTokenPairClass('HomeScreen', 'ink', 'paper');
@@ -44,6 +48,9 @@ export function HomeScreen({ config }: { readonly config: ArenaConfig }) {
         <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
           {config.heading}
         </h1>
+        <p data-testid={HOME_TEST_IDS.intro} className="text-body">
+          {HOME_INTRO_TEXT}
+        </p>
       </header>
 
       {query.isError ? (
@@ -114,6 +121,13 @@ export function HomeScreen({ config }: { readonly config: ArenaConfig }) {
           className={`text-small underline ${HEADING_FOCUS_CLASS}`}
         >
           Results
+        </Link>
+        <Link
+          to="/judge"
+          data-testid={HOME_TEST_IDS.judgeLink}
+          className={`text-small underline ${HEADING_FOCUS_CLASS}`}
+        >
+          Judge code
         </Link>
       </nav>
     </section>
