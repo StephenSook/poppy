@@ -1,6 +1,8 @@
+import { PageFrame } from '@poppy/ui';
 import { Outlet } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { REDUCED_MOTION_CLASS, REDUCED_MOTION_CSS, prefersReducedMotion } from '../lib/reducedMotion.ts';
+import { BloomFooter } from './BloomFooter.tsx';
 
 /** Marks the style element this component adds to the document head. */
 export const REDUCED_MOTION_STYLE_ATTR = 'data-arena-reduced-motion';
@@ -24,10 +26,12 @@ export function ArenaRoot() {
   return (
     <div data-testid="arena-root" className={reduced ? REDUCED_MOTION_CLASS : undefined}>
       <main>
-        <Outlet />
+        <PageFrame>
+          <Outlet />
+        </PageFrame>
       </main>
       <footer>
-        <span>poppy</span>
+        <BloomFooter />
       </footer>
     </div>
   );

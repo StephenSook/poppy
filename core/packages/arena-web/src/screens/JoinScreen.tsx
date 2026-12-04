@@ -2,8 +2,10 @@ import { Button, textTokenPairClass } from '@poppy/ui';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useEffect, useState, type FormEvent } from 'react';
 import { ErrorPanel } from '../components/ErrorPanel.tsx';
+import { GhostMark } from '../components/GhostMark.tsx';
 import { useHeadingFocus } from '../hooks/useHeadingFocus.ts';
 import { useRedeem } from '../hooks/useRedeem.ts';
+import { HEADING_FOCUS_CLASS } from '../lib/focusClass.ts';
 import { setSessionToken } from '../session.ts';
 
 export const JOIN_TEST_IDS = {
@@ -13,6 +15,7 @@ export const JOIN_TEST_IDS = {
   submit: 'join-submit',
   noRound: 'join-no-round',
   homeLink: 'join-home-link',
+  ghost: 'join-ghost',
 } as const;
 
 export const JOIN_HALLOWEEN_TEXT = 'Trick or treat?';
@@ -20,7 +23,6 @@ export const JOIN_NO_ROUND_TEXT = 'You are in. Choose a round on the home page t
 
 const body = textTokenPairClass('JoinScreen', 'ink', 'paper');
 const secondary = textTokenPairClass('JoinScreen', 'ink-2', 'paper');
-const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poppy';
 
 /** Reads the raw query string, so a code is never altered by the router's JSON search parsing. */
 function readEntryParams(searchStr: string): { code: string; round: string | null } {
@@ -70,7 +72,7 @@ export function JoinScreen() {
 
   return (
     <section data-testid={JOIN_TEST_IDS.screen} className={`flex flex-col gap-6 ${body.className}`}>
-      <h1 ref={headingRef} tabIndex={-1} className="heading text-h2">
+      <h1 ref={headingRef} tabIndex={-1} className={`heading text-h2 ${HEADING_FOCUS_CLASS}`}>
         Join a round
       </h1>
 
@@ -89,9 +91,12 @@ export function JoinScreen() {
         </div>
       ) : (
         <form onSubmit={onSubmit} className="flex max-w-md flex-col gap-3">
-          <p data-testid={JOIN_TEST_IDS.halloween} className={`label ${secondary.text}`}>
-            {JOIN_HALLOWEEN_TEXT}
-          </p>
+          <div className="flex items-center gap-2">
+            <p data-testid={JOIN_TEST_IDS.halloween} className={`label ${secondary.text}`}>
+              {JOIN_HALLOWEEN_TEXT}
+            </p>
+            <GhostMark testId={JOIN_TEST_IDS.ghost} width={20} height={24} />
+          </div>
           <label htmlFor="join-code" className="text-body font-semibold">
             Invitation code
           </label>
@@ -108,7 +113,7 @@ export function JoinScreen() {
             autoCapitalize="off"
             spellCheck={false}
             required
-            className={`rounded-control border border-hairline bg-paper px-3 py-2 font-mono text-body text-ink ${focusClass}`}
+            className={`rounded-control border border-hairline bg-paper px-3 py-2 font-mono text-body text-ink ${HEADING_FOCUS_CLASS}`}
           />
           <div>
             <Button type="submit" data-testid={JOIN_TEST_IDS.submit} disabled={redeem.isPending}>

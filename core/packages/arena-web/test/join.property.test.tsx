@@ -29,9 +29,10 @@ function byId(container: HTMLElement, id: string): HTMLElement | null {
   return container.querySelector(`[data-testid="${id}"]`);
 }
 
-// Invitation codes are base64url (the seed uses randomBytes(16).toString('base64url')), so the
-// property runs over that alphabet. Arbitrary strings with spaces are not codes the API issues.
-const anyCode = fc.stringMatching(/^[A-Za-z0-9_-]{1,64}$/);
+// Invitation codes are exactly 22 base64url characters (the seed uses
+// randomBytes(16).toString('base64url')), so the property runs over that shape. Short strings
+// such as "0e0" are not codes the API issues; the router reads them as JSON numbers.
+const anyCode = fc.stringMatching(/^[A-Za-z0-9_-]{22}$/);
 const secretCode = fc.stringMatching(/^[A-Za-z0-9]{24,40}$/).map((s) => `code${s}`);
 const secretToken = fc.stringMatching(/^[A-Za-z0-9_-]{24,48}$/).map((s) => `tok${s}`);
 

@@ -1,0 +1,104 @@
+{
+  "pbtResults": {
+    "1. Add page frame CSS and `PageFrame` component": {
+      "status": "passed",
+      "lastRunTimestamp": 1796366540918
+    }
+  },
+  "executionHistory": {
+    "1. Add page frame CSS and `PageFrame` component": [
+      {
+        "executionId": "b2af7592-7150-4fc0-ba47-d9e798cc8892",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796366444293
+      },
+      {
+        "executionId": "b2af7592-7150-4fc0-ba47-d9e798cc8892",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796366692240
+      }
+    ],
+    "2. Fix heading and interactive focus to be mouse-safe and keyboard-visible": [
+      {
+        "executionId": "b2af7592-7150-4fc0-ba47-d9e798cc8892",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796366694990
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369072245
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369075199
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369208056
+      }
+    ],
+    "3. Add `useStatus` hook and landing frame on Home": [
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369213762
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369522165
+      }
+    ],
+    "4. Add `BloomFooter` and mount it in `ArenaRoot`": [
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369524771
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369628594
+      }
+    ],
+    "5. Add `IntervalBar` to the verdict detail": [
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369628826
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369784363
+      }
+    ],
+    "6. Relabel vote panes and grow the HTML pane on desktop": [
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369784571
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369970009
+      }
+    ],
+    "7. Extract `GhostMark` and reuse it in empty states": [
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796369970026
+      },
+      {
+        "executionId": "6e2b512b-fc8d-46c7-b241-5719ca7195ca",
+        "chatSessionId": "sess_d5d417a8-5dbc-4c25-ab01-037b0425c0e2",
+        "timestamp": 1796370092071
+      }
+    ]
+  }
+}

@@ -8,7 +8,16 @@ const packageRoot = resolve(import.meta.dirname, '..');
 describe('public exports', () => {
   it('exports tokens, pairs, helpers and components', () => {
     expect(Object.keys(ui).sort()).toEqual(
-      ['BUTTON_TEXT_PAIRS', 'Button', 'TEXT_TOKEN_PAIRS', 'THEME_TOKENS', 'cn', 'textTokenPairClass'].sort(),
+      [
+        'BUTTON_TEXT_PAIRS',
+        'Button',
+        'PageFrame',
+        'TEXT_TOKEN_PAIRS',
+        'THEME_TOKENS',
+        'cn',
+        'gutterFor',
+        'textTokenPairClass',
+      ].sort(),
     );
     expect(typeof ui.Button).toBe('function');
     expect(typeof ui.cn).toBe('function');
