@@ -3,8 +3,7 @@
 //
 // Database (context `database`):
 //   'url' (default): a PostgreSQL URL kept in AWS Secrets Manager as poppy/database-url.
-//                    The value is resolved by CloudFormation at deploy time; it never appears
-//                    in this repo, the synthesized template or a log.
+//                    The Lambda gets only the secret's ARN and reads the value at cold start.
 //   'dsql':          an Aurora DSQL cluster with IAM authentication.
 // Sites (context `sites`):
 //   'none' (default): the apps are hosted elsewhere and forward /v1/* to the API.
@@ -88,15 +87,17 @@ export class PlatformStack extends Stack {
       NODE_OPTIONS: '--enable-source-maps',
     };
     let cluster: dsql.CfnCluster | undefined;
+    let databaseUrl: secretsmanager.ISecret | undefined;
     if (database === 'dsql') {
       // Aurora DSQL, no VPC, IAM authentication, deletion protection on.
       cluster = new dsql.CfnCluster(this, 'Database', { deletionProtectionEnabled: true });
       environment['DSQL_ENDPOINT'] = `${cluster.attrIdentifier}.dsql.${this.region}.on.aws`;
       environment['DSQL_USER'] = 'admin';
     } else {
-      // A CloudFormation dynamic reference: resolved at deploy time, never written to the template.
-      const databaseUrl = secretsmanager.Secret.fromSecretNameV2(this, 'DatabaseUrl', DATABASE_URL_SECRET);
-      environment['DATABASE_URL'] = databaseUrl.secretValue.unsafeUnwrap();
+      // Only the secret's ARN is passed. The API reads the URL at cold start and keeps it in
+      // memory, so the URL is not in the template or the function's configuration.
+      databaseUrl = secretsmanager.Secret.fromSecretNameV2(this, 'DatabaseUrl', DATABASE_URL_SECRET);
+      environment['DATABASE_URL_SECRET_ARN'] = databaseUrl.secretArn;
     }
 
     // The HTTP API on Lambda (arm64, Node.js 24). The bundle is core/services/api/dist/lambda.mjs.
@@ -116,6 +117,7 @@ export class PlatformStack extends Stack {
         new iam.PolicyStatement({ actions: ['dsql:DbConnectAdmin'], resources: [cluster.attrResourceArn] }),
       );
     }
+    databaseUrl?.grantRead(api);
     outputs.grantRead(api);
     exportFiles.grantRead(api);
 
