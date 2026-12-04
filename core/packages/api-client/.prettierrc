@@ -1,0 +1,13 @@
+{
+  "overrides": [
+    {
+      "files": "src/generated/**/*.ts",
+      "options": {
+        "singleQuote": true,
+        "printWidth": 100,
+        "trailingComma": "all",
+        "endOfLine": "lf"
+      }
+    }
+  ]
+}

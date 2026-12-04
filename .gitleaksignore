@@ -1,0 +1,3 @@
+# Hand-verified test fixtures, not secrets. Each line is a gitleaks fingerprint.
+# The runner's log-redaction test feeds the fake key AKIA + ABCDEFGHIJKLMNOP to prove the logger refuses it.
+6c3bb95f66e5c4afb408d78c36d41158b6bd655a:core/packages/runner/test/logging.test.ts:aws-access-token:31

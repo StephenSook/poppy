@@ -52,6 +52,68 @@ on main are not yet listed.
 | 80acb64 | feat(api): read the database URL from Secrets Manager at cold start | Kiro CLI (ACP, driven by Claude Code) |
 | 535d98c | build(infra): deploy each built app to its own Vercel project with /v1 forwarded to the API | other (Claude Code, Stephen's session) |
 
+## web/foundation branch (PR 14)
+
+The commits before 926d4ba (web-foundation spec, ui kit, app shells, checks) were written by the
+Kiro CLI over ACP in the Nov 24 session. Commits from the vote-ui spec onward:
+
+| Commit | Subject | Written by |
+|---|---|---|
+| bf79c59 | feat(arena-web): add outputKind to ArenaConfig | Kiro CLI (ACP, driven by Claude Code) |
+| 4e1e4cc | build(arena-web): add React, TanStack Router and Query, and DOM test tooling | Kiro CLI (ACP, driven by Claude Code) |
+| 7dc7403 | feat(arena-web): add session storage and API request hooks | Kiro CLI (ACP, driven by Claude Code) |
+| 939f6ea | feat(arena-web): add Error_Panel with problem mapping | Kiro CLI (ACP, driven by Claude Code) |
+| 93c78aa | feat(arena-web): add the shared route tree and mount it in both apps | Kiro CLI (ACP, driven by Claude Code) |
+| a5c1497 | docs(spec): add the vote-ui spec (requirements, design, 16 tasks) | Kiro CLI (ACP, driven by Claude Code) |
+| 58321ea | feat(arena-web): add heading focus and reduced-motion helpers | Kiro CLI (ACP, driven by Claude Code) |
+| 6346ad5 | feat(arena-web): add the browser Verify check with @noble/hashes 2.4.0 | Kiro CLI (ACP, driven by Claude Code) |
+| cf9b9d7 | feat(arena-web): add Home_Screen and boot the API client from VITE_API_BASE_URL | Kiro CLI (ACP, driven by Claude Code) |
+| 13cba5f | feat(arena-web): add Join_Screen | Kiro CLI (ACP, driven by Claude Code) |
+| 72f26e0 | feat(arena-web): add the sandboxed Output_Pane and layout helper | Kiro CLI (ACP, driven by Claude Code) |
+| 35e81d1 | feat(arena-web): add choice keys 1, 2 and T for voting | Kiro CLI (ACP, driven by Claude Code) |
+| 760bdb2 | feat(arena-web): add the Vote_Screen state machine | Kiro CLI (ACP, driven by Claude Code) |
+| a57cc0e | feat(arena-web): add Seat_Done_Screen with a bookmarkable reveal link | Kiro CLI (ACP, driven by Claude Code) |
+| 4300060 | feat(arena-web): add Verdict_Screen list and detail | Kiro CLI (ACP, driven by Claude Code) |
+| c80e448 | feat(arena-web): mount ArenaRoot with focus and live regions, and export the screens | Kiro CLI (ACP, driven by Claude Code) |
+| 74fda3e | docs(spec): update the vote-ui design and requirements for arenaKind and the isNotCompleteProblem seam | Kiro CLI (ACP, driven by Claude Code) |
+| 15c0649, 74715e3, bfeacd6 | docs(spec): vote-ui task status marks and spec metadata | Kiro CLI (ACP, driven by Claude Code) |
+| 5e217a7 | build(checks): let arena-web own its React, router, query and DOM-test pins | other (Claude Code, Stephen's session) |
+| e4a5d8b | Merge origin/main into web/foundation (turbo.json and lockfile resolved) | other (Claude Code, Stephen's session) |
+| 2d6c2d5 | docs(spec): replace em dashes, en dashes and curly quotes in the web-foundation and vote-ui specs | other (Claude Code, Stephen's session) |
+| 3105de7 | fix(ui): let Tailwind scan the shared UI kit and arena screens | other (Claude Code, Stephen's session) |
+
+## runner/model-runner branch (PR 15)
+
+Every commit's content was written by the Kiro CLI over ACP from the model-runner spec. Claude Code
+split the work into one commit per task and wrote the commit messages.
+
+| Commit | Subject | Written by |
+|---|---|---|
+| 28baefe | docs(spec): add the model-runner spec (requirements, design, 12 tasks) | Kiro CLI (ACP, driven by Claude Code) |
+| 6c3bb95 | build(runner): scaffold @poppy/runner with errors and secret-free logging | Kiro CLI (ACP, driven by Claude Code) |
+| d22bae5 | feat(db): grant the round operation role UPDATE on the budget cap for its row lock | Kiro CLI (ACP, driven by Claude Code) |
+| 9f49f79 | feat(runner): add hash helpers and the Harness_Ref function with a pin test | Kiro CLI (ACP, driven by Claude Code) |
+| a863c3b | feat(runner): add the claude-sonnet-5-5 rate table, cost math and worst-case bound | Kiro CLI (ACP, driven by Claude Code) |
+| 90714c2 | feat(runner): add the ModelClient interface, a fake, the Anthropic adapter and key resolution | Kiro CLI (ACP, driven by Claude Code) |
+| f2dcec7 | feat(runner): add the outside-the-repo path guard and the directory and S3 output stores | Kiro CLI (ACP, driven by Claude Code) |
+| 384a515 | feat(runner): add the budget ledger transactions and the budget command | Kiro CLI (ACP, driven by Claude Code) |
+| 80f13e6 | feat(runner): add manifest, envelope and request rendering, and the ref command | Kiro CLI (ACP, driven by Claude Code) |
+| 34ba680 | feat(runner): add the resumable state file | Kiro CLI (ACP, driven by Claude Code) |
+| 3a51551 | feat(runner): add the plan command and the multi-step run loop | Kiro CLI (ACP, driven by Claude Code) |
+| c786f2f | feat(runner): add the idempotent collect command | Kiro CLI (ACP, driven by Claude Code) |
+| 0007069 | docs(spec): require bound parameters in the model runner (5.3, 5.3a) | Kiro CLI (ACP, driven by Claude Code) |
+| a271a55 | feat(runner): add database adapters that send every value as a bound parameter | Kiro CLI (ACP, driven by Claude Code) |
+| 820cfd7 | feat(runner): add the CLI entry point and a runner script that works on Node 22 | Kiro CLI (ACP, driven by Claude Code) |
+| 1d54747 | docs(spec): mark model-runner tasks 1 to 12 done | Kiro CLI (ACP, driven by Claude Code) |
+| 42d4d4c | docs(spec): resolve runner workflow versions and tasks within the envelope's arena (3.9) | Kiro CLI (ACP, driven by Claude Code) |
+| 76c760e | fix(runner): resolve workflow versions and tasks within the envelope's arena | Kiro CLI (ACP, driven by Claude Code) |
+## infra follow-ups (PR 16)
+
+| Commit | Subject | Written by |
+|---|---|---|
+| f2db970 | fix(infra): run the API Lambda at 512 MB, the new account's limit | other (Claude Code, Stephen's session) |
+| 2885bf8 | fix(infra): key CloudFront site resources by app folder, not list position | other (Claude Code, Stephen's session) |
+
 This file itself: other (Claude Code).
 
 What the Kiro IDE also wrote on these branches before they were cut: the data-model spec fixes
