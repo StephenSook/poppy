@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_PANEL_TEST_IDS, HOME_EMPTY_TEXT, HOME_LIGHTS_OUT, HOME_TEST_IDS as IDS } from '../src/index.ts';
+import { ERROR_PANEL_TEST_IDS, HOME_EMPTY_TEXT, HOME_INTRO_TEXT, HOME_LIGHTS_OUT, HOME_TEST_IDS as IDS } from '../src/index.ts';
 import { capitalisedBrandPattern } from './fixtures/brandCase.ts';
 import { buildProblem } from './fixtures/problems.ts';
 import { arenasBody, renderHome, stubArenasResponse } from './fixtures/renderHome.tsx';
@@ -25,6 +25,22 @@ describe('Home_Screen', () => {
     expect(byId(container, IDS.inviteLink)?.getAttribute('href')).toBe('/join');
     expect(byId(container, IDS.inviteLink)?.textContent).toBe('Have an invite code?');
     expect(byId(container, IDS.verdictsLink)?.getAttribute('href')).toBe('/verdicts');
+  });
+
+  it('shows the one-line intro on the home screen', async () => {
+    stubArenasResponse(200, JSON.stringify(arenasBody([])));
+    const { container } = renderHome();
+    await waitFor(() => expect(byId(container, IDS.empty)).not.toBeNull());
+    expect(byId(container, IDS.intro)?.textContent).toBe(HOME_INTRO_TEXT);
+    expect(HOME_INTRO_TEXT.split(/\s+/).length).toBeLessThanOrEqual(25);
+  });
+
+  it('links Judge code to /judge', async () => {
+    stubArenasResponse(200, JSON.stringify(arenasBody([])));
+    const { container } = renderHome();
+    await waitFor(() => expect(byId(container, IDS.empty)).not.toBeNull());
+    expect(byId(container, IDS.judgeLink)?.getAttribute('href')).toBe('/judge');
+    expect(byId(container, IDS.judgeLink)?.textContent).toBe('Judge code');
   });
 
   it('shows the empty text when every arena is filtered out by kind', async () => {

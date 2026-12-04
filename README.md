@@ -2,7 +2,7 @@
 
 Blind taste tests for AI workflows.
 
-Real people see two outputs for the same task. One came from an AI workflow. The other came from the plain model with no workflow. Voters don't know which side is which. A workflow that doesn't beat the plain model can't be listed for sale.
+Real people see two outputs for the same task. One came from an AI workflow. The other came from the plain model with no workflow. Voters don't know which side is which. A workflow is called better only when its verdict interval says it beats the plain model.
 
 ## Try it
 
@@ -11,7 +11,7 @@ Real people see two outputs for the same task. One came from an AI workflow. The
 | Website design | https://poppy-design-arena.vercel.app | one landing page, in a sandboxed frame |
 | Launch posts | https://poppy-writing-arena.vercel.app | one launch post of at most 60 words |
 
-- **Judges:** your codes are in the private testing instructions on Devpost. A judge code opens practice pairs: you vote, then you see which side was the workflow. Judge votes are practice votes and never change a verdict.
+- **Judges:** your codes are in the private testing instructions on Devpost. A judge code (on the app, Judge code) opens practice pairs: you vote, then both sides are labeled Workflow and Plain model. Judge votes are practice votes and never change a verdict.
 - **Voters:** an invitation link opens the first blind pair. Press 1 for left, 2 for right, T for a tie. Four picks fill a seat.
 - **Verify:** on a published verdict, press Verify. Your browser recomputes the verdict from the published data and shows "same bytes" or the first difference.
 
@@ -52,15 +52,15 @@ flowchart LR
 
 `core/` is the skeleton: the contract, the engine, the database, the API, the runner, the UI kit and the shared voter screens. It never names an app.
 
-`apps/design-arena` and `apps/writing-arena` are two thin apps that mount the same screens. Only `arena.config.ts` differs: the design arena shows HTML in a sandboxed frame, the launch-post arena shows text.
+`apps/design-arena` and `apps/writing-arena` are two thin apps that mount the same screens. Apart from their package names and a lint rule that stops each app importing the other, only `arena.config.ts` differs: the design arena shows HTML in a sandboxed frame, the launch-post arena shows text.
 
 ## Built with Kiro
 
-- **Specs** (`.kiro/specs/`, 9): data-model, api-contract, arena-core, rating-engine, web-foundation, vote-ui, ui-polish, model-runner, practice. Each has requirements, a design and commit-sized tasks.
+- **Specs** (`.kiro/specs/`, 10): data-model, api-contract, arena-core, rating-engine, web-foundation, vote-ui, ui-polish, model-runner, practice, judge-door. Each has requirements in EARS form, a design and commit-sized tasks.
 - **Steering** (`.kiro/steering/`, 8 files): product, evidence, design, tech, structure, API contract, database and git rules.
 - **Hooks** (`.kiro/hooks/`): `dsql-lint` checks every migration against the Aurora DSQL rules when it's saved.
-- **Kiro CLI over ACP:** most of the code was written by Kiro's own agent, driven headless through the Agent Client Protocol.
-- **Property-based tests:** 245 fast-check properties across 84 test files; 101 are tagged with their spec and property number.
+- **Kiro CLI over ACP:** Kiro's own agent wrote the product features, driven headless through the Agent Client Protocol. Claude Code wrote deploy glue, CI and seed scripts, and fixed some tests CI caught.
+- **Property-based tests:** 280 fast-check property checks (`fc.assert`) across 89 test files; 84 of those files tag each property with its spec and property number.
 - **Authorship ledger:** `docs/kiro/AUTHORSHIP.md` lists who wrote every commit: Kiro IDE, Kiro CLI, a human, or another agent.
 
 ## Run it locally
@@ -70,14 +70,15 @@ pnpm install
 pnpm typecheck && pnpm lint && pnpm test
 DATABASE_URL=postgres://... pnpm --filter @poppy/db migrate
 DATABASE_URL=postgres://... pnpm --filter @poppy/api dev   # API on http://localhost:8787
+pnpm --filter @poppy/app-design dev                         # app; /v1 goes to API_PROXY_TARGET
 ```
 
-The apps call the API on their own origin. In production a Vercel rewrite forwards `/v1` to the API (`core/infra/scripts/deploy-sites.mjs`); locally, serve a built app behind any proxy that does the same.
+The apps call the API on their own origin. In production a Vercel rewrite forwards `/v1` to the API (`core/infra/scripts/deploy-sites.mjs`); in development the Vite dev server forwards `/v1` to `API_PROXY_TARGET` (default `http://localhost:8787`).
 
 ## Honest limits
 
 - The new AWS account is on hold: AWS won't create Aurora DSQL clusters or CloudFront distributions until it verifies the account. The database runs on Neon PostgreSQL and the sites on Vercel. The stack in `core/infra` still holds the DSQL and CloudFront design behind `-c database=dsql` and `-c sites=cloudfront`.
-- The same hold caps the API at 5 concurrent Lambda runs until AWS raises the quota.
+- The same hold capped the API at 5 concurrent Lambda runs. It is 40 now, and a request for more is open.
 - No counted verdict exists until real voters fill a round.
 
 ## License

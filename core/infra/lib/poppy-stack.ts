@@ -86,6 +86,14 @@ export class PlatformStack extends Stack {
       EXPORT_BUCKET: exportFiles.bucketName,
       NODE_OPTIONS: '--enable-source-maps',
     };
+    // How long a voter holds a seat. Unset keeps the API default (24 hours); the API checks the range.
+    const seatTtlMs: unknown = this.node.tryGetContext('seatTtlMs');
+    if (seatTtlMs !== undefined) {
+      if (typeof seatTtlMs !== 'string' || !/^\d+$/.test(seatTtlMs)) {
+        throw new Error('Context seatTtlMs must be a whole number of milliseconds, as a string');
+      }
+      environment['SEAT_TTL_MS'] = seatTtlMs;
+    }
     let cluster: dsql.CfnCluster | undefined;
     let databaseUrl: secretsmanager.ISecret | undefined;
     if (database === 'dsql') {
