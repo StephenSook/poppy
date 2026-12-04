@@ -33,6 +33,7 @@ jobs:
     env:
       # A throwaway database in a service container, used only by this job.
       DATABASE_URL: postgres://postgres@localhost:5432/poppy
+      TEST_DATABASE_URL: postgres://postgres@localhost:5432/poppy
     steps:
       - name: Check out the repo
         uses: actions/checkout@v5

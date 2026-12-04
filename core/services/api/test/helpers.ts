@@ -10,7 +10,11 @@ import { defaultIds, sha256Hex, type Deps } from '../src/deps.ts';
 import { MemoryOutputStore } from '../src/outputs.ts';
 import { seedRound, type RoundSeedInput, type RoundSeedResult } from '../src/seed.ts';
 
-export const DATABASE_URL = process.env['DATABASE_URL'];
+/**
+ * The API tests write rows (seeded rounds, fixture runs, ballots), so they run only against a
+ * database named for tests, never against DATABASE_URL, which may be the dev database.
+ */
+export const DATABASE_URL = process.env['TEST_DATABASE_URL'];
 export const HAS_DB = DATABASE_URL !== undefined && DATABASE_URL.length > 0;
 
 export interface TestWorld {
