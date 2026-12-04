@@ -9,11 +9,13 @@ import {
   claimSeat,
   findForbiddenKeys,
   getNextPair,
+  getReveal,
   getSeatProgress,
   redeemInvitation,
   submitBallot,
 } from '@poppy/contract';
 import {
+  advance,
   assignSides,
   buildPairView,
   closeSeat,
@@ -21,6 +23,7 @@ import {
   createReplacementSeat,
   recordSeatBallot,
   requestSeat,
+  roundStatus,
   type Arm,
   type Ballot,
   type PairView,
@@ -32,7 +35,7 @@ import { inTransaction, iso, type Queryable } from '../db.ts';
 import { sha256Hex, type Deps } from '../deps.ts';
 import type { AppEnv } from '../env.ts';
 import { EngineProblem, ProblemError, conflict, notFound } from '../problem.ts';
-import { runRoundOperation, type LoadedRound } from '../round.ts';
+import { loadRound, runRoundOperation, type LoadedRound } from '../round.ts';
 
 const ROUTE = {
   seat: `post ${VOTER_PATHS.seat}`,
@@ -42,7 +45,7 @@ const ROUTE = {
 } as const;
 
 /** Throws internal-error when a blinded body holds a key its schema does not allow. */
-function guarded<T extends object>(schemaId: string, body: T): T {
+export function guarded<T extends object>(schemaId: string, body: T): T {
   if (findForbiddenKeys(body, { schemaId }).length > 0) {
     throw new ProblemError('internal-error');
   }
@@ -63,12 +66,22 @@ export function voterAuth(deps: Deps): MiddlewareHandler<AppEnv> {
     if (token === undefined) {
       throw unauthorized();
     }
+    const hash = sha256Hex(token);
     const result = await deps.pool.query<{ participant_id: string; expires_at: Date }>(
       'SELECT participant_id, expires_at FROM voter_sessions WHERE token_hash = $1',
-      [sha256Hex(token)],
+      [hash],
     );
     const row = result.rows[0];
     if (row === undefined || row.expires_at.getTime() <= c.get('now')) {
+      // A live judge token is a known caller of the wrong class: 403, not 401.
+      const judge = await deps.pool.query<{ expires_at: Date }>(
+        'SELECT expires_at FROM judge_sessions WHERE token_hash = $1',
+        [hash],
+      );
+      const judgeRow = judge.rows[0];
+      if (judgeRow !== undefined && judgeRow.expires_at.getTime() > c.get('now')) {
+        throw new ProblemError('forbidden');
+      }
       throw unauthorized();
     }
     c.set('participantId', row.participant_id);
@@ -130,7 +143,7 @@ function claim(state: RoundState, loaded: LoadedRound, participantId: string, no
 
 type NextPair = { status: 'seat-done' } | { status: 'pair'; pair: PairView; ballotToken: string };
 
-interface PairRow {
+export interface PairRow {
   readonly id: string;
   readonly entry_index: number;
   readonly ballot_token: string;
@@ -140,7 +153,7 @@ interface PairRow {
   readonly right_run_id: string;
 }
 
-interface RunRow {
+export interface RunRow {
   readonly id: string;
   readonly workflow_version_id: string;
   readonly task_id: string;
@@ -150,7 +163,7 @@ interface RunRow {
 }
 
 /** The stored output run for each (version, task): the earliest ok run, ties broken by id. */
-async function runsFor(tx: Queryable, versionIds: readonly string[], taskIds: readonly string[]) {
+export async function runsFor(tx: Queryable, versionIds: readonly string[], taskIds: readonly string[]) {
   const result = await tx.query<RunRow>(
     `SELECT id, workflow_version_id, task_id, output_s3_key, output_hash, created_at
        FROM runs
@@ -172,7 +185,11 @@ async function runsFor(tx: Queryable, versionIds: readonly string[], taskIds: re
   return chosen;
 }
 
-async function viewOf(deps: Deps, tx: Queryable, pair: PairRow): Promise<PairView> {
+export async function viewOf(
+  deps: Deps,
+  tx: Queryable,
+  pair: Omit<PairRow, 'entry_index' | 'ballot_token'>,
+): Promise<PairView> {
   const runs = await tx.query<{ id: string; output_s3_key: string; output_hash: string }>(
     'SELECT id, output_s3_key, output_hash FROM runs WHERE id = ANY($1::uuid[])',
     [[pair.left_run_id, pair.right_run_id]],
@@ -318,7 +335,35 @@ export function registerVoterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void 
         [sha256Hex(invitationCode)],
       );
       const invitation = found.rows[0];
-      if (invitation === undefined || invitation.redeemed_at !== null) {
+      if (invitation === undefined) {
+        // No voter invitation matches: try a judge invitation with the same code hash.
+        const judgeFound = await tx.query<{
+          id: string;
+          round_id: string;
+          account_link_id: string;
+          redeemed_at: Date | null;
+          expires_at: Date;
+        }>(
+          `SELECT id, round_id, account_link_id, redeemed_at, expires_at
+             FROM judge_invitations WHERE code_hash = $1 FOR UPDATE`,
+          [sha256Hex(invitationCode)],
+        );
+        const judge = judgeFound.rows[0];
+        if (judge === undefined || judge.redeemed_at !== null || judge.expires_at.getTime() <= now) {
+          return false;
+        }
+        await tx.query('UPDATE judge_invitations SET redeemed_at = $2 WHERE id = $1 AND redeemed_at IS NULL', [
+          judge.id,
+          iso(now),
+        ]);
+        await tx.query(
+          `INSERT INTO judge_sessions (id, round_id, account_link_id, token_hash, created_at, expires_at)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [deps.newId(), judge.round_id, judge.account_link_id, sha256Hex(token), iso(now), iso(expiresAt)],
+        );
+        return 'judge' as const;
+      }
+      if (invitation.redeemed_at !== null) {
         return false;
       }
       await tx.query('UPDATE invitations SET redeemed_at = $2 WHERE id = $1 AND redeemed_at IS NULL', [
@@ -330,9 +375,9 @@ export function registerVoterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void 
          VALUES ($1, $2, $3, $4, $5)`,
         [deps.newId(), sha256Hex(token), invitation.participant_id, iso(now), iso(expiresAt)],
       );
-      return true;
+      return 'voter' as const;
     });
-    if (!redeemed) {
+    if (redeemed === false) {
       throw notFound();
     }
     return c.json(
@@ -340,7 +385,7 @@ export function registerVoterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void 
         requestId: c.get('requestId'),
         sessionToken: token,
         expiresAt: iso(expiresAt),
-        role: 'voter' as const,
+        role: redeemed,
       }),
       200,
     );
@@ -491,4 +536,76 @@ export function registerVoterRoutes(app: OpenAPIHono<AppEnv>, deps: Deps): void 
     });
     return c.json(guarded('SeatProgressResponse', { requestId: c.get('requestId'), seat }), 200);
   });
+
+  /**
+   * V6: the caller's own counted ballots with the workflow output of each pair. Not available while
+   * the round is open, or while the caller holds an open seat in any round of the same arena.
+   */
+  app.openapi(getReveal, async (c) => {
+    const { roundId } = c.req.valid('param');
+    const participantId = c.get('participantId');
+    const result = await runRoundOperation<RevealBody>(deps, roundId, c.get('now'), async ({ tx, loaded, state, now }) => {
+      const status = roundStatus(state, now);
+      if (!status.ok) {
+        return { ok: false, error: new EngineProblem(status.error) };
+      }
+      if (status.value === 'open') {
+        return { ok: true, value: { available: false as const } };
+      }
+
+      // Any unfinished seat of this caller in a round of the same arena, this round included.
+      const others = await tx.query<{ round_id: string }>(
+        `SELECT s.round_id
+           FROM seats s JOIN rounds r ON r.id = s.round_id
+          WHERE r.arena_id = $1 AND s.participant_id = $2 AND s.status = 'open'`,
+        [loaded.round.arena_id, participantId],
+      );
+      if (seatOf(state, participantId)?.status === 'open') {
+        return { ok: true, value: { available: false as const } };
+      }
+      for (const otherId of new Set(others.rows.map((row) => row.round_id))) {
+        if (otherId === loaded.round.id) {
+          continue;
+        }
+        const other = await loadRound(tx, otherId);
+        const advanced = advance(other.state, now);
+        if (!advanced.ok) {
+          return { ok: false, error: new EngineProblem(advanced.error) };
+        }
+        if (advanced.value.seats.some((seat) => seat.studyIdentity === participantId && seat.status === 'open')) {
+          return { ok: true, value: { available: false as const } };
+        }
+      }
+
+      const ownSeatIds = state.seats
+        .filter((seat) => seat.studyIdentity === participantId)
+        .map((seat) => loaded.uuidOf.get(seat.seatId))
+        .filter((id): id is string => id !== undefined);
+      const rows = await tx.query<{
+        pair_id: string;
+        choice: 'left' | 'right';
+        left_arm: Arm;
+        left_output_id: string;
+        right_output_id: string;
+      }>(
+        `SELECT b.pair_id, b.choice, p.left_arm, p.left_output_id, p.right_output_id
+           FROM ballots b JOIN sealed.pairs p ON p.id = b.pair_id AND p.round_id = b.round_id
+          WHERE b.round_id = $1 AND b.seat_id = ANY($2::uuid[]) AND b.evidence_class = 'counted'`,
+        [loaded.round.id, ownSeatIds],
+      );
+      const ballots = rows.rows
+        .map((row) => ({
+          pairId: row.pair_id,
+          choice: row.choice,
+          workflowOutputId: row.left_arm === 'workflow' ? row.left_output_id : row.right_output_id,
+        }))
+        .sort((a, b) => (a.pairId < b.pairId ? -1 : a.pairId > b.pairId ? 1 : 0));
+      return { ok: true, value: { available: true as const, ballots } };
+    });
+    return c.json(guarded('RevealResponse', { requestId: c.get('requestId'), ...result }), 200);
+  });
 }
+
+type RevealBody =
+  | { available: false }
+  | { available: true; ballots: { pairId: string; choice: 'left' | 'right'; workflowOutputId: string }[] };
