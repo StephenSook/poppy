@@ -16,7 +16,23 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: poppy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database in a service container, used only by this job.
+      DATABASE_URL: postgres://postgres@localhost:5432/poppy
     steps:
       - name: Check out the repo
         uses: actions/checkout@v5
@@ -35,6 +51,9 @@ jobs:
 
       - name: DSQL lint migrations
         run: node scripts/hooks/dsql-lint.mjs
+
+      - name: Apply migrations to the CI database
+        run: pnpm --filter @poppy/db migrate
 
       - name: Typecheck
         run: pnpm typecheck
