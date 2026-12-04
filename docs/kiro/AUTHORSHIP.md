@@ -44,6 +44,7 @@ on main are not yet listed.
 | d3f8caf | fix(db): record an existing CREATE ROLE as applied on plain PostgreSQL, where roles are server-wide | other (Claude Code) |
 | 670fdd0 | test(api): write test rows only to TEST_DATABASE_URL, never the dev database | other (Claude Code) |
 | 5ba7428 | docs: add the back-end run guide with what ran and what is planned | other (Claude Code) |
+| 5bbdebb | build(infra): add the CDK stack for DSQL, the API on Lambda and one CloudFront site per app | other (Claude Code, Stephen's session) |
 
 This file itself: other (Claude Code).
 
