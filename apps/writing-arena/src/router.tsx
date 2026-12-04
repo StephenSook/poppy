@@ -1,10 +1,10 @@
+import { createArenaRouteTree } from '@poppy/arena-web/router';
 import { createRouter, type RouterHistory } from '@tanstack/react-router';
-import { Route as rootRoute } from './routes/__root.tsx';
+import { arenaConfig } from '../arena.config.ts';
 
-// The shell has exactly one route: the root route.
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({
-    routeTree: rootRoute,
+    routeTree: createArenaRouteTree(arenaConfig),
     ...(history === undefined ? {} : { history }),
   });
 }

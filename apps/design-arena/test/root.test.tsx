@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SESSION_TOKEN_KEY } from '@poppy/arena-web';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -42,9 +43,37 @@ describe('design shell root route', () => {
     expect(container.querySelector('[id*="debug" i],[class*="debug" i],[data-testid*="debug" i]')).toBeNull();
   });
 
-  it('has one route in the route tree', async () => {
+  it('has the root and all six shared paths in the route tree', async () => {
     const { router } = await renderRoot();
-    expect(Object.keys(router.routesById)).toEqual(['__root__']);
+    expect(Object.keys(router.routesById).sort()).toEqual(
+      [
+        '__root__',
+        '/',
+        '/join',
+        '/vote/$roundId',
+        '/seat-done/$roundId',
+        '/verdicts',
+        '/verdicts/$roundId',
+      ].sort(),
+    );
+  });
+
+  it('sends Vote without a session token to Join', async () => {
+    sessionStorage.clear();
+    const router = createAppRouter(createMemoryHistory({ initialEntries: ['/vote/round-1'] }));
+    await router.load();
+    expect(router.state.location.pathname).toBe('/join');
+  });
+
+  it('stays on Vote when a session token exists', async () => {
+    sessionStorage.setItem(SESSION_TOKEN_KEY, 'synthetic-token');
+    try {
+      const router = createAppRouter(createMemoryHistory({ initialEntries: ['/vote/round-1'] }));
+      await router.load();
+      expect(router.state.location.pathname).toBe('/vote/round-1');
+    } finally {
+      sessionStorage.clear();
+    }
   });
 
   it('writes every poppy match in lowercase', async () => {
