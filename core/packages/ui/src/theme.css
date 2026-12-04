@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* The apps build from their own folders, so Tailwind must be told to scan the shared packages
+   whose components carry the class names: this kit and the shared arena screens. */
+@source "./";
+@source "../../arena-web/src";
 
 @theme {
   /* Clear every default namespace that carries a color, so only the seven tokens remain. */
