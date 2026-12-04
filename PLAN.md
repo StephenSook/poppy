@@ -2,7 +2,7 @@
 
 poppy: real people vote blind on AI workflow outputs against the plain model. A workflow that loses cannot be sold.
 
-**Team.** Stephen: front end. Deem: back end. Kiro's own agent writes all product code; a founder drives it, reads every diff and approves each commit. Every commit is one logical change.
+**Team.** Stephen: front end. Deem: back end. Kiro's own agent writes the product features; a founder drives it, reads every diff and approves each commit. Claude Code writes deploy glue and some fixes (rule 1). Every commit is one logical change, and docs/kiro/AUTHORSHIP.md names who wrote each one.
 
 **Status codes.** `DONE` `WIP` `TODO` `BLOCKED` `CUT`. **Tiers.** T1 = the core loop and its proof, T2 = the extra layer, T3 = stretch. Human-only steps (accounts, money, consent, sign-ins) are tracked privately.
 
@@ -10,8 +10,8 @@ poppy: real people vote blind on AI workflow outputs against the plain model. A 
 
 ## 2. Rules every row follows
 
-1. **Kiro's own agent writes all product code**, specs, tests, hook scripts, steering and repo tooling (CI files, guard scripts). Rules s.4: "Insufficient use of Kiro will result in disqualification at the Judges' sole discretion." Credits FAQ: "Work done through another harness doesn't count as using Kiro for this hackathon." (SOURCED PATTERN.md 8b, verified 2026-11-21.)
-2. **Claude and Codex research, plan, review and test only.** Each review finding becomes a Kiro task. The global "Codex builds in parallel" lane rule (2026-11-18) is SUSPENDED for this project in writing, because work through another harness does not count. Grok and Gemini are review lenses only.
+1. **Kiro's own agent writes the product features**: specs, product code and their tests. On 2026-12-03 Stephen set "Kiro features, Claude glue": Claude Code may write deploy config, CI, scripts and seed tooling directly, and on the last night it also fixed tests and fixtures that CI caught. Every such commit is listed as other (Claude Code) in docs/kiro/AUTHORSHIP.md. Rules s.4: "Insufficient use of Kiro will result in disqualification at the Judges' sole discretion." Credits FAQ: "Work done through another harness doesn't count as using Kiro for this hackathon." (SOURCED PATTERN.md 8b, verified 2026-11-21.)
+2. **Claude and Codex research, plan, review and test**, apart from the glue in rule 1. Each review finding on product code becomes a Kiro task. The global "Codex builds in parallel" lane rule (2026-11-18) is SUSPENDED for this project in writing, because work through another harness does not count. Grok and Gemini are review lenses only.
 3. **Every commit is atomic: one logical change per commit, every single one** (Stephen, 2026-11-23, repeated in this run's request). Never bundle a status change with code. Never bundle two spec tasks. Stage named paths only, never `git add -A`. After each commit, check what it holds: `git show --stat HEAD`. Push after every commit or every short run of commits.
 4. **Batch PRs keep the commits separate.** One branch per change; at most one open batch PR per lane; merge with a merge commit, never squash, never rebase-merge (both destroy or rewrite the separate commits). Fix a red batch forward with a new commit. Never force-push. (Global rule 2026-11-21.)
 5. **Every commit message and every committed file is public on Thu Dec 3.** We never rewrite history, so a bad line written tonight is public in ten days. Commit messages, branch names, PR titles and PR bodies stay neutral: no rival names, no prize strategy, no judge notes, no private paths, no personal data.
