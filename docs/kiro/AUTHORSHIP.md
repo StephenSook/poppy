@@ -567,3 +567,5 @@ merged in PR 9 (requirements, design and steering edits).
 | 8d4123e | docs: add the Devpost write-up images (real screens, how it works, architecture, Kiro, Verify, numbers) | other (Claude Code, Stephen's session; diagrams by a Claude Code subagent) |
 | cf9a414 | fix(app-design): drop the store claim from the design arena status line | Kiro CLI (ACP, driven by Claude Code) |
 | 8cd1f8f | docs: label the dsql-lint check as a CI guard in the write-up images; it never fired inside Kiro | other (Claude Code, Stephen's session) |
+| 9c6b622 | docs(kiro): add the image label fix to the ledger | other (Claude Code, Stephen's session) |
+| a50f41f | docs: correct the property check count to 262 fc.assert calls in 86 test files | other (Claude Code, Stephen's session) |
