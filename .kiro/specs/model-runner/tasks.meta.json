@@ -1,0 +1,429 @@
+{
+  "pbtResults": {
+    "3.3 Write the pin test and property test": {
+      "status": "passed",
+      "lastRunTimestamp": 1796361538557
+    },
+    "4.3 Write property test for cost rounding": {
+      "status": "passed",
+      "lastRunTimestamp": 1796361648458
+    },
+    "6.3 Write property test for stored bytes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796362151659
+    },
+    "7.4 Write property test for admission": {
+      "status": "passed",
+      "lastRunTimestamp": 1796362309359
+    },
+    "10.4 Write property test for plan mode": {
+      "status": "passed",
+      "lastRunTimestamp": 1796363328080
+    },
+    "11.3 Write property test for idempotent resume": {
+      "status": "passed",
+      "lastRunTimestamp": 1796363574156
+    }
+  },
+  "executionHistory": {
+    "1. Scaffold the `@poppy/runner` package": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361262127
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361410227
+      }
+    ],
+    "1.1 Create the package files": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361417619
+      }
+    ],
+    "1.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361417641
+      }
+    ],
+    "2. Add the grant migration for the budget cap lock": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361417664
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361457975
+      }
+    ],
+    "2.1 Write the migration": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361457299
+      }
+    ],
+    "2.2 Write the migration test": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361457966
+      }
+    ],
+    "3. Add the hash helpers, the Harness_Ref function and the pin test": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361462842
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361549622
+      }
+    ],
+    "3.1 Implement `src/hash.ts` and `src/manifest/harness-ref.ts`": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361549490
+      }
+    ],
+    "3.2 Write unit tests for the helpers": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361549514
+      }
+    ],
+    "3.3 Write the pin test and property test": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361549613
+      }
+    ],
+    "4. Add the rate table, cost math and worst-case bound": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361551681
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361658885
+      }
+    ],
+    "4.1 Implement the pricing modules": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361657666
+      }
+    ],
+    "4.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361658820
+      }
+    ],
+    "4.3 Write property test for cost rounding": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361658876
+      }
+    ],
+    "5. Add the ModelClient interface, the fake, the live adapter and key resolution": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796361659241
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362046034
+      }
+    ],
+    "5.1 Implement the client modules": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362043543
+      }
+    ],
+    "6. Add the path guard and the output stores": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362043707
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362170703
+      }
+    ],
+    "5.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362046024
+      }
+    ],
+    "6.1 Implement the path guard and stores": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362170644
+      }
+    ],
+    "6.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362170674
+      }
+    ],
+    "6.3 Write property test for stored bytes": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362170693
+      }
+    ],
+    "7. Add the ledger transactions and the budget command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362173105
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362324707
+      }
+    ],
+    "7.1 Implement the ledger and transactions": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362323667
+      }
+    ],
+    "7.2 Implement the budget report and command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362323690
+      }
+    ],
+    "7.3 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362324034
+      }
+    ],
+    "7.4 Write property test for admission": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362324392
+      }
+    ],
+    "7.5 Write property test for single settlement": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362324697
+      }
+    ],
+    "8. Add manifest, envelope and request rendering, and the `ref` command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362328307
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362839520
+      }
+    ],
+    "8.1 Implement the manifest, envelope and render modules": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362839450
+      }
+    ],
+    "8.2 Implement the `ref` command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362839471
+      }
+    ],
+    "8.3 Write unit tests for manifest, envelope and render": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362839492
+      }
+    ],
+    "8.4 Write unit tests for the `ref` command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362839512
+      }
+    ],
+    "9. Add the State_File store and resume point": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362841498
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362967247
+      }
+    ],
+    "9.1 Implement the state modules": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362967200
+      }
+    ],
+    "9.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362967237
+      }
+    ],
+    "10. Add the plan command and the multi-step run loop": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796362969474
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363362155
+      }
+    ],
+    "10.1 Implement the classifier and the loop": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363362080
+      }
+    ],
+    "10.2 Implement `plan.ts` and `run.ts`": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363362101
+      }
+    ],
+    "10.3 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363362125
+      }
+    ],
+    "10.4 Write property test for plan mode": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363362145
+      }
+    ],
+    "11. Add the collect command": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363364479
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363587676
+      }
+    ],
+    "11.1 Implement `collect.ts`": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363586674
+      }
+    ],
+    "11.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363587261
+      }
+    ],
+    "11.3 Write property test for idempotent resume": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363587668
+      }
+    ],
+    "12. Add the CLI entry point, the bin and the barrel": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796363590523
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796364073122
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796364169005
+      },
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796364335518
+      }
+    ],
+    "12.1 Implement `cli.ts`, `bin.ts` and `index.ts`": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796364073091
+      }
+    ],
+    "12.2 Write unit tests": [
+      {
+        "executionId": "ab8bf53e-9b68-4519-adf8-2677d960e752",
+        "chatSessionId": "sess_1a6db601-66eb-4c84-8a0d-a1dd25fbc383",
+        "timestamp": 1796364073112
+      }
+    ]
+  }
+}
